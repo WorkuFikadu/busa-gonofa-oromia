@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import {
   IncidentReport,
   MonetaryDonation,
@@ -21,6 +21,12 @@ import {
   saveOfflineIncident,
   saveOfflineManifest,
 } from '../utils/offlineQueue';
+import {
+  loadPersistedState,
+  savePersistedState,
+  clearPersistedState,
+} from '../utils/statePersistence';
+import { backendService } from '../services/backendService';
 
 interface AppStateContextType {
   incidents: IncidentReport[];
@@ -50,17 +56,15 @@ interface AppStateContextType {
   setTickerActive: (active: boolean) => void;
   setTickerMessage: (msg: string) => void;
 
-  // Offline-first PWA sync state
   isOfflineSimulated: boolean;
   setIsOfflineSimulated: (val: boolean) => void;
   offlinePendingCount: number;
   syncOfflineQueue: () => Promise<number>;
+  resetDemoState: () => Promise<void>;
 
-  // Selected Cluster focus across modules
   selectedClusterFilter: ClusterId | 'all';
   setSelectedClusterFilter: (cluster: ClusterId | 'all') => void;
 
-  // Current RBAC user
   currentUser: RBACUser | null;
   login: (username: string, role?: RBACRole, clusterId?: ClusterId) => void;
   logout: () => void;
@@ -70,6 +74,7 @@ interface AppStateContextType {
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
+const SESSION_KEY = 'bg_rbac_user_v1';
 const generateId = () => Math.random().toString(36).slice(2, 11).toUpperCase();
 const generateHash = () => `0x${Math.random().toString(16).slice(2, 18).toUpperCase()}`;
 
@@ -442,7 +447,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [selectedClusterFilter, setSelectedClusterFilter] = useState<ClusterId | 'all'>('all');
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
   const [offlinePendingCount, setOfflinePendingCount] = useState(0);
-  const [currentUser, setCurrentUser] = useState<RBACUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<RBACUser | null>(() => {
+    try {
+      const saved = localStorage.getItem(SESSION_KEY);
+      return saved ? (JSON.parse(saved) as RBACUser) : null;
+    } catch {
+      return null;
+    }
+  });
+  const hydratedRef = useRef(false);
 
   const refreshOfflineCount = useCallback(async () => {
     const [inc, man, vol] = await Promise.all([
@@ -453,9 +466,68 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setOfflinePendingCount(inc.length + man.length + vol.length);
   }, []);
 
+  // Hydrate full persistent state from IndexedDB on boot
   useEffect(() => {
-    void refreshOfflineCount();
+    let mounted = true;
+    (async () => {
+      const persisted = await loadPersistedState();
+      if (mounted && persisted) {
+        if (Array.isArray(persisted.incidents) && persisted.incidents.length > 0) {
+          setIncidents(persisted.incidents as IncidentReport[]);
+        }
+        if (Array.isArray(persisted.monetaryDonations) && persisted.monetaryDonations.length > 0) {
+          setMonetaryDonations(persisted.monetaryDonations as MonetaryDonation[]);
+        }
+        if (Array.isArray(persisted.inKindManifests) && persisted.inKindManifests.length > 0) {
+          setInKindManifests(persisted.inKindManifests as InKindDonationManifest[]);
+        }
+        if (Array.isArray(persisted.volunteers) && persisted.volunteers.length > 0) {
+          setVolunteers(persisted.volunteers as Volunteer[]);
+        }
+        if (Array.isArray(persisted.earlyWarningAlerts) && persisted.earlyWarningAlerts.length > 0) {
+          setEarlyWarningAlerts(persisted.earlyWarningAlerts as EarlyWarningDispatchAlert[]);
+        }
+        if (Array.isArray(persisted.auditLog) && persisted.auditLog.length > 0) {
+          setAuditLog(persisted.auditLog as AuditLogEntry[]);
+        }
+        if (typeof persisted.tickerActive === 'boolean') {
+          setTickerActive(persisted.tickerActive);
+        }
+        if (typeof persisted.tickerMessage === 'string') {
+          setTickerMessage(persisted.tickerMessage);
+        }
+      }
+      hydratedRef.current = true;
+      await refreshOfflineCount();
+    })();
+    return () => {
+      mounted = false;
+    };
   }, [refreshOfflineCount]);
+
+  // Persist every state change automatically to IndexedDB + localStorage
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    void savePersistedState({
+      incidents,
+      monetaryDonations,
+      inKindManifests,
+      volunteers,
+      earlyWarningAlerts,
+      auditLog,
+      tickerActive,
+      tickerMessage,
+    });
+  }, [
+    incidents,
+    monetaryDonations,
+    inKindManifests,
+    volunteers,
+    earlyWarningAlerts,
+    auditLog,
+    tickerActive,
+    tickerMessage,
+  ]);
 
   const logAction = useCallback(
     (
@@ -498,6 +570,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return;
       }
       setIncidents((prev) => [incident, ...prev]);
+      void backendService.persistIncident(incident);
       logAction(
         'INCIDENT_SUBMITTED',
         'Incident Reports',
@@ -516,6 +589,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           inc.id === id ? { ...inc, status, statusNotes: notes, updatedAt: new Date().toISOString() } : inc
         )
       );
+      void backendService.updateIncident(id, status, notes);
       const inc = incidents.find((i) => i.id === id);
       logAction(
         'INCIDENT_STATUS_CHANGED',
@@ -531,6 +605,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const addMonetaryDonation = useCallback(
     (donation: MonetaryDonation) => {
       setMonetaryDonations((prev) => [donation, ...prev]);
+      void backendService.persistMonetaryDonation(donation);
       logAction(
         'GUMAATA_CASH_RECEIVED',
         'Monetary Ledger',
@@ -558,6 +633,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         return;
       }
       setInKindManifests((prev) => [manifest, ...prev]);
+      void backendService.persistInKindManifest(manifest);
       logAction(
         'INKIND_PLEDGED',
         'Mana Kuusaa Midhaanii',
@@ -569,7 +645,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [isOfflineSimulated, logAction]
   );
 
-  const updateManifestStatus = (id: string, status: InKindDonationManifest['status'], officerName: string = 'System') => {
+  const updateManifestStatus = (
+    id: string,
+    status: InKindDonationManifest['status'],
+    officerName: string = 'System'
+  ) => {
     setInKindManifests((prev) =>
       prev.map((m) =>
         m.id === id
@@ -587,6 +667,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const addVolunteer = (volunteer: Volunteer) => {
     setVolunteers((prev) => [volunteer, ...prev]);
+    void backendService.persistVolunteer(volunteer);
     logAction(
       'VOLUNTEER_REGISTERED',
       'Volunteer & Skill Registry',
@@ -630,6 +711,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       timestamp: new Date().toISOString(),
     };
     setEarlyWarningAlerts((prev) => [fullAlert, ...prev]);
+    void backendService.dispatchAlertWebhook(alert);
     logAction(
       'GEO_TARGETED_ALERT_SENT',
       'Early Warning Engine',
@@ -649,15 +731,20 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (total === 0) return 0;
 
     if (queuedIncidents.length > 0) {
-      setIncidents((prev) => [...queuedIncidents.map((i) => ({ ...i, syncedFromOffline: true })), ...prev]);
+      const synced = queuedIncidents.map((i) => ({ ...i, syncedFromOffline: true }));
+      setIncidents((prev) => [...synced, ...prev]);
+      synced.forEach((i) => void backendService.persistIncident(i));
       clearOfflineIncidents();
     }
     if (queuedManifests.length > 0) {
-      setInKindManifests((prev) => [...queuedManifests.map((m) => ({ ...m, syncedFromOffline: true })), ...prev]);
+      const synced = queuedManifests.map((m) => ({ ...m, syncedFromOffline: true }));
+      setInKindManifests((prev) => [...synced, ...prev]);
+      synced.forEach((m) => void backendService.persistInKindManifest(m));
       clearOfflineManifests();
     }
     if (queuedVolunteers.length > 0) {
       setVolunteers((prev) => [...queuedVolunteers, ...prev]);
+      queuedVolunteers.forEach((v) => void backendService.persistVolunteer(v));
       clearOfflineVolunteers();
     }
     setOfflinePendingCount(0);
@@ -665,6 +752,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     logAction('INDEXEDDB_SYNC_COMPLETE', 'Offline PWA Sync', `Synchronized ${total} rural Kebele records from IndexedDB`);
     return total;
   }, [logAction]);
+
+  const resetDemoState = useCallback(async () => {
+    await clearPersistedState();
+    clearOfflineIncidents();
+    clearOfflineManifests();
+    clearOfflineVolunteers();
+    setIncidents(SEED_INCIDENTS);
+    setMonetaryDonations(SEED_DONATIONS);
+    setInKindManifests(SEED_MANIFESTS);
+    setVolunteers(SEED_VOLUNTEERS);
+    setEarlyWarningAlerts(SEED_EARLY_WARNINGS);
+    setAuditLog(SEED_AUDIT);
+    setTickerActive(true);
+    setTickerMessage('');
+    setOfflinePendingCount(0);
+  }, []);
 
   const login = (username: string, role: RBACRole = 'super_admin', clusterId?: ClusterId) => {
     const roleNames: Record<RBACRole, string> = {
@@ -683,7 +786,18 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       badgeId: `BG-2026-${role.slice(0, 3).toUpperCase()}`,
     };
     setCurrentUser(user);
-    logAction('USER_LOGIN', 'Authentication', `User ${username} authenticated as ${role} (${user.assignedClusterId})`, 'SUCCESS', user.assignedClusterId);
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(user));
+    } catch {
+      // Ignore storage error
+    }
+    logAction(
+      'USER_LOGIN',
+      'Authentication',
+      `User ${username} authenticated as ${role} (${user.assignedClusterId})`,
+      'SUCCESS',
+      user.assignedClusterId
+    );
   };
 
   const logout = () => {
@@ -691,6 +805,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       logAction('USER_LOGOUT', 'Authentication', `User ${currentUser.username} logged out`);
     }
     setCurrentUser(null);
+    localStorage.removeItem(SESSION_KEY);
   };
 
   return (
@@ -725,6 +840,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setIsOfflineSimulated,
         offlinePendingCount,
         syncOfflineQueue,
+        resetDemoState,
         selectedClusterFilter,
         setSelectedClusterFilter,
       }}

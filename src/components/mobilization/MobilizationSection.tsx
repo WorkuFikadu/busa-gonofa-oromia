@@ -33,6 +33,7 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import DonationCertificateModal from './DonationCertificateModal';
+import { backendService } from '../../services/backendService';
 
 const PAYMENT_GATEWAYS = [
   { id: 'telebirr', label: 'Telebirr', logo: '📱', desc: 'Ethio Telecom M-Wallet', domestic: true },
@@ -121,34 +122,45 @@ const MonetaryPipeline: React.FC = () => {
 
   const finalAmount = amount || Number(customAmount);
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (!finalAmount || finalAmount < 10) return;
     setIsProcessing(true);
 
-    setTimeout(() => {
-      const campaign = CAMPAIGNS.find((c) => c.id === selectedCampaign)!;
-      const donation: MonetaryDonation = {
-        id: `md-${generateId()}`,
-        transactionHash: generateHash(),
-        donorName: isAnonymous ? 'Anonymous' : donorName || 'Gumaata Contributor',
-        donorContact,
-        amountETB: finalAmount,
-        paymentGateway: gateway as MonetaryDonation['paymentGateway'],
-        clusterId: targetCluster,
-        membershipTier,
-        campaignId: selectedCampaign,
-        campaignTitle: campaign.title,
-        isAnonymous,
-        status: 'settled',
-        timestamp: new Date().toISOString(),
-        cryptographicQRHash: generateHash(),
-        smsReceiptCode: `SMS-8181-${Math.floor(1000 + Math.random() * 8999)}`,
-      };
-      addMonetaryDonation(donation);
-      setReceipt(donation);
-      setStep(3);
-      setIsProcessing(false);
-    }, 1200);
+    const campaign = CAMPAIGNS.find((c) => c.id === selectedCampaign)!;
+    const gwResult = await backendService.initiateGatewayPayment({
+      amountETB: finalAmount,
+      gateway,
+      clusterId: targetCluster,
+      donorName: isAnonymous ? 'Anonymous' : donorName || 'Gumaata Contributor',
+      donorContact,
+      campaignTitle: campaign.title,
+    });
+
+    if (gwResult.mode === 'live' && gwResult.checkoutUrl) {
+      window.open(gwResult.checkoutUrl, '_blank', 'noopener,noreferrer');
+    }
+
+    const donation: MonetaryDonation = {
+      id: `md-${generateId()}`,
+      transactionHash: gwResult.txRef || generateHash(),
+      donorName: isAnonymous ? 'Anonymous' : donorName || 'Gumaata Contributor',
+      donorContact,
+      amountETB: finalAmount,
+      paymentGateway: gateway as MonetaryDonation['paymentGateway'],
+      clusterId: targetCluster,
+      membershipTier,
+      campaignId: selectedCampaign,
+      campaignTitle: campaign.title,
+      isAnonymous,
+      status: 'settled',
+      timestamp: new Date().toISOString(),
+      cryptographicQRHash: generateHash(),
+      smsReceiptCode: `SMS-8181-${Math.floor(1000 + Math.random() * 8999)}`,
+    };
+    addMonetaryDonation(donation);
+    setReceipt(donation);
+    setStep(3);
+    setIsProcessing(false);
   };
 
   if (isProcessing) {
