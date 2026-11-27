@@ -1,23 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { LanguageProvider } from './context/LanguageContext';
 import { AppStateProvider, useAppState } from './context/AppStateContext';
 import { useLanguage } from './context/LanguageContext';
 import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import HeroSection from './components/home/HeroSection';
-import EarlyWarningSection from './components/early-warning/EarlyWarningSection';
-import AssetMapSection from './components/asset-map/AssetMapSection';
-import MobilizationSection from './components/mobilization/MobilizationSection';
-import ClearinghouseSection from './components/clearinghouse/ClearinghouseSection';
-import CrisisCenterSection from './components/crisis-center/CrisisCenterSection';
 import ProgramsSection from './components/programs/ProgramsSection';
-import RBACSection from './components/admin/RBACSection';
-import VolunteerSection from './components/volunteer/VolunteerSection';
-import LoginSection from './components/admin/LoginSection';
-import GovernanceStructureSection, {
+import {
   ClusterOverviewStrip,
   MechanizedAgroShowcase,
 } from './components/governance/GovernanceStructureSection';
+
+const GovernanceStructureSection = lazy(() => import('./components/governance/GovernanceStructureSection'));
+const EarlyWarningSection = lazy(() => import('./components/early-warning/EarlyWarningSection'));
+const AssetMapSection = lazy(() => import('./components/asset-map/AssetMapSection'));
+const MobilizationSection = lazy(() => import('./components/mobilization/MobilizationSection'));
+const ClearinghouseSection = lazy(() => import('./components/clearinghouse/ClearinghouseSection'));
+const CrisisCenterSection = lazy(() => import('./components/crisis-center/CrisisCenterSection'));
+const RBACSection = lazy(() => import('./components/admin/RBACSection'));
+const VolunteerSection = lazy(() => import('./components/volunteer/VolunteerSection'));
+const LoginSection = lazy(() => import('./components/admin/LoginSection'));
+
+const TabFallback: React.FC = () => (
+  <div className="flex-1 flex items-center justify-center py-24">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-10 h-10 rounded-full border-4 border-gadaa-purple border-t-gadaa-green animate-spin" />
+      <span className="text-xs font-bold text-slate-500">Loading 6-Cluster Module...</span>
+    </div>
+  </div>
+);
 
 const AppInner: React.FC = () => {
   const { activeTab, currentUser } = useAppState();
@@ -116,21 +127,23 @@ const AppInner: React.FC = () => {
             <ProgramsSection />
           </>
         )}
-        {activeTab === 'governance' && <GovernanceStructureSection />}
-        {activeTab === 'early-warning' && <EarlyWarningSection />}
-        {activeTab === 'asset-map' && <AssetMapSection />}
-        {activeTab === 'mobilization' && <MobilizationSection />}
-        {activeTab === 'volunteer' && <VolunteerSection />}
-        {activeTab === 'clearinghouse' && <ClearinghouseSection key="docs" initialView="documents" />}
-        {activeTab === 'careers' && <ClearinghouseSection key="careers" initialView="careers" />}
-        {activeTab === 'crisis-center' && <CrisisCenterSection />}
-        {activeTab === 'programs' && <ProgramsSection />}
-        {activeTab === 'rbac-admin' &&
-          (currentUser ? (
-            <RBACSection darkMode={darkMode} toggleDarkMode={() => setDarkMode((d) => !d)} />
-          ) : (
-            <LoginSection />
-          ))}
+        <Suspense fallback={<TabFallback />}>
+          {activeTab === 'governance' && <GovernanceStructureSection />}
+          {activeTab === 'early-warning' && <EarlyWarningSection />}
+          {activeTab === 'asset-map' && <AssetMapSection />}
+          {activeTab === 'mobilization' && <MobilizationSection />}
+          {activeTab === 'volunteer' && <VolunteerSection />}
+          {activeTab === 'clearinghouse' && <ClearinghouseSection key="docs" initialView="documents" />}
+          {activeTab === 'careers' && <ClearinghouseSection key="careers" initialView="careers" />}
+          {activeTab === 'crisis-center' && <CrisisCenterSection />}
+          {activeTab === 'programs' && <ProgramsSection />}
+          {activeTab === 'rbac-admin' &&
+            (currentUser ? (
+              <RBACSection darkMode={darkMode} toggleDarkMode={() => setDarkMode((d) => !d)} />
+            ) : (
+              <LoginSection />
+            ))}
+        </Suspense>
       </main>
 
       {!isAdminRoute && <Footer />}

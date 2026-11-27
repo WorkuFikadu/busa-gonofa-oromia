@@ -360,8 +360,8 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                             <XAxis
                               dataKey="name"
                               interval={0}
-                              padding={{ left: 12, right: 12 }}
-                              tick={{ fontSize: 10, fill: '#64748b' }}
+                              padding={{ left: 16, right: 16 }}
+                              tick={{ fontSize: 9, fill: '#64748b' }}
                             />
                             <YAxis tick={{ fontSize: 11, fill: '#64748b' }} width={35} />
                             <RechartsTooltip />

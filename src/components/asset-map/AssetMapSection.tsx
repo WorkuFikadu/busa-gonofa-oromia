@@ -102,7 +102,7 @@ const ZONE_PATHS: {
   { id: 'west_hararghe', clusterId: 'east_oromia', name: 'W. Hararghe', d: 'M210,95 L245,80 L260,95 L250,115 L230,120 L215,110 Z', labelX: 235, labelY: 100 },
   { id: 'east_hararghe', clusterId: 'east_oromia', name: 'E. Hararghe', d: 'M260,95 L295,78 L310,90 L305,115 L280,125 L260,118 L250,115 Z', labelX: 280, labelY: 102 },
 
-  { id: 'arsi', clusterId: 'southeast_oromia', name: 'Arsi', d: 'M175,120 L200,115 L215,130 L210,150 L185,155 L170,140 Z', labelX: 192, labelY: 135 },
+  { id: 'arsi', clusterId: 'southeast_oromia', name: 'Arsi', d: 'M175,120 L200,115 L215,130 L210,150 L185,155 L170,140 Z', labelX: 196, labelY: 145 },
   { id: 'west_arsi', clusterId: 'southeast_oromia', name: 'W. Arsi', d: 'M130,115 L170,140 L185,155 L175,175 L145,178 L120,160 L105,140 Z', labelX: 148, labelY: 155 },
   { id: 'bale', clusterId: 'southeast_oromia', name: 'Bale', d: 'M210,150 L250,140 L275,155 L270,185 L240,195 L210,185 Z', labelX: 240, labelY: 168 },
   { id: 'east_bale', clusterId: 'southeast_oromia', name: 'E. Bale', d: 'M275,155 L310,145 L320,170 L310,195 L280,200 L270,185 Z', labelX: 295, labelY: 175 },
