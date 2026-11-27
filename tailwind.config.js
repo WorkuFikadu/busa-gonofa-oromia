@@ -18,6 +18,10 @@ export default {
           green: '#0d6b3e',
           greenDark: '#08482a',
           greenLight: '#169356',
+          purple: '#6b21a8',
+          purpleDark: '#4c1d95',
+          purpleLight: '#9333ea',
+          purpleDeep: '#2e1065',
         },
         oromia: {
           50: '#f0fdf4',
@@ -31,6 +35,19 @@ export default {
           800: '#0d6b3e',
           900: '#08482a',
           950: '#042716',
+        },
+        regPurple: {
+          50: '#faf5ff',
+          100: '#f3e8ff',
+          200: '#e9d5ff',
+          300: '#d8b4fe',
+          400: '#c084fc',
+          500: '#a855f7',
+          600: '#9333ea',
+          700: '#7e22ce',
+          800: '#6b21a8',
+          900: '#581c87',
+          950: '#3b0764',
         }
       },
       fontFamily: {
@@ -40,6 +57,18 @@ export default {
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'bounce-gentle': 'bounce 2s infinite',
+        'float-slow': 'floatSlow 7s ease-in-out infinite',
+        'gradient-x': 'gradientX 8s ease infinite',
+      },
+      keyframes: {
+        floatSlow: {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+        gradientX: {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
       }
     },
   },

@@ -1,8 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppState } from '../../context/AppStateContext';
-import { AlertTriangle, ChevronRight, Phone, Menu, X, Globe2, Shield, Sun, Moon, Download, Smartphone, Share2, WifiOff, Radio } from 'lucide-react';
-import { getOfflineIncidents, clearOfflineIncidents } from '../../utils/offlineQueue';
+import {
+  AlertTriangle,
+  ChevronRight,
+  Phone,
+  Menu,
+  X,
+  Globe2,
+  Shield,
+  Sun,
+  Moon,
+  Download,
+  Smartphone,
+  Share2,
+  WifiOff,
+  Wifi,
+  Radio,
+  Database,
+} from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
 interface NavbarProps {
@@ -17,41 +33,53 @@ const LANG_OPTIONS = [
 ];
 
 const NAV_ITEMS = [
-  { key: 'home', label: (t: any) => t.nav?.home },
-  { key: 'early-warning', label: (t: any) => t.nav?.earlyWarning },
-  { key: 'asset-map', label: (t: any) => t.nav?.assetMap },
-  { key: 'mobilization', label: (t: any) => t.nav?.mobilization },
+  { key: 'home', label: (t: any) => t.nav?.home || 'Home' },
+  { key: 'governance', label: (t: any) => t.nav?.governance || '2026 Structure' },
+  { key: 'early-warning', label: (t: any) => t.nav?.earlyWarning || 'Early Warning' },
+  { key: 'asset-map', label: (t: any) => t.nav?.assetMap || 'Cluster Map' },
+  { key: 'mobilization', label: (t: any) => t.nav?.mobilization || 'Gumaata' },
   { key: 'volunteer', label: (t: any) => t.nav?.volunteer || 'Volunteer' },
-  { key: 'clearinghouse', label: (t: any) => t.nav?.clearinghouse },
-  { key: 'careers', label: (t: any) => t.nav?.careers },
-  { key: 'crisis-center', label: (t: any) => t.nav?.crisisCenter },
+  { key: 'clearinghouse', label: (t: any) => t.nav?.clearinghouse || 'Law & SitReps' },
+  { key: 'careers', label: (t: any) => t.nav?.careers || 'Careers' },
+  { key: 'crisis-center', label: (t: any) => t.nav?.crisisCenter || 'Crisis Center' },
 ];
 
 const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
   const { language, setLanguage, t } = useLanguage();
-  const { activeTab, setActiveTab, tickerActive, currentUser, addIncident } = useAppState();
+  const {
+    activeTab,
+    setActiveTab,
+    tickerActive,
+    tickerMessage,
+    currentUser,
+    isOfflineSimulated,
+    setIsOfflineSimulated,
+    offlinePendingCount,
+    syncOfflineQueue,
+  } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [showIOSModal, setShowIOSModal] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
-  const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+  const [browserOnline, setBrowserOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [syncedCount, setSyncedCount] = useState(0);
 
+  const isOnline = browserOnline && !isOfflineSimulated;
+
   useEffect(() => {
-    const handleOnline = () => {
-      setIsOnline(true);
-      // Auto-sync queued offline incidents
-      const queued = getOfflineIncidents();
-      if (queued.length > 0) {
-        queued.forEach(inc => addIncident(inc));
-        setSyncedCount(queued.length);
-        clearOfflineIncidents();
-        setTimeout(() => setSyncedCount(0), 5000);
+    const handleOnline = async () => {
+      setBrowserOnline(true);
+      if (!isOfflineSimulated) {
+        const count = await syncOfflineQueue();
+        if (count > 0) {
+          setSyncedCount(count);
+          setTimeout(() => setSyncedCount(0), 5000);
+        }
       }
     };
-    const handleOffline = () => setIsOnline(false);
+    const handleOffline = () => setBrowserOnline(false);
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -60,7 +88,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [addIncident]);
+  }, [isOfflineSimulated, syncOfflineQueue]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -90,6 +118,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     };
   }, []);
 
+  const handleToggleOfflineMode = async () => {
+    if (isOfflineSimulated) {
+      setIsOfflineSimulated(false);
+      const count = await syncOfflineQueue();
+      if (count > 0) {
+        setSyncedCount(count);
+        setTimeout(() => setSyncedCount(0), 5000);
+      }
+    } else {
+      setIsOfflineSimulated(true);
+    }
+  };
+
   const handleInstallClick = async () => {
     if (deferredPrompt) {
       deferredPrompt.prompt();
@@ -103,27 +144,50 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
       if (isIOS) {
         setShowIOSModal(true);
       } else {
-        alert(language === 'om' ? "App Fe'achuuf menu browser keessanii 'Add to Home Screen' ykn 'Install App' filadhaa." : "To install, open your browser menu and select 'Add to Home Screen' or 'Install App'.");
+        alert(
+          language === 'om'
+            ? "App Fe'achuuf menu browser keessanii 'Add to Home Screen' ykn 'Install App' filadhaa."
+            : "To install, open your browser menu and select 'Add to Home Screen' or 'Install App'."
+        );
       }
     }
   };
 
+  const effectiveTicker = tickerMessage.trim() || t.ticker?.defaultText || '';
+
   return (
     <>
+      {/* Regulation 235 Statutory Ribbon (Green - Gold - Purple) */}
+      <div className="h-1.5 w-full bg-reg235-ribbon sticky top-0 z-50" />
+
       {/* Offline Rural Mode Alert Banner */}
       {!isOnline && (
-        <div className="bg-amber-600 text-white text-xs font-bold py-2 px-4 flex items-center justify-between shadow-md z-50 sticky top-0">
+        <div className="bg-amber-600 text-white text-xs font-bold py-2 px-4 flex flex-wrap items-center justify-between gap-2 shadow-md z-50">
           <div className="flex items-center gap-2">
-            <WifiOff className="w-4 h-4 animate-bounce" />
+            <WifiOff className="w-4 h-4 animate-bounce flex-shrink-0" />
             <span>
               {language === 'om'
-                ? "Haala Sarara-Albee (Offline Mode) — Gabaasni fi gumaachi keessan ofumaan kuufamee yeroo intarneetiin deebi'u darba."
+                ? "Haala Sarara-Albee (IndexedDB Offline Mode) — Gabaasni fi gumaachi Kebele ofumaan kuufamee yeroo intarneetiin deebi'u darba."
                 : language === 'am'
-                ? "ከመስመር ውጭ (Offline Mode) — ሪፖርቶችዎ በስልክዎ ላይ ተቀምጠው ኢንተርኔት ሲመጣ በቀጥታ ይላካሉ።"
-                : "Rural Offline Mode Active — Local caching enabled. Incident reports & manifests are saved locally and auto-synced when online."}
+                ? 'ከመስመር ውጭ (IndexedDB Offline Mode) — በቀበሌ የተመዘገቡ መረጃዎች ኢንተርኔት ሲመጣ በራስ-ሰር ይመሳሰላሉ።'
+                : 'Rural Kebele Offline Mode (IndexedDB) — Incident reports & manifests queued locally for background sync.'}
             </span>
           </div>
-          <span className="hidden sm:inline bg-black/20 px-2 py-0.5 rounded text-[11px]">8181 Toll-Free Available</span>
+          <div className="flex items-center gap-2">
+            {offlinePendingCount > 0 && (
+              <span className="bg-black/30 px-2.5 py-0.5 rounded-full text-[11px] flex items-center gap-1">
+                <Database className="w-3 h-3" /> {offlinePendingCount} Queued
+              </span>
+            )}
+            {isOfflineSimulated && (
+              <button
+                onClick={handleToggleOfflineMode}
+                className="bg-white text-amber-800 px-2.5 py-0.5 rounded-full text-[11px] font-black hover:bg-amber-100"
+              >
+                Reconnect & Sync
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -133,31 +197,31 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           <Radio className="w-4 h-4 animate-spin" />
           <span>
             {language === 'om'
-              ? `Gabaasni ${syncedCount} sarara-albee kuufamee ture milkiin gara giddugalaatti darbeera!`
-              : `Successfully synchronized ${syncedCount} queued offline reports to the Regional Operations Center!`}
+              ? `Gabaasni ${syncedCount} IndexedDB irraa milkiin gara giddugala Kilaastaraatti darbeera!`
+              : `Successfully synchronized ${syncedCount} IndexedDB offline Kebele records to Cluster Operations!`}
           </span>
         </div>
       )}
 
       {/* Emergency Ticker */}
       {tickerActive && (
-        <div className="bg-red-700 text-white py-2 overflow-hidden relative z-50">
-          <div className="flex items-center gap-3 px-4">
-            <span className="flex-shrink-0 flex items-center gap-2 font-bold text-sm">
-              <AlertTriangle className="w-4 h-4 animate-pulse" />
-              {t.ticker?.defaultText?.split(':')[0]}:
-              <AudioAlertPlayer compact text={t.ticker?.defaultText || ''} lang={language} />
+        <div className="bg-gradient-to-r from-red-800 via-gadaa-red to-gadaa-purpleDark text-white py-2 overflow-hidden relative z-40 border-b border-white/10">
+          <div className="flex items-center gap-3 px-4 max-w-screen-2xl mx-auto">
+            <span className="flex-shrink-0 flex items-center gap-2 font-bold text-xs sm:text-sm z-10 pr-2">
+              <AlertTriangle className="w-4 h-4 animate-pulse text-gadaa-gold flex-shrink-0" />
+              <span className="hidden sm:inline whitespace-nowrap">{effectiveTicker.split(':')[0]}:</span>
+              <AudioAlertPlayer compact text={effectiveTicker} lang={language} />
             </span>
-            <div className="overflow-hidden flex-1">
-              <div className="ticker-scroll whitespace-nowrap inline-block animate-[marquee_30s_linear_infinite]">
-                {t.ticker?.defaultText?.split(':').slice(1).join(':') || t.ticker?.defaultText}
+            <div className="overflow-hidden flex-1 min-w-0 relative text-xs sm:text-sm font-medium">
+              <div className="ticker-scroll whitespace-nowrap inline-block animate-[marquee_34s_linear_infinite]">
+                {effectiveTicker.includes(':') ? effectiveTicker.split(':').slice(1).join(':') : effectiveTicker}
                 &nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;
-                {t.ticker?.defaultText?.split(':').slice(1).join(':') || t.ticker?.defaultText}
+                {effectiveTicker.includes(':') ? effectiveTicker.split(':').slice(1).join(':') : effectiveTicker}
               </div>
             </div>
             <button
               onClick={() => setActiveTab('crisis-center')}
-              className="flex-shrink-0 flex items-center gap-1 bg-white text-red-700 px-3 py-1 rounded-full text-xs font-bold hover:bg-red-100 transition-colors"
+              className="flex-shrink-0 flex items-center gap-1 bg-white text-red-700 px-3 py-1 rounded-full text-xs font-extrabold hover:bg-gadaa-gold hover:text-gadaa-black transition-colors shadow whitespace-nowrap z-10"
             >
               {t.ticker?.actionBtn} <ChevronRight className="w-3 h-3" />
             </button>
@@ -166,48 +230,86 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
       )}
 
       {/* Main Navbar */}
-      <nav className={`sticky top-0 z-40 transition-all duration-300 ${
-        scrolled
-          ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg border-b border-gadaa-green/20'
-          : 'bg-gadaa-green dark:bg-gadaa-greenDark'
-      }`}>
+      <nav
+        className={`sticky top-1.5 z-40 transition-all duration-300 ${
+          scrolled
+            ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl border-b border-gadaa-purple/20'
+            : 'bg-gradient-to-r from-gadaa-greenDark via-gadaa-green to-gadaa-purpleDark text-white shadow-lg'
+        }`}
+      >
         {/* Top utility bar */}
-        <div className={`border-b ${scrolled ? 'border-gadaa-green/10 dark:border-slate-700' : 'border-white/10'} px-4 py-1.5 hidden lg:block`}>
-          <div className="max-w-screen-2xl mx-auto flex items-center justify-between text-xs">
-            <div className={`flex items-center gap-4 ${scrolled ? 'text-slate-600 dark:text-slate-400' : 'text-green-100'}`}>
-              <span className="flex items-center gap-1">
-                <Shield className="w-3 h-3" />
+        <div
+          className={`border-b ${
+            scrolled ? 'border-gadaa-green/10 dark:border-slate-800' : 'border-white/15'
+          } px-4 py-1.5 hidden lg:block`}
+        >
+          <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-4 text-xs">
+            <div
+              className={`flex items-center gap-2.5 min-w-0 truncate ${
+                scrolled ? 'text-slate-600 dark:text-slate-400' : 'text-green-100'
+              }`}
+            >
+              <span className="flex items-center gap-1.5 font-semibold whitespace-nowrap">
+                <Shield className="w-3.5 h-3.5 text-gadaa-gold flex-shrink-0" />
                 {t.proclamationBadge}
               </span>
-              <span className="opacity-60">|</span>
-              <span>{t.siteSubtitle}</span>
+              <span className="opacity-50 hidden xl:inline">|</span>
+              <span className="italic font-medium text-gadaa-gold truncate hidden xl:inline">"Uummata irraa, uummataan, uummataaf"</span>
             </div>
-            <div className="flex items-center gap-4">
-              <a href="tel:8181" className={`flex items-center gap-1.5 font-bold ${scrolled ? 'text-gadaa-red' : 'text-gadaa-gold'} hover:opacity-80 transition-opacity`}>
-                <Phone className="w-3 h-3 animate-pulse" />
-                {t.emergencyHotline}: <span className="text-sm">{t.tollFree}</span>
+
+            <div className="flex items-center gap-2.5 flex-shrink-0">
+              {/* Offline Field Mode Toggle */}
+              <button
+                onClick={handleToggleOfflineMode}
+                title="Simulate Rural Kebele Offline IndexedDB Mode"
+                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
+                  !isOnline
+                    ? 'bg-amber-500 text-white border-amber-400'
+                    : scrolled
+                    ? 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-gadaa-green'
+                    : 'border-white/25 text-white/90 hover:bg-white/10'
+                }`}
+              >
+                {isOnline ? <Wifi className="w-3 h-3 text-emerald-400 flex-shrink-0" /> : <WifiOff className="w-3 h-3 flex-shrink-0" />}
+                <span>{isOnline ? 'Online · PWA' : `Offline (${offlinePendingCount})`}</span>
+              </button>
+
+              <a
+                href="tel:8181"
+                className={`flex items-center gap-1.5 font-bold whitespace-nowrap flex-shrink-0 ${
+                  scrolled ? 'text-gadaa-red' : 'text-gadaa-gold'
+                } hover:opacity-80 transition-opacity`}
+              >
+                <Phone className="w-3 h-3 animate-pulse flex-shrink-0" />
+                <span>{t.tollFree}</span>
               </a>
+
               {/* Language Switcher */}
-              <div className="relative">
+              <div className="relative flex-shrink-0">
                 <button
                   onClick={() => setLangOpen(!langOpen)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all ${
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all whitespace-nowrap ${
                     scrolled
-                      ? 'border-gadaa-green/30 text-gadaa-green hover:bg-gadaa-green/10'
+                      ? 'border-gadaa-purple/30 text-gadaa-purple dark:text-regPurple-300 hover:bg-gadaa-purple/10'
                       : 'border-white/30 text-white hover:bg-white/10'
                   }`}
                 >
                   <Globe2 className="w-3.5 h-3.5" />
-                  <span className="uppercase font-semibold">{language}</span>
+                  <span className="uppercase font-bold">{language}</span>
                 </button>
                 {langOpen && (
-                  <div className="absolute right-0 top-full mt-1 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 min-w-[160px]">
-                    {LANG_OPTIONS.map(opt => (
+                  <div className="absolute right-0 top-full mt-1 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 min-w-[165px]">
+                    {LANG_OPTIONS.map((opt) => (
                       <button
                         key={opt.code}
-                        onClick={() => { setLanguage(opt.code); setLangOpen(false); }}
-                        className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-gadaa-green/10 transition-colors ${
-                          language === opt.code ? 'bg-gadaa-green/10 text-gadaa-green font-semibold' : 'text-slate-700 dark:text-slate-300'
+                        onClick={() => {
+                          setLanguage(opt.code);
+                          setLangOpen(false);
+                        }}
+                        className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-gadaa-purple/10 transition-colors ${
+                          language === opt.code
+                            ? 'bg-gadaa-green/10 text-gadaa-green font-bold'
+                            : 'text-slate-700 dark:text-slate-300'
                         }`}
                       >
                         <span>{opt.flag}</span>
@@ -217,69 +319,87 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                   </div>
                 )}
               </div>
-              <button onClick={toggleDarkMode} className={`p-1.5 rounded-full transition-colors ${scrolled ? 'text-slate-600 hover:text-gadaa-green' : 'text-white hover:text-gadaa-gold'}`}>
+
+              <button
+                onClick={toggleDarkMode}
+                aria-label="Toggle Dark Mode"
+                className={`p-1.5 rounded-full transition-colors flex-shrink-0 ${
+                  scrolled ? 'text-slate-600 dark:text-slate-300 hover:text-gadaa-green' : 'text-white hover:text-gadaa-gold'
+                }`}
+              >
                 {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              
-              {/* PWA Install Button */}
+
               {!isInstalled && (
                 <button
                   onClick={handleInstallClick}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border ${
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border whitespace-nowrap flex-shrink-0 ${
                     scrolled
                       ? 'border-gadaa-gold text-gadaa-goldDark hover:bg-gadaa-gold hover:text-white'
                       : 'border-gadaa-gold text-gadaa-gold hover:bg-gadaa-gold hover:text-gadaa-black'
                   }`}
-                  title="Install Web App on your device"
+                  title="Install Offline-First PWA"
                 >
-                  <Download className="w-3.5 h-3.5 animate-bounce" />
-                  <span>{language === 'om' ? "App Fe'adhu" : language === 'am' ? "መተግበሪያ ጫን" : "Install App"}</span>
+                  <Download className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>{language === 'om' ? "App Fe'adhu" : language === 'am' ? 'መተግበሪያ ጫን' : 'Install PWA'}</span>
                 </button>
               )}
 
               <button
                 onClick={() => setActiveTab('rbac-admin')}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border ${
-                  scrolled 
-                    ? 'border-gadaa-green text-gadaa-green hover:bg-gadaa-green hover:text-white' 
-                    : 'border-white text-white hover:bg-white hover:text-gadaa-green'
+                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border whitespace-nowrap flex-shrink-0 ${
+                  scrolled
+                    ? 'border-gadaa-purple bg-gadaa-purple text-white hover:bg-gadaa-purpleDark'
+                    : 'border-white/70 bg-white/15 text-white hover:bg-white hover:text-gadaa-purpleDark'
                 }`}
               >
-                <Shield className="w-3 h-3" />
-                {currentUser ? 'Admin Portal' : 'Staff Login'}
+                <Shield className="w-3 h-3 flex-shrink-0" />
+                <span>{currentUser ? 'RBAC Command' : 'Staff Login'}</span>
               </button>
             </div>
           </div>
         </div>
 
         {/* Main nav row */}
-        <div className="max-w-screen-2xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
+        <div className="max-w-screen-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
           {/* Logo */}
-          <button onClick={() => setActiveTab('home')} className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-gadaa-gold/60 group-hover:border-gadaa-gold transition-colors">
-              <img src="/logo.png" alt="Busa Gonofa Logo" className="w-full h-full object-cover" />
+          <button onClick={() => setActiveTab('home')} className="flex items-center gap-2.5 group text-left flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-gadaa-gold shadow-md group-hover:scale-105 transition-transform flex-shrink-0">
+              <img src="/logo.png" alt="Busa Gonofaa Regulation 235 Emblem" className="w-full h-full object-cover" />
             </div>
             <div>
-              <div className={`font-extrabold text-base leading-tight tracking-tight ${scrolled ? 'text-gadaa-green dark:text-gadaa-greenLight' : 'text-white'}`}>
+              <div
+                className={`font-black text-sm xl:text-base leading-tight tracking-tight whitespace-nowrap ${
+                  scrolled ? 'text-gadaa-green dark:text-gadaa-greenLight' : 'text-white'
+                }`}
+              >
                 {t.siteTitle}
               </div>
-              <div className={`text-xs leading-tight hidden sm:block ${scrolled ? 'text-slate-500 dark:text-slate-400' : 'text-green-100'}`}>
-                Oromia Commission
+              <div
+                className={`text-[10px] xl:text-[11px] leading-tight hidden sm:block whitespace-nowrap ${
+                  scrolled ? 'text-gadaa-purple dark:text-regPurple-300 font-semibold' : 'text-green-100'
+                }`}
+              >
+                Finfinnee HQ · 6 Clusters · Reg. 235
               </div>
             </div>
           </button>
 
           {/* Desktop Nav Links */}
-          <div className="hidden lg:flex items-center gap-1 flex-wrap justify-center">
-            {NAV_ITEMS.map(item => (
+          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-nowrap overflow-x-auto no-scrollbar justify-end">
+            {NAV_ITEMS.map((item) => (
               <button
                 key={item.key}
                 onClick={() => setActiveTab(item.key)}
-                className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
+                className={`px-2 xl:px-2.5 py-1.5 rounded-lg text-xs xl:text-[13px] font-semibold transition-all whitespace-nowrap flex-shrink-0 ${
                   activeTab === item.key
-                    ? (scrolled ? 'bg-gadaa-green text-white shadow' : 'bg-white/20 text-white font-semibold shadow')
-                    : (scrolled ? 'text-slate-700 dark:text-slate-300 hover:bg-gadaa-green/10 hover:text-gadaa-green' : 'text-green-100 hover:bg-white/10 hover:text-white')
-                } ${item.key === 'rbac-admin' ? 'text-gadaa-gold font-bold border border-gadaa-gold/40 hover:border-gadaa-gold' : ''}`}
+                    ? scrolled
+                      ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white shadow-md'
+                      : 'bg-white text-gadaa-greenDark font-extrabold shadow-md'
+                    : scrolled
+                    ? 'text-slate-700 dark:text-slate-300 hover:bg-gadaa-purple/10 hover:text-gadaa-purple dark:hover:text-regPurple-300'
+                    : 'text-green-50 hover:bg-white/15 hover:text-white'
+                }`}
               >
                 {item.label(t)}
               </button>
@@ -288,20 +408,19 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
 
           {/* Mobile toggle */}
           <div className="flex items-center gap-2 lg:hidden">
-            {/* Direct Login Button on Mobile Header */}
             <button
               onClick={() => setActiveTab('rbac-admin')}
               className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border ${
                 activeTab === 'rbac-admin'
-                  ? 'bg-gadaa-green text-white border-gadaa-green shadow-sm'
-                  : (scrolled
-                      ? 'border-gadaa-green text-gadaa-green hover:bg-gadaa-green/10'
-                      : 'border-white/70 text-white hover:bg-white/10')
+                  ? 'bg-gadaa-purple text-white border-gadaa-purple shadow-sm'
+                  : scrolled
+                  ? 'border-gadaa-green text-gadaa-green hover:bg-gadaa-green/10'
+                  : 'border-white/70 text-white hover:bg-white/10'
               }`}
               title={currentUser ? 'Admin Portal' : 'Staff Login'}
             >
               <Shield className="w-3.5 h-3.5 text-gadaa-gold" />
-              <span>{currentUser ? 'Admin' : (language === 'om' ? 'Seensa' : language === 'am' ? 'መግቢያ' : 'Login')}</span>
+              <span>{currentUser ? 'RBAC' : language === 'om' ? 'Seensa' : language === 'am' ? 'መግቢያ' : 'Login'}</span>
             </button>
 
             {!isInstalled && (
@@ -310,12 +429,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                 className="flex items-center gap-1 bg-gadaa-gold text-gadaa-black px-2.5 py-1.5 rounded-lg text-xs font-bold shadow"
               >
                 <Download className="w-3.5 h-3.5" />
-                <span>Install</span>
+                <span>PWA</span>
               </button>
             )}
             <button
               onClick={() => setMobileOpen(!mobileOpen)}
-              className={`p-2 rounded-lg ${scrolled ? 'text-gadaa-green' : 'text-white'}`}
+              className={`p-2 rounded-lg ${scrolled ? 'text-gadaa-green dark:text-white' : 'text-white'}`}
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -326,15 +445,16 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
         {mobileOpen && (
           <div className="lg:hidden bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shadow-xl">
             <div className="flex flex-col p-4 gap-1">
-              {/* Language Switcher */}
               <div className="grid grid-cols-3 gap-1 mb-2">
-                {LANG_OPTIONS.map(opt => (
+                {LANG_OPTIONS.map((opt) => (
                   <button
                     key={opt.code}
-                    onClick={() => { setLanguage(opt.code); }}
+                    onClick={() => {
+                      setLanguage(opt.code);
+                    }}
                     className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold border transition-colors ${
                       language === opt.code
-                        ? 'bg-gadaa-green text-white border-gadaa-green shadow-sm'
+                        ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white border-transparent shadow-sm'
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
                     }`}
                   >
@@ -343,27 +463,27 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                 ))}
               </div>
 
-              {/* Staff & Admin Login Primary Mobile Card */}
               <button
-                onClick={() => { setActiveTab('rbac-admin'); setMobileOpen(false); }}
+                onClick={() => {
+                  setActiveTab('rbac-admin');
+                  setMobileOpen(false);
+                }}
                 className={`w-full flex items-center justify-between p-3.5 rounded-xl text-sm font-bold transition-all my-1 ${
                   activeTab === 'rbac-admin'
-                    ? 'bg-gadaa-green text-white shadow-md'
-                    : 'bg-gradient-to-r from-gadaa-gold/15 to-gadaa-green/15 text-slate-800 dark:text-white border-2 border-gadaa-gold/60 hover:border-gadaa-gold shadow-sm'
+                    ? 'bg-gadaa-purple text-white shadow-md'
+                    : 'bg-gradient-to-r from-gadaa-green/10 to-gadaa-purple/15 text-slate-800 dark:text-white border-2 border-gadaa-purple/40 shadow-sm'
                 }`}
               >
                 <span className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-gadaa-gold/20 flex items-center justify-center flex-shrink-0">
-                    <Shield className="w-5 h-5 text-gadaa-gold" />
+                  <div className="w-9 h-9 rounded-lg bg-gadaa-purple/20 flex items-center justify-center flex-shrink-0">
+                    <Shield className="w-5 h-5 text-gadaa-purple dark:text-regPurple-300" />
                   </div>
                   <span className="text-left">
                     <span className="block font-black text-sm leading-tight">
-                      {currentUser 
-                        ? (language === 'om' ? 'Giddugala Bulchiinsaa (Admin)' : language === 'am' ? 'የአስተዳዳሪ ፖርታል' : 'Admin Portal')
-                        : (language === 'om' ? 'Seensa Hojjettootaa (Staff Login)' : language === 'am' ? 'የሰራተኞች መግቢያ (Staff Login)' : 'Staff & Field Agent Login')}
+                      {currentUser ? '6-Cluster RBAC Command' : 'Staff & Cluster VP Login'}
                     </span>
                     <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                      {currentUser ? `Signed in as ${currentUser.username}` : 'RBAC Access & Command Center'}
+                      {currentUser ? `Signed in as ${currentUser.username}` : 'Finfinnee HQ · 6 Clusters · Gaaddisa'}
                     </span>
                   </span>
                 </span>
@@ -372,24 +492,17 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                 </span>
               </button>
 
-              <hr className="my-2 border-slate-100 dark:border-slate-800" />
-
-              {!isInstalled && (
-                <button
-                  onClick={() => { handleInstallClick(); setMobileOpen(false); }}
-                  className="flex items-center gap-2.5 px-4 py-3 rounded-xl bg-gadaa-gold/20 border border-gadaa-gold text-gadaa-goldDark dark:text-gadaa-gold font-bold text-sm mb-2"
-                >
-                  <Smartphone className="w-5 h-5" />
-                  {language === 'om' ? "App Fe'adhu (Install Web App)" : language === 'am' ? "መተግበሪያውን ስልክዎ ላይ ይጫኑ" : "Install Web App on Phone"}
-                </button>
-              )}
-
-              {NAV_ITEMS.map(item => (
+              {NAV_ITEMS.map((item) => (
                 <button
                   key={item.key}
-                  onClick={() => { setActiveTab(item.key); setMobileOpen(false); }}
-                  className={`px-4 py-2.5 rounded-lg text-sm font-medium text-left transition-colors ${
-                    activeTab === item.key ? 'bg-gadaa-green text-white font-bold' : 'text-slate-700 dark:text-slate-300 hover:bg-gadaa-green/10'
+                  onClick={() => {
+                    setActiveTab(item.key);
+                    setMobileOpen(false);
+                  }}
+                  className={`px-4 py-2.5 rounded-lg text-sm font-semibold text-left transition-colors ${
+                    activeTab === item.key
+                      ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold'
+                      : 'text-slate-700 dark:text-slate-300 hover:bg-gadaa-green/10'
                   }`}
                 >
                   {item.label(t)}
@@ -400,6 +513,12 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                 <a href="tel:8181" className="flex items-center gap-2 px-2 py-1 text-gadaa-red font-black text-sm">
                   <Phone className="w-4 h-4" /> 8181 Toll-Free
                 </a>
+                <button
+                  onClick={handleToggleOfflineMode}
+                  className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                >
+                  {isOnline ? 'Simulate Offline' : 'Go Online'}
+                </button>
                 <button
                   onClick={toggleDarkMode}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -415,31 +534,43 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
 
       {/* iOS Install Instruction Modal */}
       {showIOSModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onClick={() => setShowIOSModal(false)}>
-          <div className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl border-2 border-gadaa-gold" onClick={e => e.stopPropagation()}>
-            <div className="w-16 h-16 bg-gadaa-gold/10 rounded-full flex items-center justify-center mx-auto">
-              <Smartphone className="w-8 h-8 text-gadaa-gold" />
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+          onClick={() => setShowIOSModal(false)}
+        >
+          <div
+            className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl border-2 border-gadaa-purple"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-16 h-16 bg-gadaa-purple/10 rounded-full flex items-center justify-center mx-auto">
+              <Smartphone className="w-8 h-8 text-gadaa-purple" />
             </div>
             <h3 className="font-black text-lg text-slate-900 dark:text-white">
-              {language === 'om' ? "App Fe'achuuf (iOS Safari)" : "Install on iPhone / iPad"}
+              {language === 'om' ? "App Fe'achuuf (iOS Safari)" : 'Install Rural Offline PWA'}
             </h3>
             <ol className="text-sm text-slate-600 dark:text-slate-300 text-left space-y-2.5 bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl">
               <li className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-gadaa-green text-white text-xs font-bold flex items-center justify-center">1</span>
-                <span>Tap the <strong>Share</strong> button <Share2 className="w-4 h-4 inline" /> in Safari.</span>
+                <span>
+                  Tap the <strong>Share</strong> button <Share2 className="w-4 h-4 inline" /> in Safari.
+                </span>
               </li>
               <li className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-gadaa-green text-white text-xs font-bold flex items-center justify-center">2</span>
-                <span>Scroll down & tap <strong>"Add to Home Screen"</strong>.</span>
+                <span className="w-5 h-5 rounded-full bg-gadaa-purple text-white text-xs font-bold flex items-center justify-center">2</span>
+                <span>
+                  Scroll down & tap <strong>"Add to Home Screen"</strong>.
+                </span>
               </li>
               <li className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-gadaa-green text-white text-xs font-bold flex items-center justify-center">3</span>
-                <span>Tap <strong>Add</strong> at top right.</span>
+                <span>
+                  Tap <strong>Add</strong> for offline Kebele IndexedDB sync.
+                </span>
               </li>
             </ol>
             <button
               onClick={() => setShowIOSModal(false)}
-              className="w-full bg-gadaa-green text-white font-bold py-2.5 rounded-xl text-sm hover:bg-gadaa-greenDark transition-colors"
+              className="w-full bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold py-2.5 rounded-xl text-sm hover:opacity-90 transition-opacity"
             >
               Close
             </button>

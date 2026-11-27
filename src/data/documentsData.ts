@@ -2,11 +2,31 @@ import { ClearinghouseDocument } from '../types';
 
 export const documentsData: ClearinghouseDocument[] = [
   {
+    id: 'doc-2026-reform',
+    title: {
+      om: 'Labsii Gurmaa\'insa Bulchiinsa Naannoo Oromiyaa Haarawa Lakk. 2026 (Kilaastaroota 6)',
+      en: 'September 2026 Oromia Administrative Restructuring Proclamation (6 Mega-Zones / Clusters)',
+      am: 'የመስከረም 2019 (2026) የኦሮሚያ ክልላዊ አስተዳደር መልሶ ማዋቀር አዋጅ (6 ክላስተሮች)',
+    },
+    documentNumber: 'Caffee Reform Act Sept-2026',
+    category: 'proclamation',
+    publishDate: '2026-09-18',
+    author: 'Caffee Oromiyaa (Oromia Regional Council)',
+    fileSize: '6.1 MB',
+    isOfficialGazette: true,
+    summary: {
+      om: 'Labsii godinaalee 21 duraanii gara Kilaastaroota Bulchiinsaa 6 (Giddugaleessa, Kibba-Dhihaa, Dhiha, Baha, Kibba-Baha, Kibba) itti qindeessuu fi sadarkaa Itti Aanaa Pireezidaantiitiin hoogganamuu murteesse.',
+      en: 'Historic Caffee Oromiyaa proclamation consolidating 21 former zones into 6 direction-based administrative clusters led by Regional Vice Presidents, supported by Development & Peace/Justice deputies and 4 functional sector groupings.',
+      am: 'ቀደም ሲል የነበሩትን 21 ዞኖች በ 6 አቅጣጫ-ተኮር ክላስተሮች በማዋቀር በምክትል ፕሬዝዳንት ማዕረግ የሚመሩበትን አሰራር የደነገገ አዋጅ።',
+    },
+    downloadUrl: '#',
+  },
+  {
     id: 'doc-001',
     title: {
       om: 'Labsii Buusaa Gonofaa Mootummaa Naannoo Oromiyaa Lakk. 244/2014',
-      en: 'Oromia Regional State Busa Gonofa Proclamation No. 244/2014 (Official Act)',
-      am: 'የኦሮሚያ ብሔራዊ ክልላዊ መንግሥት የቡሳ ጎኖፋ አዋጅ ቁጥር 244/2014'
+      en: 'Oromia Regional State Busa Gonofaa Proclamation No. 244/2014 E.C. (2022 G.C.)',
+      am: 'የኦሮሚያ ብሔራዊ ክልላዊ መንግሥት የቡሳ ጎኖፋ አዋጅ ቁጥር 244/2014',
     },
     documentNumber: 'Proclamation 244/2014',
     category: 'proclamation',
@@ -15,18 +35,18 @@ export const documentsData: ClearinghouseDocument[] = [
     fileSize: '4.8 MB',
     isOfficialGazette: true,
     summary: {
-      om: 'Labsii komishinii hoggansa sodaa balaa fi buusaa gonofaa aadaa Oromoo bu\'uureffatee hundeessuuf bahe.',
-      en: 'The foundational legal statute establishing Busa Gonofa as the premier Disaster Risk Management & Social Security Commission of Oromia.',
-      am: 'የቡሳ ጎኖፋ የአደጋ ስጋት ስራ አመራር እና ማህበራዊ ዋስትና ኮሚሽንን ህጋዊ አደረጃጀትና ስልጣን የሚወስን አዋጅ።'
+      om: "Labsii sirna aadaa Buusaa Gonofaa gara ejensii ammayyaa hoggansa sodaa balaa fi birmannaa of-danda'eetti ceesisuun komishinii duraanii bakka buuse.",
+      en: 'Foundational legal statute institutionalizing the indigenous Gadaa Buusaa Gonofaa mutual-aid system as a modern statutory agency replacing the former Oromia Disaster Risk Management Commission.',
+      am: 'ባህላዊውን የኦሮሞ ገዳ ቡሳ ጎኖፋ ስርዓት ወደ ዘመናዊ የአደጋ ስጋት አመራር እና ራስን በራስ የመርዳት ተቋምነት ያሸጋገረ መስራች አዋጅ።',
     },
-    downloadUrl: '#'
+    downloadUrl: '#',
   },
   {
     id: 'doc-002',
     title: {
-      om: 'Dambii Raawwii Buusaa Gonofaa fi Qindeessa Qabeenyaa Lakk. 235/2015',
-      en: 'Busa Gonofa Executive Implementation Regulation No. 235/2015',
-      am: 'የቡሳ ጎኖፋ አፈፃፀም እና የሀብት ማሰባሰብ ደንብ ቁጥር 235/2015'
+      om: 'Dambii Raawwii Buusaa Gonofaa fi Istaandardii Eenyummaa Lakk. 235/2015',
+      en: 'Busa Gonofaa Implementation Regulation No. 235/2015 (Brand, Gumaata & Gaaddisa)',
+      am: 'የቡሳ ጎኖፋ አፈፃፀም እና የማንነት መለያ ደንብ ቁጥር 235/2015',
     },
     documentNumber: 'Regulation 235/2015',
     category: 'regulation',
@@ -35,48 +55,48 @@ export const documentsData: ClearinghouseDocument[] = [
     fileSize: '3.2 MB',
     isOfficialGazette: true,
     summary: {
-      om: 'Dambii sassaabbii gumaacha hawaasaa, qabinsa kuusaa fi qajeelfama gargaarsa hatattamaa ifa godhu.',
-      en: 'Executive regulation defining the financial accountability, community grain bank protocols, and in-kind intake procedures.',
-      am: 'የህዝብ መረዳጃ ፈንድ አሰባሰብ፣ የእህል ጎተራዎች አያያዝ እና የአስቸኳይ ጊዜ እርዳታ አሰጣጥን የሚደነግግ ደንብ።'
+      om: 'Dambii asxaa magariisa fi piirpilii (namoota 3 harka wal qabatanii kortoo bahan, Bokkuu fi xiyyaa), yaa\'ii Gaaddisa, fi afaanota 3n tajaajila kennuu mirkaneessu.',
+      en: 'Executive regulation defining the circular Green & Purple emblem standards (3 people climbing stairs, Boku scepter, pillar arrow), multilingual interfaces (OM/AM/EN), Gaaddisa audits, and Gumaata collection.',
+      am: 'አረንጓዴ እና ወይንጠጅ የሆነውን ህጋዊ አርማ፣ የሶስት ቋንቋዎች አጠቃቀም፣ የጋዲሳ ቁጥጥር እና የጉማታ ሀብት ማሰባሰብ ደንቦችን የሚወስን ደንብ።',
     },
-    downloadUrl: '#'
+    downloadUrl: '#',
   },
   {
     id: 'doc-003',
     title: {
-      om: 'Gabaasa Haala Sodaa Balaa fi Roobaa Ji\'a Hagayyaa 2026 (SitRep #16)',
-      en: 'Bi-Weekly Disaster Risk & Agro-Meteorological Situation Report (SitRep #16)',
-      am: 'የሁለት ሳምንት የአደጋ ስጋት እና የአየር ንብረት ሁኔታ ሪፖርት (#16)'
+      om: "Gabaasa Haala Sodaa Balaa Kilaastaroota 6 fi Qonna Makaanaayizdii 2026 (SitRep #24)",
+      en: '6-Cluster Disaster Risk, Mechanized Food Reserve & Gaaddisa Audit Report (SitRep #24)',
+      am: 'የ 6ቱ ክላስተሮች የአደጋ ስጋት፣ የሜካናይዝድ እህል ክምችት እና የጋዲሳ ኦዲት ሪፖርት (#24)',
     },
-    documentNumber: 'ODRMC-SITREP-2026-16',
+    documentNumber: 'BG-SITREP-2026-24',
     category: 'sitrep',
-    publishDate: '2026-08-18',
-    author: 'Early Warning & Climate Intelligence Directorate',
+    publishDate: '2026-11-18',
+    author: 'Executive Office Finfinnee & Early Warning Directorate',
     fileSize: '5.6 MB',
     summary: {
-      om: 'Xiinxala rooba gannaa sulula laga Awaash fi haala hongee godinoota Booranaa fi Gujii bal\'inaan kan qabate.',
-      en: 'Comprehensive spatial assessment of Awash River water levels, pastoralist grazing conditions, and ongoing grain dispatches.',
-      am: 'የአዋሽ ተፋሰስ የጎርፍ ሁኔታ እና የቦረናና ጉጂ ድርቅ ምላሽ አጠቃላይ የስራ አፈፃፀም ሪፖርት።'
+      om: 'Xiinxala balaa Kilaastaroota 6 (legacy_zone_id 21 waliin), haala bishaan boote Booranaa fi oomisha qamadii makaanaayizdii Baalee.',
+      en: 'Cluster-aligned assessment across all 6 Mega-Zones (with dual-tagged legacy_zone_id metrics), covering South Oromia drought relief, Awash Basin flood watch, and Bale mechanized grain surpluses.',
+      am: 'በ 6ቱ ክላስተሮች (ከ 21 ነባር ዞኖች መረጃ ጋር) የተደረገ የአደጋ ስጋት ግምገማ፣ የቦረና የውሃ አቅርቦትና የባሌ ሜካናይዝድ ስንዴ ክምችት ሪፖርት።',
     },
-    downloadUrl: '#'
+    downloadUrl: '#',
   },
   {
     id: 'doc-004',
     title: {
-      om: 'Qajeelfama Hojii Tola Ooltummaa fi Birmannaa Ummataa 2026',
-      en: 'Standard Operating Procedures for Community Volunteer Corps & Rapid Response',
-      am: 'የበጎ ፈቃደኞች ማህበር የአሰራር መመሪያና የስምሪት ደንብ 2026'
+      om: 'Qajeelfama Hojii Tola Ooltummaa, Gaammee fi Sarara-Albee Gandaa (Offline PWA)',
+      en: 'SOP for Gaammee-Upward Volunteer Corps, Skill Registry & Offline Kebele Field Sync',
+      am: 'የበጎ ፈቃደኞች፣ የሙያ ምዝገባ እና የቀበሌ ከመስመር ውጭ (Offline) የመረጃ አሰራር መመሪያ',
     },
-    documentNumber: 'SOP-VOL-2026-04',
+    documentNumber: 'SOP-VOL-2026-08',
     category: 'risk_assessment',
-    publishDate: '2026-07-02',
-    author: 'Commission Volunteer Directorate',
-    fileSize: '2.1 MB',
+    publishDate: '2026-10-02',
+    author: 'Busa Gonofaa Digital Architecture & Volunteer Directorate',
+    fileSize: '2.4 MB',
     summary: {
-      om: 'Ulaagaa fi qajeelfama bobba\'iinsa tola ooltota balaa hatattamaa aanaalee fi godinoota keessatti.',
-      en: 'Operational guide for certifying, training, and deploying community rescue corps during flash floods and fires.',
-      am: 'በአደጋ ወቅት የበጎ ፈቃደኞች ስምሪት፣ ስልጠና እና የስራ አፈፃፀም መመሪያ።'
+      om: 'Qajeelfama galmee miseensotaa ganna Gaammee irraa kaasee, sa\'aatii tajaajilaa galmeessuu fi ragaa dijitaalaa mirkanaa\'e kennuu.',
+      en: 'Operational guide for Gaammee-upward community & diaspora participation, volunteer hour certification, and IndexedDB offline synchronization in rural Kebeles.',
+      am: 'ከጋሜ የዕድሜ እርከን ጀምሮ የበጎ ፈቃደኞች ምዝገባ፣ የስራ ሰዓት ቆጠራ እና በገጠር ቀበሌዎች ከመስመር ውጭ የመረጃ ልውውጥ መመሪያ።',
     },
-    downloadUrl: '#'
-  }
+    downloadUrl: '#',
+  },
 ];

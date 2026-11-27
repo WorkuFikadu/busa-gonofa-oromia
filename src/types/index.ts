@@ -2,7 +2,15 @@ export type Language = 'om' | 'en' | 'am';
 
 export type AlertSeverity = 'normal' | 'watch' | 'severe' | 'critical';
 
-export type DisasterCategory = 
+export type ClusterId =
+  | 'central_oromia'
+  | 'southwest_oromia'
+  | 'west_oromia'
+  | 'east_oromia'
+  | 'southeast_oromia'
+  | 'south_oromia';
+
+export type DisasterCategory =
   | 'drought'
   | 'flood'
   | 'landslide'
@@ -12,14 +20,53 @@ export type DisasterCategory =
   | 'livestock_disease'
   | 'other';
 
+export interface LocalizedText {
+  om: string;
+  en: string;
+  am: string;
+}
+
+export interface AdminCluster {
+  id: ClusterId;
+  code: string;
+  name: LocalizedText;
+  shortName: LocalizedText;
+  chiefRank: LocalizedText;
+  chiefAdministrator: string;
+  deputies: {
+    development: string;
+    peaceAndJustice: string;
+  };
+  primaryHubs: string[];
+  subCenters: string[];
+  constituentLegacyZones: string[];
+  sectorGroupings: LocalizedText[];
+  woredasCount: number;
+  cityAdminsCount: number;
+  kebelesCount: number;
+  riskLevel: AlertSeverity;
+  populationAtRisk: number;
+  activeDispatches: number;
+  grainReserveQtl: number;
+  mechanizedHectares: number;
+  gadisaNextSession: string;
+  coordinates: {
+    lat: number;
+    lng: number;
+    x: number;
+    y: number;
+  };
+  color: string;
+  accentBg: string;
+  summary: LocalizedText;
+}
+
 export interface ZoneData {
   id: string;
-  name: {
-    om: string;
-    en: string;
-    am: string;
-  };
-  region: 'East' | 'West' | 'Central' | 'South' | 'Southeast' | 'North';
+  legacy_zone_id: string;
+  clusterId: ClusterId;
+  name: LocalizedText;
+  region: 'Central' | 'Southwest' | 'West' | 'East' | 'Southeast' | 'South' | 'North';
   capital: string;
   riskLevel: AlertSeverity;
   primaryRisk: DisasterCategory;
@@ -27,11 +74,7 @@ export interface ZoneData {
   activeDispatches: number;
   reliefStockPercent: number;
   lastUpdated: string;
-  summary: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  summary: LocalizedText;
   coordinates: {
     x: number; // percentage (0-100)
     y: number; // percentage (0-100)
@@ -39,15 +82,18 @@ export interface ZoneData {
   woredasAtRisk: string[];
 }
 
-export type AssetCategory = 'water_pipeline' | 'storage_grain' | 'livestock_clinic' | 'idp_shelter' | 'food_complex';
+export type AssetCategory =
+  | 'water_pipeline'
+  | 'storage_grain'
+  | 'livestock_clinic'
+  | 'idp_shelter'
+  | 'food_complex';
 
 export interface InfrastructureProject {
   id: string;
-  name: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  name: LocalizedText;
+  clusterId: ClusterId;
+  legacy_zone_id: string;
   zoneId: string;
   zoneName: string;
   category: AssetCategory;
@@ -59,26 +105,31 @@ export interface InfrastructureProject {
   coordinates: { x: number; y: number };
   imageUrl: string;
   lastInspectionDate: string;
-  description: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  description: LocalizedText;
 }
 
-export type PropertyType = 'livestock' | 'grain' | 'building_equipment' | 'medical_nutrition' | 'water_storage';
+export type PropertyType =
+  | 'livestock'
+  | 'grain'
+  | 'building_equipment'
+  | 'medical_nutrition'
+  | 'water_storage';
 
 export interface InKindDonationManifest {
   id: string;
   trackingCode: string;
   donorName: string;
   donorPhone: string;
+  clusterId: ClusterId;
+  legacy_zone_id: string;
   originZone: string;
   originWoreda: string;
+  originKebele?: string;
   propertyType: PropertyType;
   itemDescription: string;
   quantityUnits: string;
   estimatedWeightKg: number;
+  qaCheckGrade?: 'Grade A' | 'Grade B' | 'Moisture Check';
   expiryMetric?: string;
   allocatedWarehouseId: string;
   allocatedWarehouseName: string;
@@ -87,6 +138,7 @@ export interface InKindDonationManifest {
   ingestionDate?: string;
   verifiedByOfficer?: string;
   qrPayload: string;
+  syncedFromOffline?: boolean;
 }
 
 export interface MonetaryDonation {
@@ -96,30 +148,42 @@ export interface MonetaryDonation {
   donorContact: string;
   amountETB: number;
   amountUSD?: number;
-  paymentGateway: 'telebirr' | 'cbe_birr' | 'cooppay' | 'awash_birr' | 'sinqee' | 'chapa' | 'card_visa' | 'card_mastercard';
+  paymentGateway:
+    | 'telebirr'
+    | 'cbe_birr'
+    | 'cooppay'
+    | 'awash_birr'
+    | 'sinqee'
+    | 'chapa'
+    | 'card_visa'
+    | 'card_mastercard';
+  clusterId: ClusterId;
+  membershipTier?: 'gaammee_youth' | 'citizen' | 'institution' | 'diaspora';
   campaignId: string;
   campaignTitle: string;
   isAnonymous: boolean;
   status: 'settled' | 'pending' | 'failed';
   timestamp: string;
   cryptographicQRHash: string;
+  smsReceiptCode?: string;
 }
 
 export interface WarehouseHub {
   id: string;
-  name: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  name: LocalizedText;
   location: string;
+  clusterId: ClusterId;
+  legacy_zone_id: string;
   zoneId: string;
+  subCenters: string[];
   capacityTons: number;
   currentStockTons: number;
   grainStockQtl: number;
   livestockHoldingHead: number;
   medicalKitsCount: number;
   shelterKitsCount: number;
+  qaGrade: 'Grade A' | 'Grade B';
+  kebeleDistributionCount: number;
   chiefCoordinator: string;
   contactPhone: string;
   coordinates: { x: number; y: number };
@@ -127,55 +191,47 @@ export interface WarehouseHub {
 
 export interface Vacancy {
   id: string;
-  title: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  title: LocalizedText;
   department: string;
+  clusterId: ClusterId;
   zone: string;
   dutyStation: string;
   employmentType: 'Full-Time' | 'Contract' | 'Emergency Rapid Response';
   positionsOpen: number;
   deadline: string;
   requirements: string[];
-  description: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  description: LocalizedText;
 }
 
 export interface ClearinghouseDocument {
   id: string;
-  title: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  title: LocalizedText;
   documentNumber: string;
   category: 'proclamation' | 'regulation' | 'sitrep' | 'risk_assessment' | 'press_release';
   publishDate: string;
   author: string;
   fileSize: string;
-  summary: {
-    om: string;
-    en: string;
-    am: string;
-  };
+  summary: LocalizedText;
   downloadUrl: string;
   isOfficialGazette?: boolean;
 }
 
-export type RBACRole = 'super_admin' | 'zonal_manager' | 'woreda_operator';
+export type RBACRole =
+  | 'super_admin'
+  | 'cluster_vp'
+  | 'gadisa_auditor'
+  | 'zonal_manager'
+  | 'woreda_operator';
 
 export interface RBACUser {
   id: string;
   username: string;
   fullName: string;
   role: RBACRole;
+  assignedClusterId?: ClusterId;
   assignedZoneId?: string;
   assignedWoreda?: string;
+  assignedKebele?: string;
   badgeId: string;
 }
 
@@ -184,6 +240,7 @@ export interface AuditLogEntry {
   timestamp: string;
   actor: string;
   role: RBACRole;
+  clusterId?: ClusterId;
   action: string;
   targetModule: string;
   details: string;
@@ -198,21 +255,35 @@ export interface IncidentReport {
   ticketNumber: string;
   category: DisasterCategory;
   severity: 'low' | 'medium' | 'high' | 'critical';
+  clusterId: ClusterId;
+  legacy_zone_id: string;
   zoneId: string;
   woreda: string;
   kebele: string;
+  gare?: string;
   specificLocation: string;
   affectedPeopleEstimated: number;
   description: string;
   reporterName: string;
   reporterPhone: string;
-  reporterRole: 'citizen' | 'local_leader' | 'volunteer' | 'ngo_partner';
+  reporterRole: 'citizen' | 'local_leader' | 'gadisa_member' | 'volunteer' | 'ngo_partner';
   status: IncidentStatus;
   statusNotes?: string;
   createdAt: string;
   updatedAt: string;
   photoUrl?: string;
   urgentNeeds: string[];
+  syncedFromOffline?: boolean;
+}
+
+export interface VolunteerHourEntry {
+  id: string;
+  date: string;
+  activity: string;
+  hours: number;
+  clusterId: ClusterId;
+  woreda: string;
+  verifiedBy: string;
 }
 
 export interface Volunteer {
@@ -220,9 +291,56 @@ export interface Volunteer {
   fullName: string;
   phone: string;
   email?: string;
+  clusterId: ClusterId;
+  legacy_zone_id: string;
   zoneId: string;
+  woreda?: string;
+  kebele?: string;
+  ageGradeTier: 'gaammee_youth' | 'citizen_corps' | 'specialist' | 'diaspora_expert';
   skills: string[];
   availability: 'full_time' | 'part_time' | 'emergency_only';
   status: 'pending' | 'approved' | 'deployed';
+  hoursLogged: number;
+  certificateCode: string;
   registrationDate: string;
+  hoursHistory?: VolunteerHourEntry[];
+}
+
+export interface GadisaCouncilSession {
+  id: string;
+  level: 'Regional' | 'Cluster' | 'City Admin' | 'Aanaa';
+  clusterId: ClusterId;
+  title: LocalizedText;
+  quarter: string;
+  scheduledDate: string;
+  chairperson: string;
+  agendaFocus: string[];
+  auditFinding: string;
+  mobilizedETB: number;
+  status: 'completed' | 'upcoming' | 'auditing';
+}
+
+export interface MechanizedAgroHub {
+  id: string;
+  name: LocalizedText;
+  clusterId: ClusterId;
+  location: string;
+  cropOrProduct: LocalizedText;
+  hectaresCultivated: number;
+  harvestYieldQtl: number;
+  status: 'harvesting' | 'processing' | 'reserve_stocked';
+  image: string;
+  description: LocalizedText;
+}
+
+export interface EarlyWarningDispatchAlert {
+  id: string;
+  clusterId: ClusterId;
+  targetAanaalee: string[];
+  hazardType: DisasterCategory;
+  severity: AlertSeverity;
+  channel: 'Push + SMS' | 'USSD *8181# + SMS' | 'Radio + Siren';
+  message: LocalizedText;
+  timestamp: string;
+  recipientsReached: number;
 }

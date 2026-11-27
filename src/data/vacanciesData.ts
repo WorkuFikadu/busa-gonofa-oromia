@@ -4,97 +4,101 @@ export const vacanciesData: Vacancy[] = [
   {
     id: 'vac-001',
     title: {
-      om: 'Ogeessa Xiinxala Sodaa Balaa fi Akeekkachiisa Dursoo',
-      en: 'Senior Disaster Risk & Early Warning Analyst',
-      am: 'ከፍተኛ የአደጋ ስጋት ትንተና እና የቅድመ ማስጠንቀቂያ ባለሙያ'
+      om: 'Ogeessa Xiinxala Sodaa Balaa fi GIS Kilaastaroota 6',
+      en: 'Senior Cluster Early Warning & Dual-Tagged GIS Analyst',
+      am: 'ከፍተኛ የክላስተር ቅድመ ማስጠንቀቂያ እና የGIS ትንተና ባለሙያ',
     },
     department: 'Early Warning & Climate Intelligence Directorate',
-    zone: 'East Shewa (Adama HQ)',
-    dutyStation: 'Adama Head Office',
+    clusterId: 'central_oromia',
+    zone: 'Central Oromia Cluster (Shaggar & Adama / Finfinnee HQ)',
+    dutyStation: 'Finfinnee Executive Office / Shaggar & Adama Hub',
     employmentType: 'Full-Time',
-    positionsOpen: 3,
-    deadline: '2026-09-15',
+    positionsOpen: 6,
+    deadline: '2026-12-28',
     requirements: [
       'MSc/BSc in Meteorology, GIS & Remote Sensing, Disaster Risk Management, or Hydrology',
-      'Minimum 4+ years in agro-meteorological forecasting & GIS hazard modeling',
-      'Proficiency in Afaan Oromoo and English is mandatory'
+      'Experience with Cluster + legacy_zone_id spatial indexing & anticipatory hazard modeling',
+      'Proficiency in Afaan Oromoo, Amharic, and English is mandatory',
     ],
     description: {
-      om: 'Ragaa haala qilleensaa, roobaa fi lafaa walitti qabuun akeekkachiisa dursoo godinoota 21tiif qindeessuu fi gabaasa teeknikaa qopheessuu.',
-      en: 'Lead spatial climate monitoring, flood/drought simulation algorithms, and synthesize bi-weekly early warning advisories for regional leadership.',
-      am: 'የአየር ንብረትና የሳተላይት መረጃዎችን በመተንተን ለ 21 ዞኖች የቅድመ ማስጠንቀቂያ መረጃዎችን ማዘጋጀትና ማሰራጨት።'
-    }
+      om: 'Ragaa haala qilleensaa, roobaa fi lafaa Kilaastaroota 6 (godinoota duraanii 21 waliin) walitti qabuun akeekkachiisa dursoo gara Aanaalee erguu.',
+      en: 'Lead geo-targeted early warning algorithms across the 6 Administrative Clusters while maintaining legacy_zone_id meteorological continuity.',
+      am: 'በ 6ቱ ክላስተሮች ውስጥ የአየር ንብረትና የሳተላይት መረጃዎችን በመተንተን ለወረዳዎች የቅድመ ማስጠንቀቂያ መልዕክቶችን ማሰራጨት።',
+    },
   },
   {
     id: 'vac-002',
     title: {
-      om: 'Qindeessaa Kuusaa fi Lojistikii Gargaarsa Hatattamaa',
-      en: 'Zonal Emergency Warehouse & Logistics Officer',
-      am: 'የዞን ድንገተኛ አደጋ መጋዘንና ሎጂስቲክስ አስተባባሪ'
+      om: 'Qindeessaa Mana Kuusaa Midhaanii (Mana Kuusaa Midhaanii) Kilaastara Kibbaa',
+      en: 'Cluster In-Kind Warehouse & QA Coordinator (Yabelo & Nageelle)',
+      am: 'የደቡብ ክላስተር የእህል መጋዘን (ማና ኩሳ ሚዳኒ) እና ጥራት ቁጥጥር አስተባባሪ',
     },
-    department: 'Emergency Relief & Supply Chain Directorate',
-    zone: 'Borena Zone (Yabelo Hub)',
-    dutyStation: 'Yabelo Warehouse Depot',
+    department: 'In-Kind Warehouse & Supply Chain Directorate',
+    clusterId: 'south_oromia',
+    zone: 'South Oromia Cluster (Yabelo & Nageelle Hubs)',
+    dutyStation: 'Yabelo & Nageelle Primary Hubs',
     employmentType: 'Full-Time',
-    positionsOpen: 2,
-    deadline: '2026-09-10',
+    positionsOpen: 4,
+    deadline: '2026-12-22',
     requirements: [
-      'BA/BSc in Supply Chain Management, Logistics, Accounting, or Economics',
-      'Experience with computerized warehouse management systems (WMS) & food aid logistics',
-      'Strong field operations and crisis team leadership skills'
+      'BA/BSc in Supply Chain Management, Agricultural Economics, or Logistics',
+      'Experience with grain/livestock intake weighing, quality grading, and Kebele distribution audits',
+      'Strong field leadership across Borana, East Borana, Guji, and West Guji',
     ],
     description: {
-      om: 'Midhaan, bishaan fi meeshaalee gargaarsaa Buusaa Gonofaan sassaabaman galmeessuu, qulqullina eeguu fi qoodiinsa aanaaleetiif qindeessuu.',
-      en: 'Oversee physical receipt, manifest verification, QA testing, and secure fleet dispatch of grains, medical supplies, and water trucking units.',
-      am: 'የሚገቡ የእርዳታ እህሎችና ቁሳቁሶችን መመዝገብ፣ ክምችት መቆጣጠር እና ለተጎጂ ወረዳዎች ስርጭትን ማስተባበር።'
-    }
+      om: "Midhaan, bishaan fi beeylada gumaata Buusaa Gonofaa sassaabaman madaaluu, qulqullina mirkaneessuu fi gara Kebele raabsuu.",
+      en: 'Oversee intake weights, moisture quality verification, and Aanaa/Kebele distribution reconciliation at Yabelo and Nageelle cluster warehouses.',
+      am: 'የሚገቡ የእህልና የእንስሳት ድጋፎችን ክብደትና ጥራት መፈተሽ እና በቀበሌ ደረጃ ስርጭትን ከጋዲሳ ምክር ቤት ጋር ማስተባበር።',
+    },
   },
   {
     id: 'vac-003',
     title: {
-      om: 'Ogeessa Nyaataa fi Fayyaa Hawaasaa Yeroo Balaa',
-      en: 'Emergency Public Health & Nutrition Specialist',
-      am: 'የአስቸኳይ ጊዜ የተመጣጠነ ምግብና የህብረተሰብ ጤና ባለሙያ'
+      om: 'Injiinara Qonna Makaanaayizdii fi Warshaa Nyaataa (Baalee / Roobee)',
+      en: 'Mechanized Agriculture & Agro-Processing Operations Lead',
+      am: 'የሜካናይዝድ ግብርና እና የተቀናጀ የምግብ ኢንዱስትሪ ስራ አስኪያጅ',
     },
-    department: 'Social Security & Humanitarian Protection',
-    zone: 'Bale & East Bale Zones',
-    dutyStation: 'Ginir Mobile Operations Unit',
-    employmentType: 'Emergency Rapid Response',
-    positionsOpen: 4,
-    deadline: '2026-09-05',
+    department: 'Mechanized Agriculture & Sovereign Food Reserves',
+    clusterId: 'southeast_oromia',
+    zone: 'Southeast Oromia Cluster (Robe & Shashemene)',
+    dutyStation: 'Robe / Harawwa Mechanized Farm & Food Complex',
+    employmentType: 'Full-Time',
+    positionsOpen: 3,
+    deadline: '2026-12-30',
     requirements: [
-      'BSc/MSc in Public Health, Human Nutrition, or Nursing',
-      'Experience in CMAM (Community Management of Acute Malnutrition) and emergency relief kits',
-      'Willingness to travel to remote pastoral kebeles'
+      'BSc/MSc in Agricultural Engineering, Agronomy, or Food Processing Technology',
+      'Proven experience managing large-scale wheat mechanization and silo storage reserves',
+      'Commitment to Busa Gonofaa Zero Aid Dependency self-reliance mandate',
     ],
     description: {
-      om: 'Daa\'imman, haadholii fi maanguddoota hongeen miidhamaniif nyaata madaalawaa fi deeggarsa yaalaa qindeessuu.',
-      en: 'Deploy with mobile emergency units to assess malnutrition rates, manage supplementary food rations, and supervise emergency medical supplies.',
-      am: 'በድርቅ ለተጎዱ ህጻናትና እናቶች የተመጣጠነ ምግብ አቅርቦትና የህክምና ድጋፍን ማስተባበር።'
-    }
+      om: 'Investimentii qonna makaanaayizdii qamadii fi Warshaa Nyaata Qindaa\'aa Buusaa Gonofaa hoogganuun kuusaa midhaanii naannoo guddisuu.',
+      en: 'Direct large-scale mechanized crop production and agro-processing feeding the Busa Gonofaa Integrated Food Industry and regional grain reserves.',
+      am: 'የቡሳ ጎኖፋ ሜካናይዝድ የሰብል ምርትንና የተቀናጀ የምግብ ኢንዱስትሪ ስራዎችን በመምራት የክልሉን የምግብ ዋስትና ማረጋገጥ።',
+    },
   },
   {
     id: 'vac-004',
     title: {
-      om: 'Hojjataa Qindeessa Qabeenyaa fi Wal-gargaarsa Buusaa Gonofaa',
-      en: 'Resource Mobilization & Diaspora Partnerships Coordinator',
-      am: 'የሀብት ማሰባሰብ እና የዳያስፖራ ግንኙነት አስተባባሪ'
+      om: 'Qindeessaa Gumaataa, Gaaddisaa fi Diyaaspooraa (Finfinnee HQ)',
+      en: 'Gadisa Audit Liaison & Gumaata Diaspora Mobilization Officer',
+      am: 'የጋዲሳ ኦዲት ግንኙነት እና የጉማታ ዳያስፖራ ሀብት ማሰባሰብ ባለሙያ',
     },
-    department: 'Resource Mobilization & Public Solidarity Directorate',
-    zone: 'Finfinnee Central Liaison',
-    dutyStation: 'Finfinnee Liaison Office',
+    department: 'Executive Office & Gadisa Council Secretariat',
+    clusterId: 'central_oromia',
+    zone: 'Finfinnee Executive HQ (Cascading to 6 Clusters)',
+    dutyStation: 'Finfinnee Executive Office',
     employmentType: 'Contract',
-    positionsOpen: 2,
-    deadline: '2026-09-20',
+    positionsOpen: 3,
+    deadline: '2027-01-05',
     requirements: [
-      'BA in Public Relations, International Relations, Marketing, or Development Studies',
-      'Proven experience in donor relations, crowdfunding campaigns, or diaspora engagement',
-      'Excellent multilingual communication skills'
+      'BA/MA in Governance, Public Finance, Development Studies, or Accounting',
+      'Experience coordinating quarterly oversight councils, diaspora crowdfunding, and Telebirr/CBE reconciliation',
+      'Fluent in Afaan Oromoo, Amharic, and English',
     ],
     description: {
-      om: 'Duula gumaacha Buusaa Gonofaa biyya keessaa fi diyaaspooraa qindeessuu, dhaabbilee dhuunfaa waliin michoomsa uumuu.',
-      en: 'Lead diaspora crowdfunding drives, institutional grant writing, private sector corporate solidarity matching, and transparent reporting.',
-      am: 'የሀገር ውስጥና የዳያስፖራ የገቢ ማሰባሰብ ዘመቻዎችን መምራትና ከለጋሽ ድርጅቶች ጋር አጋርነት መፍጠር።'
-    }
-  }
+      om: 'Yaa\'iiwwan Gaaddisaa kurmaanaa naannoo fi kilaastarootaa qindeessuu, gumaacha diyaaspooraa fi raawwii faayinaansii odiitii gochuu.',
+      en: 'Coordinate quarterly Gadisa Council mobilization/auditing across all 6 Clusters, City Admins, and Aanaalee while expanding diaspora Gumaata drives.',
+      am: 'በ 6ቱ ክላስተሮች፣ ከተማ አስተዳደሮች እና ወረዳዎች የሩብ ዓመት የጋዲሳ ጉባኤዎችንና የዳያስፖራ የጉማታ ሀብት ማሰባሰብን ማስተባበር።',
+    },
+  },
 ];

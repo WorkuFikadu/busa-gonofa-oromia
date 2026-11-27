@@ -3,10 +3,12 @@ import { ZoneData } from '../types';
 export const zonesData: ZoneData[] = [
   {
     id: 'borena',
+    legacy_zone_id: 'borena',
+    clusterId: 'south_oromia',
     name: {
       om: 'Godina Booranaa',
-      en: 'Borena Zone',
-      am: 'ቦረና ዞን'
+      en: 'Borana Zone',
+      am: 'ቦረና ዞን',
     },
     region: 'South',
     capital: 'Yabelo',
@@ -16,43 +18,97 @@ export const zonesData: ZoneData[] = [
     activeDispatches: 28,
     reliefStockPercent: 68,
     lastUpdated: '10 mins ago',
-    coordinates: { x: 50, y: 88 },
+    coordinates: { x: 48, y: 88 },
     woredasAtRisk: ['Moyale', 'Dhas', 'Dillo', 'Teltele', 'Yabelo', 'Arero', 'Dubluk'],
     summary: {
-      om: "Hongee cimaa mudateen nyaata beeyladaa fi bishaan dhugaatii hatattamaa fe'iisa bishaanii 28n qoodamaa jira.",
-      en: 'Severe prolonged drought conditions. 28 water-trucking fleets and emergency fodder distribution actively operational.',
-      am: 'በከፍተኛ የድርቅ ሁኔታ ምክንያት 28 የውሃ ማመላለሻ ቦቴዎች እና የእንስሳት መኖ ስርጭት ስራዎች እየተከናወኑ ይገኛሉ።'
-    }
+      om: "Kilaastara Kibbaa (Wiirtuu Yaabeelloo): Hongee cimaa mudateen nyaata beeyladaa fi bishaan dhugaatii hatattamaa fe'iisa bishaanii 28n qoodamaa jira.",
+      en: 'South Oromia Cluster (Yabelo Hub): Severe prolonged drought conditions. 28 water-trucking fleets and emergency fodder distribution actively operational.',
+      am: 'የደቡብ ኦሮሚያ ክላስተር (ያቤሎ ማዕከል)፦ በከፍተኛ የድርቅ ሁኔታ ምክንያት 28 የውሃ ማመላለሻ ቦቴዎች እና የእንስሳት መኖ ስርጭት እየተከናወኑ ይገኛሉ።',
+    },
+  },
+  {
+    id: 'east_borana',
+    legacy_zone_id: 'east_borana',
+    clusterId: 'south_oromia',
+    name: {
+      om: 'Godina Booranaa Bahaa',
+      en: 'East Borana Zone',
+      am: 'ምስራቅ ቦረና ዞን',
+    },
+    region: 'South',
+    capital: 'Nageelle',
+    riskLevel: 'critical',
+    primaryRisk: 'drought',
+    populationAtRisk: 185000,
+    activeDispatches: 14,
+    reliefStockPercent: 64,
+    lastUpdated: '18 mins ago',
+    coordinates: { x: 58, y: 86 },
+    woredasAtRisk: ['Liban', 'Gumi Eldelo', 'Moyale East', 'Wachile'],
+    summary: {
+      om: 'Kilaastara Kibbaa (Wiirtuu Nageellee): Horsiise bultootaaf bishaan dhugaatii fi gargaarsi nyaata beeyladaa Kilaastara Kibbaa irraa bobbaafameera.',
+      en: 'South Oromia Cluster (Nageelle Hub): Pastoralist drought corridor supported with emergency borehole tankers, supplementary livestock feed, and grain rations.',
+      am: 'የደቡብ ኦሮሚያ ክላስተር (ነገሌ ማዕከል)፦ ለአርብቶ አደሮች የውሃ ቦቴዎች፣ የእንስሳት መኖ እና የእህል ድጋፍ በፍጥነት እየቀረበ ነው።',
+    },
   },
   {
     id: 'guji',
+    legacy_zone_id: 'guji',
+    clusterId: 'south_oromia',
     name: {
       om: 'Godina Gujii',
       en: 'Guji Zone',
-      am: 'ጉጂ ዞን'
+      am: 'ጉጂ ዞን',
     },
     region: 'South',
-    capital: 'Negele Borana',
+    capital: 'Nageelle Borana',
     riskLevel: 'severe',
     primaryRisk: 'drought',
     populationAtRisk: 290000,
     activeDispatches: 16,
     reliefStockPercent: 74,
     lastUpdated: '35 mins ago',
-    coordinates: { x: 62, y: 82 },
+    coordinates: { x: 62, y: 80 },
     woredasAtRisk: ['Liban', 'Wadera', 'Gorodola', 'Saba Boru', 'Goro Dola'],
     summary: {
-      om: "Bishaan dhugaatii fi deeggarsi nyaata daa'immanii aanaalee horsiise bultootaa 5 keessatti raabsamaa jira.",
-      en: 'Water supplies and child nutritional supplementary feeding distributed across 5 pastoral woredas.',
-      am: 'የመጠጥ ውሃ እና የህጻናት የተመጣጠነ ምግብ ድጋፍ በ 5 የአርብቶ አደር ወረዳዎች ውስጥ እየተሰራጨ ነው።'
-    }
+      om: "Kilaastara Kibbaa: Bishaan dhugaatii fi deeggarsi nyaata daa'immanii aanaalee horsiise bultootaa 5 keessatti raabsamaa jira.",
+      en: 'South Oromia Cluster: Water supplies and child nutritional supplementary feeding distributed across 5 pastoral woredas.',
+      am: 'የደቡብ ኦሮሚያ ክላስተር፦ የመጠጥ ውሃ እና የህጻናት የተመጣጠነ ምግብ ድጋፍ በ 5 የአርብቶ አደር ወረዳዎች ውስጥ እየተሰራጨ ነው።',
+    },
+  },
+  {
+    id: 'west_guji',
+    legacy_zone_id: 'west_guji',
+    clusterId: 'south_oromia',
+    name: {
+      om: 'Godina Dhiha Gujii',
+      en: 'West Guji Zone',
+      am: 'ምዕራብ ጉጂ ዞን',
+    },
+    region: 'South',
+    capital: 'Bule Hora',
+    riskLevel: 'severe',
+    primaryRisk: 'drought',
+    populationAtRisk: 210000,
+    activeDispatches: 14,
+    reliefStockPercent: 76,
+    lastUpdated: '1 hour ago',
+    coordinates: { x: 52, y: 75 },
+    woredasAtRisk: ['Bule Hora', 'Dugda Dawa', 'Melka Soda', 'Surro Barguda'],
+    summary: {
+      om: 'Kilaastara Kibbaa: Bishaan dhugaatii fi deeggarsi horsiise bultootaaf kennamaa jira.',
+      en: 'South Oromia Cluster: Clean water distribution and pastoralist safety net support ongoing.',
+      am: 'የደቡብ ኦሮሚያ ክላስተር፦ የመጠጥ ውሃ አቅርቦት እና ለአርብቶ አደሩ የሚደረገው ድጋፍ ተጠናክሮ ቀጥሏል።',
+    },
   },
   {
     id: 'east_hararghe',
+    legacy_zone_id: 'east_hararghe',
+    clusterId: 'east_oromia',
     name: {
       om: 'Godina Baha Harargee',
       en: 'East Hararghe Zone',
-      am: 'ምስራቅ ሐረርጌ ዞን'
+      am: 'ምስራቅ ሐረርጌ ዞን',
     },
     region: 'East',
     capital: 'Harar',
@@ -65,17 +121,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 82, y: 44 },
     woredasAtRisk: ['Babile', 'Gursum', 'Fedis', 'Meyu Muleqe', 'Kumbi', 'Gola Oda'],
     summary: {
-      om: 'Gargaarsi midhaan nyaataa kuntaala 14,000 ol aanaalee hongeen qabamaniif qoodamaa jira.',
-      en: 'Over 14,000 quintals of grain relief dispatched to drought-impacted lowland farming households.',
-      am: 'ከ 14,000 ኩንታል በላይ የእህል ድጋፍ በድርቅ ለተጎዱ አርሶ አደሮች እየተሰራጨ ነው።'
-    }
+      om: 'Kilaastara Bahaa (Wiirtuu Harar): Gargaarsi midhaan nyaataa kuntaala 14,000 ol aanaalee hongeen qabamaniif qoodamaa jira.',
+      en: 'East Oromia Cluster (Harar Hub): Over 14,000 quintals of grain relief dispatched to drought-impacted lowland farming households.',
+      am: 'የምስራቅ ኦሮሚያ ክላስተር (ሐረር ማዕከል)፦ ከ 14,000 ኩንታል በላይ የእህል ድጋፍ በድርቅ ለተጎዱ አርሶ አደሮች እየተሰራጨ ነው።',
+    },
   },
   {
     id: 'west_hararghe',
+    legacy_zone_id: 'west_hararghe',
+    clusterId: 'east_oromia',
     name: {
       om: 'Godina Dhiha Harargee',
       en: 'West Hararghe Zone',
-      am: 'ምዕራብ ሐረርጌ ዞን'
+      am: 'ምዕራብ ሐረርጌ ዞን',
     },
     region: 'East',
     capital: 'Chiro',
@@ -88,17 +146,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 74, y: 42 },
     woredasAtRisk: ['Mieso', 'Doba', 'Chiro Zuria', 'Habro', 'Boke'],
     summary: {
-      om: 'Hordoffiin ilbiisota midhaanii fi qophiin midhaan wabii nyaataa taasifamaa jira.',
-      en: 'Crop pest surveillance underway alongside prepositioning of emergency food grain stocks.',
-      am: 'የሰብል ተባይ ቅኝት እና የአስቸኳይ ጊዜ የእህል ክምችት ዝግጅት እየተካሄደ ነው።'
-    }
+      om: 'Kilaastara Bahaa (Wiirtuu Ciroo): Hordoffiin ilbiisota midhaanii fi qophiin midhaan wabii nyaataa taasifamaa jira.',
+      en: 'East Oromia Cluster (Chiro Hub): Crop pest surveillance underway alongside prepositioning of emergency food grain stocks.',
+      am: 'የምስራቅ ኦሮሚያ ክላስተር (ጭሮ ማዕከል)፦ የሰብል ተባይ ቅኝት እና የአስቸኳይ ጊዜ የእህል ክምችት ዝግጅት እየተካሄደ ነው።',
+    },
   },
   {
     id: 'east_shewa',
+    legacy_zone_id: 'east_shewa',
+    clusterId: 'central_oromia',
     name: {
       om: 'Godina Baha Shawaa',
       en: 'East Shewa Zone',
-      am: 'ምስራቅ ሸዋ ዞን'
+      am: 'ምስራቅ ሸዋ ዞን',
     },
     region: 'Central',
     capital: 'Adama',
@@ -111,17 +171,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 55, y: 48 },
     woredasAtRisk: ['Bora', 'Adama Zuria', 'Lume', 'Dugda', 'Fentale'],
     summary: {
-      om: 'Lolaa Laga Awaash hordofuun hidhawwan lolaa ijaaramaa fi buqqaatotaaf dunkaanni qoodamaa jira.',
-      en: 'Awash River flood surge alert. Sandbag dikes being reinforced; emergency tent kits distributed to vulnerable riverside kebeles.',
-      am: 'የአዋሽ ወንዝ ሙላት ስጋትን ተከትሎ የጎርፍ መከላከያ ግንባታና የተፈናቃዮች ድንኳን ድጋፍ እየተከናወነ ነው።'
-    }
+      om: 'Kilaastara Giddugaleessaa (Wiirtuu Adaamaa): Lolaa Laga Awaash hordofuun hidhawwan lolaa ijaaramaa fi buqqaatotaaf dunkaanni qoodamaa jira.',
+      en: 'Central Oromia Cluster (Adama Hub): Awash River flood surge alert. Sandbag dikes being reinforced; emergency tent kits distributed to riverside kebeles.',
+      am: 'የማዕከላዊ ኦሮሚያ ክላስተር (አዳማ ማዕከል)፦ የአዋሽ ወንዝ ሙላት ስጋትን ተከትሎ የጎርፍ መከላከያ ግንባታና የተፈናቃዮች ድንኳን ድጋፍ እየተከናወነ ነው።',
+    },
   },
   {
     id: 'west_shewa',
+    legacy_zone_id: 'west_shewa',
+    clusterId: 'central_oromia',
     name: {
       om: 'Godina Dhiha Shawaa',
       en: 'West Shewa Zone',
-      am: 'ምዕራብ ሸዋ ዞን'
+      am: 'ምዕራብ ሸዋ ዞን',
     },
     region: 'Central',
     capital: 'Ambo',
@@ -134,20 +196,22 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 42, y: 45 },
     woredasAtRisk: ['Toke Kutaye', 'Ambo Zuria', 'Jeldu', 'Dendi'],
     summary: {
-      om: 'Haalli jireenyaa fi omisha midhaanii tasgabbaa\'aa dha; eeggannoon sigiga lafaa gaarreen keessatti godhama.',
-      en: 'Agricultural productivity stable; seasonal hillside landslide monitoring in place.',
-      am: 'የግብርና ምርታማነት የተረጋጋ ሲሆን በተራራማ አካባቢዎች የመሬት መንሸራተት ቅኝት ይደረጋል።'
-    }
+      om: "Kilaastara Giddugaleessaa (Itti Aanaa Amboo): Haalli jireenyaa fi omisha midhaanii tasgabbaa'aa dha; eeggannoon sigiga lafaa gaarreen keessatti godhama.",
+      en: 'Central Oromia Cluster (Ambo Sub-Center): Agricultural productivity stable; seasonal hillside landslide monitoring in place.',
+      am: 'የማዕከላዊ ኦሮሚያ ክላስተር (አምቦ ንዑስ ማዕከል)፦ የግብርና ምርታማነት የተረጋጋ ሲሆን በተራራማ አካባቢዎች የመሬት መንሸራተት ቅኝት ይደረጋል።',
+    },
   },
   {
     id: 'north_shewa',
+    legacy_zone_id: 'north_shewa',
+    clusterId: 'central_oromia',
     name: {
       om: 'Godina Kaaba Shawaa',
       en: 'North Shewa Zone',
-      am: 'ሰሜን ሸዋ ዞን'
+      am: 'ሰሜን ሸዋ ዞን',
     },
-    region: 'North',
-    capital: 'Fiche',
+    region: 'Central',
+    capital: 'Fitche',
     riskLevel: 'watch',
     primaryRisk: 'displacement',
     populationAtRisk: 120000,
@@ -157,17 +221,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 48, y: 35 },
     woredasAtRisk: ['Degem', 'Kuyu', 'Wara Jarso', 'Hidabu Abote'],
     summary: {
-      om: 'Lammiilee daangaa irraa buqqa\'aniif deeggarsi meeshaa mana keessaa fi nyaataa kennamaa jira.',
-      en: 'Emergency food rations and non-food household kits delivered to displaced households along border woredas.',
-      am: 'ከድንበር አካባቢ ለተፈናቀሉ ወገኖች የምግብና የቁሳቁስ ድጋፍ እየተሰጠ ይገኛል።'
-    }
+      om: "Kilaastara Giddugaleessaa (Itti Aanaa Fiichee): Lammiilee daangaa irraa buqqa'aniif deeggarsi meeshaa mana keessaa fi nyaataa kennamaa jira.",
+      en: 'Central Oromia Cluster (Fitche Sub-Center): Emergency food rations and non-food household kits delivered to displaced households along border woredas.',
+      am: 'የማዕከላዊ ኦሮሚያ ክላስተር (ፍቼ ንዑስ ማዕከል)፦ ከድንበር አካባቢ ለተፈናቀሉ ወገኖች የምግብና የቁሳቁስ ድጋፍ እየተሰጠ ይገኛል።',
+    },
   },
   {
     id: 'south_west_shewa',
+    legacy_zone_id: 'south_west_shewa',
+    clusterId: 'central_oromia',
     name: {
       om: 'Godina Kibba Dhiha Shawaa',
-      en: 'South West Shewa Zone',
-      am: 'ደቡብ ምዕራብ ሸዋ ዞን'
+      en: 'Southwest Shewa Zone',
+      am: 'ደቡብ ምዕራብ ሸዋ ዞን',
     },
     region: 'Central',
     capital: 'Waliso',
@@ -180,19 +246,46 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 44, y: 52 },
     woredasAtRisk: ['Waliso', 'Wolonkomi', 'Sodo Daci', 'Ameya'],
     summary: {
-      om: 'Kuusaan midhaan wabii hawaasaa guutuu dha; qophiin ittisa loolaa gannaaf godhamaa jira.',
-      en: 'Community grain reserves fully stocked; rainy season drainage preparedness complete.',
-      am: 'የህብረተሰብ እህል ክምችት በሙሉ አቅም የተዘጋጀ ሲሆን የክረምት ጎርፍ መከላከያ ዝግጅት ተጠናቋል።'
-    }
+      om: 'Kilaastara Giddugaleessaa (Itti Aanaa Walisoo): Kuusaan midhaan wabii hawaasaa guutuu dha; qophiin ittisa loolaa gannaaf godhamaa jira.',
+      en: 'Central Oromia Cluster (Waliso Sub-Center): Community grain reserves fully stocked; rainy season drainage preparedness complete.',
+      am: 'የማዕከላዊ ኦሮሚያ ክላስተር (ወሊሶ ንዑስ ማዕከል)፦ የህብረተሰብ እህል ክምችት በሙሉ አቅም የተዘጋጀ ሲሆን የክረምት ጎርፍ መከላከያ ዝግጅት ተጠናቋል።',
+    },
+  },
+  {
+    id: 'finfinnee_special',
+    legacy_zone_id: 'finfinnee_special',
+    clusterId: 'central_oromia',
+    name: {
+      om: 'Magaalaa Shaggar / Naannawa Finfinnee',
+      en: 'Shaggar City Hub (Legacy Special Zone)',
+      am: 'ሸገር ከተማ / የፊንፊኔ ዙሪያ ልዩ ዞን',
+    },
+    region: 'Central',
+    capital: 'Shaggar / Finfinnee',
+    riskLevel: 'normal',
+    primaryRisk: 'fire',
+    populationAtRisk: 25000,
+    activeDispatches: 3,
+    reliefStockPercent: 98,
+    lastUpdated: '4 hours ago',
+    coordinates: { x: 49, y: 44 },
+    woredasAtRisk: ['Burayu', 'Sululta', 'Sebeta', 'Dukem', 'Legetafo', 'Gelan'],
+    summary: {
+      om: "Kilaastara Giddugaleessaa (Wiirtuu Shaggar): Giddugala gargaarsa hatattamaa fi kuusaa meeshaa bu'uuraa ta'uun tajaajilaa jira.",
+      en: 'Central Oromia Cluster Primary Hub (Shaggar): Strategic central logistic dispatch hub, Executive Office liaison, and contingency warehouse.',
+      am: 'የማዕከላዊ ኦሮሚያ ክላስተር ዋና ማዕከል (ሸገር)፦ የስልታዊ ድንገተኛ አደጋ እቃዎች ማዕከላዊ መጋዘን እና የሎጂስቲክስ ማስተባበሪያ ማዕከል ነው።',
+    },
   },
   {
     id: 'arsi',
+    legacy_zone_id: 'arsi',
+    clusterId: 'southeast_oromia',
     name: {
       om: 'Godina Arsii',
       en: 'Arsi Zone',
-      am: 'አርሲ ዞን'
+      am: 'አርሲ ዞን',
     },
-    region: 'Central',
+    region: 'Southeast',
     capital: 'Asella',
     riskLevel: 'normal',
     primaryRisk: 'landslide',
@@ -203,20 +296,22 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 57, y: 55 },
     woredasAtRisk: ['Tiyo', 'Hitosa', 'Ziway Dugda', 'Shirka'],
     summary: {
-      om: 'Gombisaan Buusaa Gonofaa aanaalee keessatti hundeeffame deeggarsa laachaa jira.',
-      en: 'Traditional Buusaa Gonofaa communal granaries supporting social safety net beneficiaries.',
-      am: 'በባህላዊ የቡሳ ጎኖፋ ጎተራዎች አማካይነት ለማህበራዊ ዋስትና ተጠቃሚዎች ድጋፍ እየተሰጠ ነው።'
-    }
+      om: 'Kilaastara Kibba-Bahaa: Gombisaan Buusaa Gonofaa aanaalee keessatti hundeeffame deeggarsa laachaa jira.',
+      en: 'Southeast Oromia Cluster: Modernized Buusaa Gonofaa communal granaries & mechanized wheat surplus reserves actively supporting social protection.',
+      am: 'የደቡብ ምስራቅ ኦሮሚያ ክላስተር፦ በባህላዊ የቡሳ ጎኖፋ ጎተራዎች አማካይነት ለማህበራዊ ዋስትና ተጠቃሚዎች ድጋፍ እየተሰጠ ነው።',
+    },
   },
   {
     id: 'west_arsi',
+    legacy_zone_id: 'west_arsi',
+    clusterId: 'southeast_oromia',
     name: {
       om: 'Godina Dhiha Arsii',
       en: 'West Arsi Zone',
-      am: 'ምዕራብ አርሲ ዞን'
+      am: 'ምዕራብ አርሲ ዞን',
     },
-    region: 'Central',
-    capital: 'Shashamane',
+    region: 'Southeast',
+    capital: 'Shashemene',
     riskLevel: 'watch',
     primaryRisk: 'flood',
     populationAtRisk: 110000,
@@ -226,17 +321,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 54, y: 64 },
     woredasAtRisk: ['Shala', 'Siraro', 'Arsi Negele', 'Kofele'],
     summary: {
-      om: 'Balaa loolaa haroo Shalaa fi Shaashamannee hordofuun meeshaaleen ittisa balaa bobba\'aniiru.',
-      en: 'Monitoring flash flood vulnerabilities around Lake Shala; rapid rescue teams on standby.',
-      am: 'በሻላ ሃይቅ ዙሪያ የፍላሽ ጎርፍ ስጋትን በመከታተል የነፍስ አድን ቡድኖች በተጠንቀቅ ላይ ናቸው።'
-    }
+      om: "Kilaastara Kibba-Bahaa (Wiirtuu Shaashamannee): Balaa loolaa haroo Shalaa fi Shaashamannee hordofuun meeshaaleen ittisa balaa bobba'aniiru.",
+      en: 'Southeast Oromia Cluster (Shashemene Hub): Monitoring flash flood vulnerabilities around Lake Shala; rapid rescue teams on standby.',
+      am: 'የደቡብ ምስራቅ ኦሮሚያ ክላስተር (ሻሸመኔ ማዕከል)፦ በሻላ ሃይቅ ዙሪያ የፍላሽ ጎርፍ ስጋትን በመከታተል የነፍስ አድን ቡድኖች በተጠንቀቅ ላይ ናቸው።',
+    },
   },
   {
     id: 'bale',
+    legacy_zone_id: 'bale',
+    clusterId: 'southeast_oromia',
     name: {
       om: 'Godina Baalee',
       en: 'Bale Zone',
-      am: 'ባሌ ዞን'
+      am: 'ባሌ ዞን',
     },
     region: 'Southeast',
     capital: 'Robe',
@@ -249,17 +346,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 67, y: 65 },
     woredasAtRisk: ['Raytu', 'Seweyna', 'Dawe Serer', 'Ginner', 'Sinana'],
     summary: {
-      om: 'Aanaalee gammoojjii keessatti gargaarsi bishaanii fi talaallii beeyladaa bobba\'eera.',
-      en: 'Water trucking fleets deployed and livestock drought vaccination underway in lowland woredas.',
-      am: 'በቆላማ ወረዳዎች የውሃ ማመላለሻ እና የእንስሳት ክትባት ዘመቻ እየተካሄደ ነው።'
-    }
+      om: "Kilaastara Kibba-Bahaa (Wiirtuu Roobee): Aanaalee gammoojjii keessatti gargaarsi bishaanii fi qonni makaanaayizdii bobba'eera.",
+      en: 'Southeast Oromia Cluster (Robe Hub): Water trucking fleets deployed alongside large-scale mechanized wheat reserves and livestock drought care.',
+      am: 'የደቡብ ምስራቅ ኦሮሚያ ክላስተር (ሮቤ ማዕከል)፦ በቆላማ ወረዳዎች የውሃ ማመላለሻ፣ የሜካናይዝድ ስንዴ ክምችት እና የእንስሳት ክትባት ዘመቻ እየተካሄደ ነው።',
+    },
   },
   {
     id: 'east_bale',
+    legacy_zone_id: 'east_bale',
+    clusterId: 'southeast_oromia',
     name: {
       om: 'Godina Baha Baalee',
       en: 'East Bale Zone',
-      am: 'ምስራቅ ባሌ ዞን'
+      am: 'ምስራቅ ባሌ ዞን',
     },
     region: 'Southeast',
     capital: 'Gindir',
@@ -272,19 +371,21 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 76, y: 62 },
     woredasAtRisk: ['Ginir', 'Gololcha', 'Legehida', 'Kubayo', 'Sawena'],
     summary: {
-      om: 'Hongee cimaa buusaa gonofaan furuuf deeggarsi addaa Finfinnee fi Adaamaa irraa fe\'ameera.',
-      en: 'High emergency priority. Emergency food convoy dispatched from central Adama logistics hub.',
-      am: 'ከፍተኛ የአደጋ ደረጃ። ከአዳማ ማዕከላዊ ሎጂስቲክስ ማዕከል ተጨማሪ የእህል እርዳታ ተልኳል።'
-    }
+      om: "Kilaastara Kibba-Bahaa: Hongee cimaa buusaa gonofaan furuuf deeggarsi addaa Roobee fi Adaamaa irraa fe'ameera.",
+      en: 'Southeast Oromia Cluster: High emergency priority. Grain and water convoy dispatched from Robe & Adama logistics hubs.',
+      am: 'የደቡብ ምስራቅ ኦሮሚያ ክላስተር፦ ከፍተኛ የአደጋ ደረጃ። ከሮቤ እና አዳማ ማዕከላዊ ሎጂስቲክስ ማዕከላት ተጨማሪ የእህል እርዳታ ተልኳል።',
+    },
   },
   {
     id: 'jimma',
+    legacy_zone_id: 'jimma',
+    clusterId: 'southwest_oromia',
     name: {
       om: 'Godina Jimmaa',
       en: 'Jimma Zone',
-      am: 'ጅማ ዞን'
+      am: 'ጅማ ዞን',
     },
-    region: 'West',
+    region: 'Southwest',
     capital: 'Jimma',
     riskLevel: 'normal',
     primaryRisk: 'landslide',
@@ -295,19 +396,21 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 34, y: 56 },
     woredasAtRisk: ['Gera', 'Seka Chekorsa', 'Limu Kosa', 'Mana'],
     summary: {
-      om: 'Haalli qonnaa gaarii dha; deeggarsi maanguddootaa fi ijoollee harka qalleeyyii itti fufeera.',
-      en: 'Strong agricultural harvest; social protection subsidies for elderly and orphans active.',
-      am: 'ጥሩ የግብርና ምርት፤ ለማህበራዊ ድጋፍ ለሚሹ አረጋውያንና ህጻናት ድጎማ እየተደረገ ነው።'
-    }
+      om: 'Kilaastara Kibba-Dhihaa (Wiirtuu Jimmaa): Haalli qonnaa gaarii dha; deeggarsi maanguddootaa fi ijoollee harka qalleeyyii itti fufeera.',
+      en: 'Southwest Oromia Cluster (Jimma Hub): Strong agricultural harvest; social protection subsidies for elderly and orphans active.',
+      am: 'የደቡብ ምዕራብ ኦሮሚያ ክላስተር (ጅማ ማዕከል)፦ ጥሩ የግብርና ምርት፤ ለማህበራዊ ድጋፍ ለሚሹ አረጋውያንና ህጻናት ድጎማ እየተደረገ ነው።',
+    },
   },
   {
     id: 'ilu_aba_bor',
+    legacy_zone_id: 'ilu_aba_bor',
+    clusterId: 'southwest_oromia',
     name: {
       om: 'Godina Iluu Abbaa Boor',
-      en: 'Ilu Aba Bor Zone',
-      am: 'ኢሉ አባ ቦር ዞን'
+      en: 'Ilu Ababor Zone',
+      am: 'ኢሉ አባ ቦር ዞን',
     },
-    region: 'West',
+    region: 'Southwest',
     capital: 'Mattu',
     riskLevel: 'normal',
     primaryRisk: 'flood',
@@ -318,19 +421,21 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 24, y: 52 },
     woredasAtRisk: ['Mattu', 'Darimu', 'Alge Sachi', 'Yayyo'],
     summary: {
-      om: 'Manni kuusaa meeshaa gargaarsaa Mattuu qophii guutuu irra jira.',
-      en: 'Regional emergency hub warehouse at Mattu fully prepared for contingency relief.',
-      am: 'በመቱ የሚገኘው የድንገተኛ አደጋ ማዕከል ሙሉ የክምችት ዝግጅት ላይ ይገኛል።'
-    }
+      om: 'Kilaastara Kibba-Dhihaa: Manni kuusaa meeshaa gargaarsaa Mattuu qophii guutuu irra jira.',
+      en: 'Southwest Oromia Cluster: Emergency depot at Mattu fully prepared for contingency relief.',
+      am: 'የደቡብ ምዕራብ ኦሮሚያ ክላስተር፦ በመቱ የሚገኘው የድንገተኛ አደጋ ማዕከል ሙሉ የክምችት ዝግጅት ላይ ይገኛል።',
+    },
   },
   {
     id: 'buno_bedele',
+    legacy_zone_id: 'buno_bedele',
+    clusterId: 'southwest_oromia',
     name: {
       om: 'Godina Buunnoo Beddellee',
       en: 'Buno Bedele Zone',
-      am: 'ቡኖ በደሌ ዞን'
+      am: 'ቡኖ በደሌ ዞን',
     },
-    region: 'West',
+    region: 'Southwest',
     capital: 'Bedele',
     riskLevel: 'normal',
     primaryRisk: 'landslide',
@@ -341,17 +446,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 30, y: 48 },
     woredasAtRisk: ['Bedele', 'Chora', 'Gechi', 'Didesa'],
     summary: {
-      om: 'Sagantaan wabii nyaataa aanaalee hunda keessatti haalaan raawwatamaa jira.',
-      en: 'Productive safety net and food security safety net smoothly operational.',
-      am: 'የምግብ ዋስትናና ሴፍቲኔት ፕሮግራም በሁሉም ወረዳዎች በተሳካ ሁኔታ እየተከናወነ ነው።'
-    }
+      om: 'Kilaastara Kibba-Dhihaa (Wiirtuu Beddellee): Sagantaan wabii nyaataa aanaalee hunda keessatti haalaan raawwatamaa jira.',
+      en: 'Southwest Oromia Cluster (Bedele Hub): Productive safety net and food security program smoothly operational.',
+      am: 'የደቡብ ምዕራብ ኦሮሚያ ክላስተር (በደሌ ማዕከል)፦ የምግብ ዋስትናና ሴፍቲኔት ፕሮግራም በሁሉም ወረዳዎች በተሳካ ሁኔታ እየተከናወነ ነው።',
+    },
   },
   {
     id: 'east_wollega',
+    legacy_zone_id: 'east_wollega',
+    clusterId: 'west_oromia',
     name: {
       om: 'Godina Baha Wallaggaa',
       en: 'East Wollega Zone',
-      am: 'ምስራቅ ወለጋ ዞን'
+      am: 'ምስራቅ ወለጋ ዞን',
     },
     region: 'West',
     capital: 'Nekemte',
@@ -364,17 +471,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 32, y: 40 },
     woredasAtRisk: ['Sibu Sire', 'Guto Gida', 'Sasiga', 'Leka Dulecha', 'Kiremu'],
     summary: {
-      om: 'Buqqaatota deebisanii dhaabuu fi nyaata hatattamaa dhiyeessuun xiyyeeffannaan hojjetamaa jira.',
-      en: 'Intensive rehabilitation of displaced families with food rations and livelihood restocking kits.',
-      am: 'ተፈናቃዮችን በዘላቂነት ለማቋቋምና የምግብ እርዳታ ለማድረስ ከፍተኛ ትኩረት ተሰጥቷል።'
-    }
+      om: "Kilaastara Dhihaa (Wiirtuu Naqamtee): Buqqaatota deebisanii dhaabuu fi nyaata hatattamaa dhiyeessuun xiyyeeffannaan hojjetamaa jira.",
+      en: 'West Oromia Cluster (Nekemte Hub): Intensive rehabilitation of displaced families with food rations and livelihood restocking kits.',
+      am: 'የምዕራብ ኦሮሚያ ክላስተር (ነቀምቴ ማዕከል)፦ ተፈናቃዮችን በዘላቂነት ለማቋቋምና የምግብ እርዳታ ለማድረስ ከፍተኛ ትኩረት ተሰጥቷል።',
+    },
   },
   {
     id: 'west_wollega',
+    legacy_zone_id: 'west_wollega',
+    clusterId: 'west_oromia',
     name: {
       om: 'Godina Dhiha Wallaggaa',
       en: 'West Wollega Zone',
-      am: 'ምዕራብ ወለጋ ዞን'
+      am: 'ምዕራብ ወለጋ ዞን',
     },
     region: 'West',
     capital: 'Gimbi',
@@ -387,17 +496,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 20, y: 42 },
     woredasAtRisk: ['Gimbi', 'Begi', 'Mendi', 'Boji Chokorsa', 'Lalo Asabi'],
     summary: {
-      om: 'Gargaarsi yaalaa fi nyaataa aanaalee dhihaa keessatti dhaabbilee gargaarsaa waliin qindaa\'eera.',
-      en: 'Emergency medical aid and food distribution coordinated with humanitarian partners.',
-      am: 'የህክምናና የምግብ እርዳታ ከሰብአዊ ድርጅቶች ጋር በቅንጅት እየተከናወነ ይገኛል።'
-    }
+      om: "Kilaastara Dhihaa (Wiirtuu Giimbii): Gargaarsi yaalaa fi nyaataa aanaalee dhihaa keessatti dhaabbilee gargaarsaa waliin qindaa'eera.",
+      en: 'West Oromia Cluster (Gimbi Hub): Emergency medical aid and food distribution coordinated across western Aanaalee.',
+      am: 'የምዕራብ ኦሮሚያ ክላስተር (ግምቢ ማዕከል)፦ የህክምናና የምግብ እርዳታ በቅንጅት እየተከናወነ ይገኛል።',
+    },
   },
   {
     id: 'horo_guduru',
+    legacy_zone_id: 'horo_guduru',
+    clusterId: 'west_oromia',
     name: {
       om: 'Godina Horo Guduruu Wallaggaa',
-      en: 'Horo Guduru Wollega Zone',
-      am: 'ሆሮ ጉዱሩ ወለጋ ዞን'
+      en: 'Horro Guduru Wollega Zone',
+      am: 'ሆሮ ጉዱሩ ወለጋ ዞን',
     },
     region: 'West',
     capital: 'Shambu',
@@ -410,17 +521,19 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 36, y: 34 },
     woredasAtRisk: ['Shambu', 'Amuru', 'Jardega Jarte', 'Ababo'],
     summary: {
-      om: 'Lammiilee deebi\'anii qe\'ee isaaniitti deebi\'aniif sanyiin filatamaa fi deeggarsi qonnaa kenname.',
-      en: 'Returnee families supplied with certified seeds, fertilizers, and temporary shelter plastic sheets.',
-      am: 'ወደ ቀያቸው ለተመለሱ ወገኖች ምርጥ ዘር፣ ማዳበሪያና የጊዜያዊ መጠለያ ፕላስቲክ ተሰራጭቷል።'
-    }
+      om: "Kilaastara Dhihaa: Lammiilee deebi'anii qe'ee isaaniitti deebi'aniif sanyiin filatamaa fi deeggarsi qonnaa kenname.",
+      en: 'West Oromia Cluster: Returnee families supplied with certified seeds, fertilizers, and temporary shelter plastic sheets.',
+      am: 'የምዕራብ ኦሮሚያ ክላስተር፦ ወደ ቀያቸው ለተመለሱ ወገኖች ምርጥ ዘር፣ ማዳበሪያና የጊዜያዊ መጠለያ ፕላስቲክ ተሰራጭቷል።',
+    },
   },
   {
     id: 'kelam_wollega',
+    legacy_zone_id: 'kelam_wollega',
+    clusterId: 'west_oromia',
     name: {
       om: 'Godina Qellem Wallaggaa',
-      en: 'Kelem Wollega Zone',
-      am: 'ቄለም ወለጋ ዞን'
+      en: 'Kellem Wollega Zone',
+      am: 'ቄለም ወለጋ ዞን',
     },
     region: 'West',
     capital: 'Dambi Dolo',
@@ -433,55 +546,9 @@ export const zonesData: ZoneData[] = [
     coordinates: { x: 15, y: 46 },
     woredasAtRisk: ['Dambi Dolo', 'Anfillo', 'Hawa Gelan', 'Yemalogi Welel'],
     summary: {
-      om: 'Wabiin nyaataa fi deeggarsi fayyaa buqqaatotaaf qindoominaan kennamaa jira.',
-      en: 'Food security and primary healthcare mobile clinic teams actively deployed.',
-      am: 'የምግብ ዋስትና እና ተንቀሳቃሽ የጤና ክሊኒኮች ለተፈናቃዮች አገልግሎት እየሰጡ ነው።'
-    }
-  },
-  {
-    id: 'west_guji',
-    name: {
-      om: 'Godina Dhiha Gujii',
-      en: 'West Guji Zone',
-      am: 'ምዕራብ ጉጂ ዞን'
+      om: 'Kilaastara Dhihaa: Wabiin nyaataa fi deeggarsi fayyaa buqqaatotaaf qindoominaan kennamaa jira.',
+      en: 'West Oromia Cluster: Food security and primary healthcare mobile clinic teams actively deployed.',
+      am: 'የምዕራብ ኦሮሚያ ክላስተር፦ የምግብ ዋስትና እና ተንቀሳቃሽ የጤና ክሊኒኮች ለተፈናቃዮች አገልግሎት እየሰጡ ነው።',
     },
-    region: 'South',
-    capital: 'Bule Hora',
-    riskLevel: 'severe',
-    primaryRisk: 'drought',
-    populationAtRisk: 210000,
-    activeDispatches: 14,
-    reliefStockPercent: 76,
-    lastUpdated: '1 hour ago',
-    coordinates: { x: 52, y: 76 },
-    woredasAtRisk: ['Bule Hora', 'Dugda Dawa', 'Melka Soda', 'Surro Barguda'],
-    summary: {
-      om: 'Bishaan dhugaatii fi deeggarsi horsiise bultootaaf kennamaa jira.',
-      en: 'Clean water distribution and pastoralist safety net support ongoing.',
-      am: 'የመጠጥ ውሃ አቅርቦት እና ለአርብቶ አደሩ የሚደረገው ድጋፍ ተጠናክሮ ቀጥሏል።'
-    }
   },
-  {
-    id: 'finfinnee_special',
-    name: {
-      om: 'Aanaa Addaa Oromiyaa Naannawa Finfinnee',
-      en: 'Oromia Special Zone Surrounding Finfinnee',
-      am: 'የፊንፊኔ ዙሪያ የኦሮሚያ ልዩ ዞን'
-    },
-    region: 'Central',
-    capital: 'Finfinnee',
-    riskLevel: 'normal',
-    primaryRisk: 'fire',
-    populationAtRisk: 25000,
-    activeDispatches: 3,
-    reliefStockPercent: 98,
-    lastUpdated: '4 hours ago',
-    coordinates: { x: 49, y: 44 },
-    woredasAtRisk: ['Burayu', 'Sululta', 'Sebeta', 'Dukem', 'Legetafo'],
-    summary: {
-      om: 'Giddugala gargaarsa hatattamaa fi kuusaa meeshaa bu\'uuraa ta\'uun tajaajilaa jira.',
-      en: 'Strategic central logistic dispatch hub and emergency contingency warehouse.',
-      am: 'የስልታዊ ድንገተኛ አደጋ እቃዎች ማዕከላዊ መጋዘን እና የሎጂስቲክስ ማስተባበሪያ ማዕከል ነው።'
-    }
-  }
 ];

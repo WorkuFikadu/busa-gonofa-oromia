@@ -19,12 +19,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(13, 107, 62, 0.4);
+  background: linear-gradient(180deg, rgba(13, 107, 62, 0.65), rgba(107, 33, 168, 0.65));
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(13, 107, 62, 0.7);
+  background: linear-gradient(180deg, rgba(13, 107, 62, 0.9), rgba(107, 33, 168, 0.9));
 }
 
 /* Cultural decorative pattern / Gadaa Ribbon background */
@@ -40,6 +40,68 @@
   );
 }
 
+/* Regulation No. 235 Statutory Identity Ribbon: Green, Gold & Royal Purple */
+.bg-reg235-ribbon {
+  background: linear-gradient(
+    90deg,
+    #08482a 0%,
+    #0d6b3e 32%,
+    #e6a117 50%,
+    #6b21a8 68%,
+    #4c1d95 100%
+  );
+}
+
+/* Rich Multi-Layered Institutional Hero Backdrop (Green + Purple Regulation 235 Harmony) */
+.bg-oromia-hero {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(147, 51, 234, 0.34) 0%, transparent 45%),
+    radial-gradient(circle at 12% 85%, rgba(230, 161, 23, 0.22) 0%, transparent 42%),
+    radial-gradient(circle at 50% 40%, rgba(22, 147, 86, 0.24) 0%, transparent 60%),
+    linear-gradient(135deg, #042716 0%, #08482a 42%, #2e1065 88%, #1e0944 100%);
+}
+
+/* Subtle Cultural Lattice Pattern for Page Sections */
+.bg-gadaa-lattice {
+  background-color: #f8fafc;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(13, 107, 62, 0.06) 0%, transparent 35%),
+    radial-gradient(circle at 88% 20%, rgba(107, 33, 168, 0.07) 0%, transparent 35%),
+    radial-gradient(circle at 50% 90%, rgba(230, 161, 23, 0.05) 0%, transparent 40%),
+    linear-gradient(to right, rgba(13, 107, 62, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(107, 33, 168, 0.03) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+.dark .bg-gadaa-lattice {
+  background-color: #020617;
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(13, 107, 62, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 88% 20%, rgba(147, 51, 234, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(230, 161, 23, 0.08) 0%, transparent 45%),
+    linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+}
+
+/* Woven Oromo Cultural Diamond Border Overlay */
+.bg-oromo-weave {
+  background-image: repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 12px,
+      transparent 12px,
+      transparent 24px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(230, 161, 23, 0.04) 0px,
+      rgba(230, 161, 23, 0.04) 12px,
+      transparent 12px,
+      transparent 24px
+    );
+}
+
 .glass-panel {
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(12px);
@@ -52,6 +114,20 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 35px -10px rgba(8, 72, 42, 0.12), 0 4px 16px -4px rgba(107, 33, 168, 0.08);
+}
+
+.dark .glass-card {
+  background: rgba(15, 23, 42, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 10px 35px -10px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(147, 51, 234, 0.16);
+}
+
 @keyframes pulse-subtle {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.85; transform: scale(1.02); }
@@ -59,4 +135,16 @@
 
 .animate-pulse-subtle {
   animation: pulse-subtle 3s ease-in-out infinite;
+}
+
+@media print {
+  body {
+    background: white !important;
+    color: black !important;
+  }
+}
+
+/* API-key-free dark canvas filter for OpenStreetMap Leaflet tiles */
+.dark-osm-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
 }

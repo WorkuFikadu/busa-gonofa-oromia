@@ -1,46 +1,68 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { IncidentReport, MonetaryDonation, InKindDonationManifest, AuditLogEntry, RBACUser, RBACRole } from '../types';
-
-const CURRENT_USER: RBACUser = {
-  id: 'sa-001',
-  username: 'superadmin',
-  fullName: 'Caaltuu Gammachiis (Super-Admin)',
-  role: 'super_admin',
-  badgeId: 'BG-SA-2026-001',
-};
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import {
+  IncidentReport,
+  MonetaryDonation,
+  InKindDonationManifest,
+  AuditLogEntry,
+  RBACUser,
+  RBACRole,
+  Volunteer,
+  ClusterId,
+  EarlyWarningDispatchAlert,
+  VolunteerHourEntry,
+} from '../types';
+import {
+  getOfflineIncidentsAsync,
+  getOfflineManifestsAsync,
+  getOfflineVolunteersAsync,
+  clearOfflineIncidents,
+  clearOfflineManifests,
+  clearOfflineVolunteers,
+  saveOfflineIncident,
+  saveOfflineManifest,
+} from '../utils/offlineQueue';
 
 interface AppStateContextType {
-  // Incidents
   incidents: IncidentReport[];
   addIncident: (incident: IncidentReport) => void;
   updateIncidentStatus: (id: string, status: IncidentReport['status'], notes: string) => void;
 
-  // Monetary donations
   monetaryDonations: MonetaryDonation[];
   addMonetaryDonation: (donation: MonetaryDonation) => void;
 
-  // In-kind manifests
   inKindManifests: InKindDonationManifest[];
   addInKindManifest: (manifest: InKindDonationManifest) => void;
   updateManifestStatus: (manifestId: string, status: InKindDonationManifest['status'], actor: string) => void;
 
-  volunteers: import('../types').Volunteer[];
-  addVolunteer: (volunteer: import('../types').Volunteer) => void;
-  updateVolunteerStatus: (volunteerId: string, status: import('../types').Volunteer['status']) => void;
+  volunteers: Volunteer[];
+  addVolunteer: (volunteer: Volunteer) => void;
+  updateVolunteerStatus: (volunteerId: string, status: Volunteer['status']) => void;
+  logVolunteerHours: (volunteerId: string, entry: Omit<VolunteerHourEntry, 'id'>) => void;
 
-  // Audit log
+  earlyWarningAlerts: EarlyWarningDispatchAlert[];
+  dispatchEarlyWarningAlert: (alert: Omit<EarlyWarningDispatchAlert, 'id' | 'timestamp'>) => void;
+
   auditLog: AuditLogEntry[];
-  logAction: (action: string, targetModule: string, details: string, status?: AuditLogEntry['status']) => void;
+  logAction: (action: string, targetModule: string, details: string, status?: AuditLogEntry['status'], clusterId?: ClusterId) => void;
 
-  // Emergency ticker
   tickerActive: boolean;
   tickerMessage: string;
   setTickerActive: (active: boolean) => void;
   setTickerMessage: (msg: string) => void;
 
+  // Offline-first PWA sync state
+  isOfflineSimulated: boolean;
+  setIsOfflineSimulated: (val: boolean) => void;
+  offlinePendingCount: number;
+  syncOfflineQueue: () => Promise<number>;
+
+  // Selected Cluster focus across modules
+  selectedClusterFilter: ClusterId | 'all';
+  setSelectedClusterFilter: (cluster: ClusterId | 'all') => void;
+
   // Current RBAC user
   currentUser: RBACUser | null;
-  login: (username: string, role?: RBACRole) => void;
+  login: (username: string, role?: RBACRole, clusterId?: ClusterId) => void;
   logout: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -57,9 +79,12 @@ const SEED_INCIDENTS: IncidentReport[] = [
     ticketNumber: 'BG-2026-4421',
     category: 'drought',
     severity: 'critical',
+    clusterId: 'south_oromia',
+    legacy_zone_id: 'borena',
     zoneId: 'borena',
     woreda: 'Dillo',
     kebele: 'Toma Gayo',
+    gare: 'Garee 02',
     specificLocation: '12 km West of Dillo Market along Moyale Road',
     affectedPeopleEstimated: 4800,
     description: 'Complete water source dryout affecting both human and livestock populations. Children showing acute malnutrition signs.',
@@ -67,9 +92,9 @@ const SEED_INCIDENTS: IncidentReport[] = [
     reporterPhone: '0911234567',
     reporterRole: 'local_leader',
     status: 'dispatched',
-    statusNotes: 'Two water tankers dispatched from Yabelo Hub. ETA 6 hours.',
-    createdAt: '2026-08-20T08:30:00Z',
-    updatedAt: '2026-08-20T14:00:00Z',
+    statusNotes: 'Two water tankers dispatched from Yabelo & Nageelle South Oromia Hub. ETA 6 hours.',
+    createdAt: '2026-11-20T08:30:00Z',
+    updatedAt: '2026-11-20T14:00:00Z',
     urgentNeeds: ['Water Trucking', 'ORS Oral Rehydration Salts', 'Emergency Fodder'],
   },
   {
@@ -77,9 +102,12 @@ const SEED_INCIDENTS: IncidentReport[] = [
     ticketNumber: 'BG-2026-7734',
     category: 'flood',
     severity: 'high',
+    clusterId: 'central_oromia',
+    legacy_zone_id: 'east_shewa',
     zoneId: 'east_shewa',
     woreda: 'Bora',
     kebele: 'Araya Metta',
+    gare: 'Garee 04',
     specificLocation: 'Awash River left bank, 3 km from Bora Town',
     affectedPeopleEstimated: 2200,
     description: 'Flash flood submerged 180 households. Families stranded on elevated ground. Livestock lost.',
@@ -87,9 +115,9 @@ const SEED_INCIDENTS: IncidentReport[] = [
     reporterPhone: '0922345678',
     reporterRole: 'volunteer',
     status: 'verified',
-    statusNotes: 'Zonal desk confirmed via satellite imagery. Rescue team on standby.',
-    createdAt: '2026-08-21T06:15:00Z',
-    updatedAt: '2026-08-21T09:45:00Z',
+    statusNotes: 'Central Oromia Cluster (Shaggar/Adama) desk confirmed via satellite imagery. Rescue team on standby.',
+    createdAt: '2026-11-22T06:15:00Z',
+    updatedAt: '2026-11-22T09:45:00Z',
     urgentNeeds: ['Rescue Boats', 'Emergency Food', 'Shelter Tent Kits'],
   },
   {
@@ -97,19 +125,46 @@ const SEED_INCIDENTS: IncidentReport[] = [
     ticketNumber: 'BG-2026-5568',
     category: 'displacement',
     severity: 'high',
+    clusterId: 'west_oromia',
+    legacy_zone_id: 'east_wollega',
     zoneId: 'east_wollega',
     woreda: 'Sibu Sire',
     kebele: 'Holomo Guda',
-    specificLocation: 'Sibu Sire IDP camp, Eastern entrance',
+    gare: 'Garee 01',
+    specificLocation: 'Sibu Sire IDP site, Eastern entrance',
     affectedPeopleEstimated: 6700,
-    description: 'Newly displaced 1,340 households registered. Urgent need for food rations, tarpaulins, and latrines.',
+    description: 'Newly displaced 1,340 households registered offline via Kebele Gadisa tablet. Urgent need for food rations, tarpaulins, and latrines.',
     reporterName: 'Firaol Legesse',
     reporterPhone: '0933456789',
-    reporterRole: 'ngo_partner',
+    reporterRole: 'gadisa_member',
     status: 'pending',
-    createdAt: '2026-08-22T03:00:00Z',
-    updatedAt: '2026-08-22T03:00:00Z',
+    createdAt: '2026-11-24T03:00:00Z',
+    updatedAt: '2026-11-24T03:00:00Z',
     urgentNeeds: ['Emergency Food Rations', 'Shelter Kits', 'WASH Latrines', 'NFI Household Kits'],
+    syncedFromOffline: true,
+  },
+  {
+    id: 'inc-004',
+    ticketNumber: 'BG-2026-8812',
+    category: 'drought',
+    severity: 'high',
+    clusterId: 'southeast_oromia',
+    legacy_zone_id: 'east_bale',
+    zoneId: 'east_bale',
+    woreda: 'Sawena',
+    kebele: 'Malka Arbaa',
+    gare: 'Garee 03',
+    specificLocation: 'Lower Sawena pastoral grazing corridor',
+    affectedPeopleEstimated: 3900,
+    description: 'Pastoral grazing shortage reported by Kebele council; requesting grain dispatch from Robe & Shashemene Cluster Hub.',
+    reporterName: 'Hussein Adem',
+    reporterPhone: '0944567890',
+    reporterRole: 'local_leader',
+    status: 'verified',
+    statusNotes: 'Southeast Cluster (Robe Hub) approved 450 Qtl fortified grain release.',
+    createdAt: '2026-11-25T10:15:00Z',
+    updatedAt: '2026-11-25T13:20:00Z',
+    urgentNeeds: ['Fortified Grain', 'Water Tanker', 'Veterinary Care'],
   },
 ];
 
@@ -117,65 +172,258 @@ const SEED_DONATIONS: MonetaryDonation[] = [
   {
     id: 'md-001',
     transactionHash: generateHash(),
-    donorName: 'Diaspora Association of Oromia — USA Chapter',
+    donorName: 'Oromia Diaspora Solidarity Network — North America',
     donorContact: 'diaspora@oromousa.org',
-    amountETB: 850000,
-    amountUSD: 15000,
+    amountETB: 1250000,
+    amountUSD: 21500,
     paymentGateway: 'card_visa',
+    clusterId: 'south_oromia',
+    membershipTier: 'diaspora',
     campaignId: 'camp-borena-drought',
-    campaignTitle: 'Borena Drought Emergency',
+    campaignTitle: 'South Oromia Drought & Water Fleet',
     isAnonymous: false,
     status: 'settled',
-    timestamp: '2026-08-19T11:22:00Z',
+    timestamp: '2026-11-19T11:22:00Z',
     cryptographicQRHash: generateHash(),
+    smsReceiptCode: 'SMS-8181-9401',
   },
   {
     id: 'md-002',
     transactionHash: generateHash(),
     donorName: 'Nagaye Dambi',
     donorContact: '0912345678',
-    amountETB: 50000,
+    amountETB: 75000,
     paymentGateway: 'telebirr',
+    clusterId: 'central_oromia',
+    membershipTier: 'citizen',
     campaignId: 'camp-flood-awash',
-    campaignTitle: 'Awash Flood Response',
+    campaignTitle: 'Central Oromia Awash Flood Defense',
     isAnonymous: false,
     status: 'settled',
-    timestamp: '2026-08-21T16:40:00Z',
+    timestamp: '2026-11-21T16:40:00Z',
     cryptographicQRHash: generateHash(),
+    smsReceiptCode: 'SMS-8181-7712',
+  },
+  {
+    id: 'md-003',
+    transactionHash: generateHash(),
+    donorName: 'Shaggar Agro-Industrial Cooperative',
+    donorContact: 'finance@shaggarcoop.et',
+    amountETB: 640000,
+    paymentGateway: 'sinqee',
+    clusterId: 'southeast_oromia',
+    membershipTier: 'institution',
+    campaignId: 'camp-agro-reserves',
+    campaignTitle: 'Mechanized Grain Reserves & Integrated Food Industry',
+    isAnonymous: false,
+    status: 'settled',
+    timestamp: '2026-11-23T09:15:00Z',
+    cryptographicQRHash: generateHash(),
+    smsReceiptCode: 'SMS-8181-5519',
+  },
+  {
+    id: 'md-004',
+    transactionHash: generateHash(),
+    donorName: 'Jimma University Youth Gaammee Chapter',
+    donorContact: 'gaammee@ju.edu.et',
+    amountETB: 185000,
+    paymentGateway: 'cbe_birr',
+    clusterId: 'west_oromia',
+    membershipTier: 'gaammee_youth',
+    campaignId: 'camp-wollega-idp',
+    campaignTitle: 'West Oromia IDP Resettlement & Seeds',
+    isAnonymous: false,
+    status: 'settled',
+    timestamp: '2026-11-25T14:10:00Z',
+    cryptographicQRHash: generateHash(),
+    smsReceiptCode: 'SMS-8181-3304',
+  },
+];
+
+const SEED_MANIFESTS: InKindDonationManifest[] = [
+  {
+    id: 'ik-001',
+    trackingCode: 'BG-IK-2026-901',
+    donorName: 'Arsi Farmers Union (Hitosa Branch)',
+    donorPhone: '0911998877',
+    clusterId: 'southeast_oromia',
+    legacy_zone_id: 'arsi',
+    originZone: 'arsi',
+    originWoreda: 'Hitosa',
+    originKebele: 'Boruu Jaawwii',
+    propertyType: 'grain',
+    itemDescription: 'Grade-A Bread Wheat (Qamadii Qonna Arfaasaa)',
+    quantityUnits: '250 Quintals (Kuntaala)',
+    estimatedWeightKg: 25000,
+    qaCheckGrade: 'Grade A',
+    allocatedWarehouseId: 'hub-robe',
+    allocatedWarehouseName: 'Southeast Oromia Hub — Robe & Shashemene Sovereign Silos',
+    status: 'verified_ingested',
+    pledgeDate: '2026-11-18T09:00:00Z',
+    ingestionDate: '2026-11-19T14:20:00Z',
+    verifiedByOfficer: 'Dr. Jemal Hussein (Southeast Cluster QA)',
+    qrPayload: 'BG-IK::0x9F2A81::hub-robe',
+  },
+  {
+    id: 'ik-002',
+    trackingCode: 'BG-IK-2026-902',
+    donorName: 'Borana Pastoralist Elders Guild',
+    donorPhone: '0913445566',
+    clusterId: 'south_oromia',
+    legacy_zone_id: 'borena',
+    originZone: 'borena',
+    originWoreda: 'Yabelo',
+    originKebele: 'Dhadim',
+    propertyType: 'livestock',
+    itemDescription: 'Healthy Borana Cattle & Goats for Rotational Herd Restocking',
+    quantityUnits: '85 Head Count',
+    estimatedWeightKg: 21250,
+    qaCheckGrade: 'Grade A',
+    allocatedWarehouseId: 'hub-yabelo',
+    allocatedWarehouseName: 'South Oromia Hub — Yabelo & Nageelle Pastoralist Reserve',
+    status: 'pledged',
+    pledgeDate: '2026-11-24T11:30:00Z',
+    qrPayload: 'BG-IK::0x4E11C0::hub-yabelo',
+  },
+];
+
+const SEED_VOLUNTEERS: Volunteer[] = [
+  {
+    id: 'vol-2026-001',
+    fullName: 'Dr. Bona Waktole',
+    phone: '0911456780',
+    email: 'bona.waktole@health.et',
+    clusterId: 'south_oromia',
+    legacy_zone_id: 'borena',
+    zoneId: 'borena',
+    woreda: 'Yabelo',
+    kebele: 'Dhadim',
+    ageGradeTier: 'specialist',
+    skills: ['medical', 'distribution'],
+    availability: 'emergency_only',
+    status: 'deployed',
+    hoursLogged: 148,
+    certificateCode: 'BG-VOL-CERT-2026-8841',
+    registrationDate: '2026-09-25T10:00:00Z',
+    hoursHistory: [
+      {
+        id: 'vh-1',
+        date: '2026-11-12',
+        activity: 'Mobile Nutrition & ORS Clinic — Dillo & Moyale Kebeles',
+        hours: 64,
+        clusterId: 'south_oromia',
+        woreda: 'Dillo',
+        verifiedBy: 'South Cluster Gadisa Desk',
+      },
+      {
+        id: 'vh-2',
+        date: '2026-11-22',
+        activity: 'Emergency Water Point Chlorination & Hygiene Briefing',
+        hours: 84,
+        clusterId: 'south_oromia',
+        woreda: 'Yabelo',
+        verifiedBy: 'Obbo Boru Guyo',
+      },
+    ],
+  },
+  {
+    id: 'vol-2026-002',
+    fullName: 'Chaltu Gemechu (Gaammee Youth Corps)',
+    phone: '0922678910',
+    email: 'chaltu.g@oromia.org',
+    clusterId: 'central_oromia',
+    legacy_zone_id: 'east_shewa',
+    zoneId: 'east_shewa',
+    woreda: 'Bora',
+    kebele: 'Araya Metta',
+    ageGradeTier: 'gaammee_youth',
+    skills: ['logistics', 'admin', 'distribution'],
+    availability: 'part_time',
+    status: 'approved',
+    hoursLogged: 92,
+    certificateCode: 'BG-VOL-CERT-2026-9102',
+    registrationDate: '2026-10-08T08:30:00Z',
+    hoursHistory: [
+      {
+        id: 'vh-3',
+        date: '2026-11-18',
+        activity: 'Offline Kebele Beneficiary Registry & Mana Kuusaa Intake Audit',
+        hours: 92,
+        clusterId: 'central_oromia',
+        woreda: 'Bora',
+        verifiedBy: 'Adama Hub Logistics Chief',
+      },
+    ],
+  },
+];
+
+const SEED_EARLY_WARNINGS: EarlyWarningDispatchAlert[] = [
+  {
+    id: 'ew-001',
+    clusterId: 'south_oromia',
+    targetAanaalee: ['Dillo', 'Moyale', 'Dhas', 'Liban'],
+    hazardType: 'drought',
+    severity: 'critical',
+    channel: 'USSD *8181# + SMS',
+    message: {
+      om: 'Akeekkachiisa Kilaastara Kibbaa: Hongee cimaa Dillo fi Moyaleef boote bishaanii 28 ergameera. Beeylada gara wiirtuu nyaataatti dhiyeessaa.',
+      en: 'South Oromia Cluster Alert: Critical moisture deficit in Dillo, Moyale & Liban. 28 water tankers active; move herds to designated fodder corridors.',
+      am: 'የደቡብ ኦሮሚያ ክላስተር ማስጠንቀቂያ፡ በዲሎ፣ ሞያሌ እና ሊበን ከፍተኛ የድርቅ ስጋት ስላለ 28 የውሃ ቦቴዎች ተሰማርተዋል።',
+    },
+    timestamp: '2026-11-26T09:00:00Z',
+    recipientsReached: 84200,
+  },
+  {
+    id: 'ew-002',
+    clusterId: 'central_oromia',
+    targetAanaalee: ['Bora', 'Dugda', 'Fentale', 'Adama Zuria'],
+    hazardType: 'flood',
+    severity: 'severe',
+    channel: 'Push + SMS',
+    message: {
+      om: 'Akeekkachiisa Laga Awaash (Kilaastara Giddugaleessaa): Sadarkaan bishaanii dabaleera; gandoota qarqara lagaa irraa fagaadhaa.',
+      en: 'Central Oromia Cluster Flood Advisory: Upper Awash discharge rising. Riverside Kebeles in Bora, Dugda & Fentale prepare evacuation paths.',
+      am: 'የማዕከላዊ ኦሮሚያ ክላስተር የጎርፍ ማስጠንቀቂያ፡ የአዋሽ ወንዝ መጠን እየጨመረ በመሆኑ የዳርቻ ቀበሌዎች ጥንቃቄ ያድርጉ።',
+    },
+    timestamp: '2026-11-27T07:30:00Z',
+    recipientsReached: 61500,
   },
 ];
 
 const SEED_AUDIT: AuditLogEntry[] = [
   {
     id: 'al-001',
-    timestamp: '2026-08-22T07:00:00Z',
+    timestamp: '2026-11-27T07:00:00Z',
     actor: 'superadmin (Caaltuu Gammachiis)',
     role: 'super_admin',
-    action: 'TICKER_UPDATED',
-    targetModule: 'Emergency Ticker',
-    details: 'Alert text updated for Awash Basin flood advisory',
+    clusterId: 'central_oromia',
+    action: 'CLUSTER_RBAC_MIGRATION',
+    targetModule: '2026 Structure Engine',
+    details: 'Synchronized 6 Mega-Clusters with 21 legacy_zone_id tags across Finfinnee Executive HQ & Cluster Hubs',
     ipAddress: '10.0.0.1',
     status: 'SUCCESS',
   },
   {
     id: 'al-002',
-    timestamp: '2026-08-22T08:45:00Z',
-    actor: 'zonal.borena (Boru Guyo)',
-    role: 'zonal_manager',
+    timestamp: '2026-11-27T08:45:00Z',
+    actor: 'vp.south (Obbo Boru Guyo)',
+    role: 'cluster_vp',
+    clusterId: 'south_oromia',
     action: 'INCIDENT_STATUS_CHANGED',
     targetModule: 'Incident Management',
-    details: 'Ticket BG-2026-4421 updated from "verified" → "dispatched"',
+    details: 'Ticket BG-2026-4421 (legacy_zone_id: borena) updated from "verified" → "dispatched"',
     ipAddress: '10.2.4.8',
     status: 'SUCCESS',
   },
   {
     id: 'al-003',
-    timestamp: '2026-08-22T10:10:00Z',
-    actor: 'woreda.sibu_sire (Firaol N.)',
-    role: 'woreda_operator',
-    action: 'INCIDENT_SUBMITTED',
-    targetModule: 'Incident Reports',
-    details: 'New incident BG-2026-5568 filed for Sibu Sire IDP site',
+    timestamp: '2026-11-27T10:10:00Z',
+    actor: 'gadisa.southeast (Dr. Jemal Hussein)',
+    role: 'gadisa_auditor',
+    clusterId: 'southeast_oromia',
+    action: 'GADISA_QUARTERLY_AUDIT',
+    targetModule: 'Mana Kuusaa Midhaanii',
+    details: 'Verified 380,000 Qtl sovereign wheat reserve at Robe & Shashemene Cluster Hub (Grade A)',
     ipAddress: '10.5.1.22',
     status: 'SUCCESS',
   },
@@ -184,78 +432,258 @@ const SEED_AUDIT: AuditLogEntry[] = [
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [incidents, setIncidents] = useState<IncidentReport[]>(SEED_INCIDENTS);
   const [monetaryDonations, setMonetaryDonations] = useState<MonetaryDonation[]>(SEED_DONATIONS);
-  const [inKindManifests, setInKindManifests] = useState<InKindDonationManifest[]>([]);
-  const [volunteers, setVolunteers] = useState<import('../types').Volunteer[]>([]);
+  const [inKindManifests, setInKindManifests] = useState<InKindDonationManifest[]>(SEED_MANIFESTS);
+  const [volunteers, setVolunteers] = useState<Volunteer[]>(SEED_VOLUNTEERS);
+  const [earlyWarningAlerts, setEarlyWarningAlerts] = useState<EarlyWarningDispatchAlert[]>(SEED_EARLY_WARNINGS);
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(SEED_AUDIT);
   const [tickerActive, setTickerActive] = useState(true);
   const [tickerMessage, setTickerMessage] = useState('');
   const [activeTab, setActiveTab] = useState('home');
+  const [selectedClusterFilter, setSelectedClusterFilter] = useState<ClusterId | 'all'>('all');
+  const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
+  const [offlinePendingCount, setOfflinePendingCount] = useState(0);
+  const [currentUser, setCurrentUser] = useState<RBACUser | null>(null);
 
-  const logAction = useCallback((action: string, targetModule: string, details: string, status: AuditLogEntry['status'] = 'SUCCESS') => {
-    const entry: AuditLogEntry = {
-      id: `al-${generateId()}`,
-      timestamp: new Date().toISOString(),
-      actor: `${CURRENT_USER.username} (${CURRENT_USER.fullName})`,
-      role: CURRENT_USER.role,
-      action,
-      targetModule,
-      details,
-      ipAddress: '10.0.0.1',
-      status,
-    };
-    setAuditLog(prev => [entry, ...prev]);
+  const refreshOfflineCount = useCallback(async () => {
+    const [inc, man, vol] = await Promise.all([
+      getOfflineIncidentsAsync(),
+      getOfflineManifestsAsync(),
+      getOfflineVolunteersAsync(),
+    ]);
+    setOfflinePendingCount(inc.length + man.length + vol.length);
   }, []);
 
-  const addIncident = useCallback((incident: IncidentReport) => {
-    setIncidents(prev => [incident, ...prev]);
-    logAction('INCIDENT_SUBMITTED', 'Incident Reports', `Ticket ${incident.ticketNumber} filed for ${incident.woreda}, ${incident.zoneId}`);
-  }, [logAction]);
+  useEffect(() => {
+    void refreshOfflineCount();
+  }, [refreshOfflineCount]);
 
-  const updateIncidentStatus = useCallback((id: string, status: IncidentReport['status'], notes: string) => {
-    setIncidents(prev => prev.map(inc =>
-      inc.id === id ? { ...inc, status, statusNotes: notes, updatedAt: new Date().toISOString() } : inc
-    ));
-    const inc = incidents.find(i => i.id === id);
-    logAction('INCIDENT_STATUS_CHANGED', 'Incident Management', `Ticket ${inc?.ticketNumber} → "${status}"`);
-  }, [incidents, logAction]);
+  const logAction = useCallback(
+    (
+      action: string,
+      targetModule: string,
+      details: string,
+      status: AuditLogEntry['status'] = 'SUCCESS',
+      clusterId?: ClusterId
+    ) => {
+      const entry: AuditLogEntry = {
+        id: `al-${generateId()}`,
+        timestamp: new Date().toISOString(),
+        actor: currentUser ? `${currentUser.username} (${currentUser.fullName})` : 'Public Portal / Field Agent',
+        role: currentUser?.role || 'woreda_operator',
+        clusterId: clusterId || currentUser?.assignedClusterId,
+        action,
+        targetModule,
+        details,
+        ipAddress: '10.0.0.1',
+        status,
+      };
+      setAuditLog((prev) => [entry, ...prev]);
+    },
+    [currentUser]
+  );
 
-  const addMonetaryDonation = useCallback((donation: MonetaryDonation) => {
-    setMonetaryDonations(prev => [donation, ...prev]);
-    logAction('DONATION_RECEIVED', 'Monetary Ledger', `ETB ${donation.amountETB.toLocaleString()} via ${donation.paymentGateway} for "${donation.campaignTitle}"`);
-  }, [logAction]);
+  const addIncident = useCallback(
+    (incident: IncidentReport) => {
+      const actuallyOffline = isOfflineSimulated || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (actuallyOffline) {
+        saveOfflineIncident(incident);
+        setOfflinePendingCount((c) => c + 1);
+        logAction(
+          'OFFLINE_INCIDENT_QUEUED',
+          'IndexedDB Offline Queue',
+          `Queued ${incident.ticketNumber} (${incident.clusterId} / ${incident.legacy_zone_id}) for background sync`,
+          'WARNING',
+          incident.clusterId
+        );
+        return;
+      }
+      setIncidents((prev) => [incident, ...prev]);
+      logAction(
+        'INCIDENT_SUBMITTED',
+        'Incident Reports',
+        `Ticket ${incident.ticketNumber} filed for ${incident.woreda} (${incident.clusterId} / ${incident.legacy_zone_id})`,
+        'SUCCESS',
+        incident.clusterId
+      );
+    },
+    [isOfflineSimulated, logAction]
+  );
 
-  const addInKindManifest = useCallback((manifest: InKindDonationManifest) => {
-    setInKindManifests(prev => [manifest, ...prev]);
-    logAction('INKIND_PLEDGED', 'In-Kind Ledger', `${manifest.propertyType} — ${manifest.quantityUnits} from ${manifest.originWoreda} → ${manifest.allocatedWarehouseName}`);
-  }, [logAction]);
+  const updateIncidentStatus = useCallback(
+    (id: string, status: IncidentReport['status'], notes: string) => {
+      setIncidents((prev) =>
+        prev.map((inc) =>
+          inc.id === id ? { ...inc, status, statusNotes: notes, updatedAt: new Date().toISOString() } : inc
+        )
+      );
+      const inc = incidents.find((i) => i.id === id);
+      logAction(
+        'INCIDENT_STATUS_CHANGED',
+        'Incident Management',
+        `Ticket ${inc?.ticketNumber} → "${status}"`,
+        'SUCCESS',
+        inc?.clusterId
+      );
+    },
+    [incidents, logAction]
+  );
+
+  const addMonetaryDonation = useCallback(
+    (donation: MonetaryDonation) => {
+      setMonetaryDonations((prev) => [donation, ...prev]);
+      logAction(
+        'GUMAATA_CASH_RECEIVED',
+        'Monetary Ledger',
+        `ETB ${donation.amountETB.toLocaleString()} via ${donation.paymentGateway} [${donation.clusterId}]`,
+        'SUCCESS',
+        donation.clusterId
+      );
+    },
+    [logAction]
+  );
+
+  const addInKindManifest = useCallback(
+    (manifest: InKindDonationManifest) => {
+      const actuallyOffline = isOfflineSimulated || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (actuallyOffline) {
+        saveOfflineManifest(manifest);
+        setOfflinePendingCount((c) => c + 1);
+        logAction(
+          'OFFLINE_MANIFEST_QUEUED',
+          'IndexedDB Offline Queue',
+          `Queued in-kind ${manifest.trackingCode} (${manifest.originWoreda}) in local IndexedDB`,
+          'WARNING',
+          manifest.clusterId
+        );
+        return;
+      }
+      setInKindManifests((prev) => [manifest, ...prev]);
+      logAction(
+        'INKIND_PLEDGED',
+        'Mana Kuusaa Midhaanii',
+        `${manifest.propertyType} — ${manifest.quantityUnits} from ${manifest.originWoreda} → ${manifest.allocatedWarehouseName}`,
+        'SUCCESS',
+        manifest.clusterId
+      );
+    },
+    [isOfflineSimulated, logAction]
+  );
 
   const updateManifestStatus = (id: string, status: InKindDonationManifest['status'], officerName: string = 'System') => {
-    setInKindManifests(prev => prev.map(m => m.id === id ? { ...m, status } : m));
-    logAction('MANIFEST_UPDATE', 'In-Kind Pipeline', `Manifest ${id} status changed to ${status} by ${officerName}`);
+    setInKindManifests((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              status,
+              verifiedByOfficer: officerName,
+              ingestionDate: status === 'verified_ingested' ? new Date().toISOString() : m.ingestionDate,
+            }
+          : m
+      )
+    );
+    logAction('MANIFEST_UPDATE', 'Mana Kuusaa Pipeline', `Manifest ${id} status changed to ${status} by ${officerName}`);
   };
 
-  const addVolunteer = (volunteer: import('../types').Volunteer) => {
-    setVolunteers(prev => [volunteer, ...prev]);
-    logAction('VOLUNTEER_REGISTERED', 'Volunteer Network', `New volunteer registered: ${volunteer.fullName}`);
+  const addVolunteer = (volunteer: Volunteer) => {
+    setVolunteers((prev) => [volunteer, ...prev]);
+    logAction(
+      'VOLUNTEER_REGISTERED',
+      'Volunteer & Skill Registry',
+      `Registered ${volunteer.fullName} (${volunteer.ageGradeTier}) in ${volunteer.clusterId}`,
+      'SUCCESS',
+      volunteer.clusterId
+    );
   };
 
-  const updateVolunteerStatus = (volunteerId: string, status: import('../types').Volunteer['status']) => {
-    setVolunteers(prev => prev.map(v => v.id === volunteerId ? { ...v, status } : v));
+  const updateVolunteerStatus = (volunteerId: string, status: Volunteer['status']) => {
+    setVolunteers((prev) => prev.map((v) => (v.id === volunteerId ? { ...v, status } : v)));
     logAction('VOLUNTEER_UPDATE', 'Volunteer Network', `Volunteer ${volunteerId} status changed to ${status}`);
   };
 
-  const [currentUser, setCurrentUser] = useState<import('../types').RBACUser | null>(null);
+  const logVolunteerHours = (volunteerId: string, entry: Omit<VolunteerHourEntry, 'id'>) => {
+    const newEntry: VolunteerHourEntry = { ...entry, id: `vh-${generateId()}` };
+    setVolunteers((prev) =>
+      prev.map((v) =>
+        v.id === volunteerId
+          ? {
+              ...v,
+              hoursLogged: v.hoursLogged + entry.hours,
+              hoursHistory: [newEntry, ...(v.hoursHistory || [])],
+            }
+          : v
+      )
+    );
+    logAction(
+      'VOLUNTEER_HOURS_LOGGED',
+      'Volunteer & Skill Registry',
+      `Logged ${entry.hours}h for volunteer ${volunteerId} in ${entry.woreda}`,
+      'SUCCESS',
+      entry.clusterId
+    );
+  };
 
-  const login = (username: string, role: import('../types').RBACRole = 'super_admin') => {
-    const user: import('../types').RBACUser = {
+  const dispatchEarlyWarningAlert = (alert: Omit<EarlyWarningDispatchAlert, 'id' | 'timestamp'>) => {
+    const fullAlert: EarlyWarningDispatchAlert = {
+      ...alert,
+      id: `ew-${generateId()}`,
+      timestamp: new Date().toISOString(),
+    };
+    setEarlyWarningAlerts((prev) => [fullAlert, ...prev]);
+    logAction(
+      'GEO_TARGETED_ALERT_SENT',
+      'Early Warning Engine',
+      `Dispatched ${alert.severity.toUpperCase()} ${alert.hazardType} alert via ${alert.channel} to ${alert.targetAanaalee.join(', ')} (${alert.clusterId})`,
+      alert.severity === 'critical' ? 'CRITICAL' : 'WARNING',
+      alert.clusterId
+    );
+  };
+
+  const syncOfflineQueue = useCallback(async (): Promise<number> => {
+    const [queuedIncidents, queuedManifests, queuedVolunteers] = await Promise.all([
+      getOfflineIncidentsAsync(),
+      getOfflineManifestsAsync(),
+      getOfflineVolunteersAsync(),
+    ]);
+    const total = queuedIncidents.length + queuedManifests.length + queuedVolunteers.length;
+    if (total === 0) return 0;
+
+    if (queuedIncidents.length > 0) {
+      setIncidents((prev) => [...queuedIncidents.map((i) => ({ ...i, syncedFromOffline: true })), ...prev]);
+      clearOfflineIncidents();
+    }
+    if (queuedManifests.length > 0) {
+      setInKindManifests((prev) => [...queuedManifests.map((m) => ({ ...m, syncedFromOffline: true })), ...prev]);
+      clearOfflineManifests();
+    }
+    if (queuedVolunteers.length > 0) {
+      setVolunteers((prev) => [...queuedVolunteers, ...prev]);
+      clearOfflineVolunteers();
+    }
+    setOfflinePendingCount(0);
+    setIsOfflineSimulated(false);
+    logAction('INDEXEDDB_SYNC_COMPLETE', 'Offline PWA Sync', `Synchronized ${total} rural Kebele records from IndexedDB`);
+    return total;
+  }, [logAction]);
+
+  const login = (username: string, role: RBACRole = 'super_admin', clusterId?: ClusterId) => {
+    const roleNames: Record<RBACRole, string> = {
+      super_admin: 'Caaltuu Gammachiis (Finfinnee HQ)',
+      cluster_vp: 'Cluster Chief Administrator (Deputy President)',
+      gadisa_auditor: 'Gaaddisa Oversight Council Auditor',
+      zonal_manager: 'Sub-Center / Legacy Zone Desk',
+      woreda_operator: 'Aanaa & Kebele Field Node',
+    };
+    const user: RBACUser = {
       id: `usr-${Date.now()}`,
       username,
-      fullName: 'System Admin',
+      fullName: roleNames[role],
       role,
-      badgeId: 'BG-HQ-001'
+      assignedClusterId: clusterId || 'central_oromia',
+      badgeId: `BG-2026-${role.slice(0, 3).toUpperCase()}`,
     };
     setCurrentUser(user);
-    logAction('USER_LOGIN', 'Authentication', `User ${username} logged in as ${role}`);
+    logAction('USER_LOGIN', 'Authentication', `User ${username} authenticated as ${role} (${user.assignedClusterId})`, 'SUCCESS', user.assignedClusterId);
   };
 
   const logout = () => {
@@ -266,16 +694,41 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   return (
-    <AppStateContext.Provider value={{
-      activeTab, setActiveTab,
-      currentUser, login, logout,
-      incidents, addIncident, updateIncidentStatus,
-      monetaryDonations, addMonetaryDonation,
-      inKindManifests, addInKindManifest, updateManifestStatus,
-      volunteers, addVolunteer, updateVolunteerStatus,
-      auditLog, logAction,
-      tickerActive, tickerMessage, setTickerActive, setTickerMessage
-    }}>
+    <AppStateContext.Provider
+      value={{
+        activeTab,
+        setActiveTab,
+        currentUser,
+        login,
+        logout,
+        incidents,
+        addIncident,
+        updateIncidentStatus,
+        monetaryDonations,
+        addMonetaryDonation,
+        inKindManifests,
+        addInKindManifest,
+        updateManifestStatus,
+        volunteers,
+        addVolunteer,
+        updateVolunteerStatus,
+        logVolunteerHours,
+        earlyWarningAlerts,
+        dispatchEarlyWarningAlert,
+        auditLog,
+        logAction,
+        tickerActive,
+        tickerMessage,
+        setTickerActive,
+        setTickerMessage,
+        isOfflineSimulated,
+        setIsOfflineSimulated,
+        offlinePendingCount,
+        syncOfflineQueue,
+        selectedClusterFilter,
+        setSelectedClusterFilter,
+      }}
+    >
       {children}
     </AppStateContext.Provider>
   );
