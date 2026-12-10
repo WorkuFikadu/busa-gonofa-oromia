@@ -174,12 +174,15 @@ export const backendService = {
 
   async initiateGatewayPayment(payload: {
     amountETB: number;
+    amountUSD?: number;
+    currency?: 'ETB' | 'USD' | 'EUR' | 'GBP';
     gateway: string;
     clusterId: ClusterId;
     donorName: string;
     donorContact: string;
     campaignTitle: string;
-  }): Promise<{ mode: 'live' | 'sandbox'; checkoutUrl?: string; txRef: string }> {
+    externalReference?: string;
+  }): Promise<{ mode: 'live' | 'sandbox'; checkoutUrl?: string; txRef: string; targetAccount?: string }> {
     try {
       const res = await fetch('/api/payments/initiate', {
         method: 'POST',
@@ -194,7 +197,8 @@ export const backendService = {
     }
     return {
       mode: 'sandbox',
-      txRef: `BG-LOCAL-${Date.now()}`,
+      txRef: payload.externalReference?.trim() || `BG-LOCAL-${Date.now()}`,
+      targetAccount: payload.gateway === 'telebirr' ? '0919639519' : '1000309599164',
     };
   },
 };

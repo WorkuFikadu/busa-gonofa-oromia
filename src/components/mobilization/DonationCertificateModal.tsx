@@ -84,6 +84,9 @@ const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClos
             <div className="text-left space-y-1">
               <div className="text-[10px] text-slate-400 font-mono">RECEIPT HASH:</div>
               <div className="font-mono text-xs font-bold text-slate-800">{donation.transactionHash.slice(0, 14)}...</div>
+              {donation.targetAccount && (
+                <div className="text-[10px] text-slate-600 font-mono font-bold">ACCT: {donation.targetAccount}</div>
+              )}
               <div className="text-[10px] text-slate-400">ISSUED: {new Date(donation.timestamp).toLocaleDateString()}</div>
               <div className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold">
                 <CheckCircle2 className="w-3 h-3" /> Gaaddisa Audited

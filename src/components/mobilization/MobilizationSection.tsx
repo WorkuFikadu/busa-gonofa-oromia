@@ -22,6 +22,13 @@ import {
   Info,
   Award,
   Smartphone,
+  Copy,
+  Check,
+  Globe2,
+  Phone,
+  CreditCard,
+  Landmark,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   BarChart,
@@ -35,18 +42,175 @@ import {
 import DonationCertificateModal from './DonationCertificateModal';
 import { backendService } from '../../services/backendService';
 
+const OFFICIAL_ACCOUNTS = {
+  cbe: {
+    bankName: 'Commercial Bank of Ethiopia (CBE)',
+    accountNumber: '1000309599164',
+    accountHolder: 'Busa Gonofaa Oromia',
+    swift: 'CBETETAA',
+    ussd: '*889#',
+  },
+  telebirr: {
+    providerName: 'Telebirr · Mobile Money',
+    numberLocal: '0919639519',
+    numberIntl: '+251 919 639 519',
+    accountHolder: 'Busa Gonofaa Oromia',
+    ussd: '*127#',
+  },
+};
+
+const CURRENCY_RATES: Record<'ETB' | 'USD' | 'EUR' | 'GBP', { symbol: string; rateToETB: number; label: string }> = {
+  ETB: { symbol: 'ETB', rateToETB: 1, label: 'Ethiopian Birr (Local)' },
+  USD: { symbol: '$', rateToETB: 125, label: 'US Dollar (Diaspora)' },
+  EUR: { symbol: '€', rateToETB: 135, label: 'Euro (Diaspora)' },
+  GBP: { symbol: '£', rateToETB: 158, label: 'British Pound (Diaspora)' },
+};
+
 const PAYMENT_GATEWAYS = [
-  { id: 'telebirr', label: 'Telebirr', logo: '📱', desc: 'Ethio Telecom M-Wallet', domestic: true },
-  { id: 'cbe_birr', label: 'CBE Birr', logo: '🏦', desc: 'Commercial Bank of Ethiopia', domestic: true },
-  { id: 'sinqee', label: 'Sinqee Bank', logo: '🟣', desc: 'Oromia Social & Micro Bank', domestic: true },
-  { id: 'cooppay', label: 'CoopPay', logo: '💚', desc: 'Cooperative Bank of Oromia', domestic: true },
-  { id: 'awash_birr', label: 'Awash Birr', logo: '🏧', desc: 'Awash Bank', domestic: true },
-  { id: 'chapa', label: 'Chapa', logo: '⚡', desc: 'Ethiopia Gateway', domestic: true },
-  { id: 'card_visa', label: 'Visa Card', logo: '💳', desc: 'Diaspora / International', domestic: false },
-  { id: 'card_mastercard', label: 'Mastercard', logo: '🌐', desc: 'Diaspora / International', domestic: false },
+  {
+    id: 'telebirr',
+    label: 'Telebirr',
+    logo: '📱',
+    desc: 'Direct to 0919639519 · *127#',
+    domestic: true,
+    accountRef: '0919639519',
+    ussd: '*127#',
+    steps: [
+      'Open Telebirr App or dial *127#',
+      'Send Gumaata to 0919639519 (+251 919 639 519)',
+      'Enter SMS confirmation ref below (optional) & tap Complete',
+    ],
+  },
+  {
+    id: 'cbe_birr',
+    label: 'CBE / CBE Birr',
+    logo: '🏦',
+    desc: 'Account 1000309599164 · *889#',
+    domestic: true,
+    accountRef: '1000309599164',
+    ussd: '*889#',
+    steps: [
+      'Open CBE Mobile App, CBE Birr, or dial *889#',
+      'Transfer to CBE Account 1000309599164',
+      'Enter FT/Ref code below (optional) & generate instant receipt',
+    ],
+  },
+  {
+    id: 'sinqee',
+    label: 'Sinqee Bank',
+    logo: '🟣',
+    desc: 'Oromia Bank · → 1000309599164',
+    domestic: true,
+    accountRef: '1000309599164',
+    ussd: '*871#',
+    steps: [
+      'Open Sinqee Bank Mobile or EthSwitch transfer',
+      'Select Commercial Bank of Ethiopia → Account 1000309599164',
+      'Confirm and issue your trilingual Regulation 235 receipt',
+    ],
+  },
+  {
+    id: 'cooppay',
+    label: 'CoopPay (CBO)',
+    logo: '💚',
+    desc: 'Coop Bank · → 1000309599164',
+    domestic: true,
+    accountRef: '1000309599164',
+    ussd: '*841#',
+    steps: [
+      'Open CoopPay E-Birr or dial *841#',
+      'Send via EthSwitch to CBE 1000309599164 or Telebirr 0919639519',
+      'Tap Complete below for instant Gumaata ledger verification',
+    ],
+  },
+  {
+    id: 'awash_birr',
+    label: 'Awash Birr',
+    logo: '🏧',
+    desc: 'Awash Bank · → 1000309599164',
+    domestic: true,
+    accountRef: '1000309599164',
+    ussd: '*901#',
+    steps: [
+      'Open AwashBirr Pro or dial *901#',
+      'Transfer to CBE Account 1000309599164 or Phone 0919639519',
+      'Tap Complete below to receive your cryptographic receipt',
+    ],
+  },
+  {
+    id: 'chapa',
+    label: 'Chapa Instant',
+    logo: '⚡',
+    desc: 'All Local Banks & Cards',
+    domestic: true,
+    accountRef: '1000309599164',
+    ussd: '',
+    steps: [
+      'Instant multi-bank checkout supporting Telebirr, CBE, Awash, Coop & Cards',
+      'Settles into Busa Gonofaa CBE Account 1000309599164',
+      'Click Complete Gumaata below to launch checkout & issue receipt',
+    ],
+  },
+  {
+    id: 'card_visa',
+    label: 'Visa Global Card',
+    logo: '💳',
+    desc: 'International / Diaspora USD/EUR',
+    domestic: false,
+    accountRef: '1000309599164',
+    ussd: '',
+    steps: [
+      'Pay online from anywhere in the world using Visa Debit/Credit',
+      'Supports USD, EUR, GBP & automatic ETB conversion',
+      'Funds settle directly to CBE 1000309599164 (SWIFT: CBETETAA)',
+    ],
+  },
+  {
+    id: 'card_mastercard',
+    label: 'Mastercard Global',
+    logo: '🌐',
+    desc: 'International / Diaspora USD/EUR',
+    domestic: false,
+    accountRef: '1000309599164',
+    ussd: '',
+    steps: [
+      'Instant global Mastercard checkout for Oromia Diaspora & partners',
+      'Supports USD, EUR, GBP with trilingual PDF certificate',
+      'Funds route to Official Account 1000309599164',
+    ],
+  },
+  {
+    id: 'paypal',
+    label: 'PayPal / Apple Pay',
+    logo: '🟦',
+    desc: 'Diaspora Express Wallet',
+    domestic: false,
+    accountRef: '0919639519',
+    ussd: '',
+    steps: [
+      'Quick diaspora digital wallet checkout or WorldRemit / Remitly mobile transfer',
+      'Receiver Mobile Wallet: +251 919 639 519 (0919639519)',
+      'Enter transfer reference below to receive your verified Gumaata PDF',
+    ],
+  },
+  {
+    id: 'international_wire',
+    label: 'SWIFT / Remittance',
+    logo: '🏛️',
+    desc: 'SWIFT CBETETAA → 1000309599164',
+    domestic: false,
+    accountRef: '1000309599164',
+    ussd: '',
+    steps: [
+      'Bank: Commercial Bank of Ethiopia · SWIFT/BIC: CBETETAA',
+      'Beneficiary Account: 1000309599164 (or Remitly/Western Union to +251 919 639 519)',
+      'Attach your wire/MTCN reference below to log into the Cluster Ledger',
+    ],
+  },
 ];
 
-const DONATION_AMOUNTS = [500, 1000, 2500, 5000, 10000, 25000];
+const DONATION_AMOUNTS_ETB = [500, 1000, 2500, 5000, 10000, 25000];
+const DONATION_AMOUNTS_INTL = [10, 25, 50, 100, 250, 500];
 
 const PROPERTY_TYPES: { id: PropertyType; label: string; icon: React.ElementType; unit: string }[] = [
   { id: 'grain', label: 'Grain (Teff, Wheat, Maize, Sorghum)', icon: Truck, unit: 'Quintals (Kuntaala)' },
@@ -110,30 +274,68 @@ const MonetaryPipeline: React.FC = () => {
   const [selectedCampaign, setSelectedCampaign] = useState(CAMPAIGNS[0].id);
   const [targetCluster, setTargetCluster] = useState<ClusterId>('south_oromia');
   const [membershipTier, setMembershipTier] = useState<MonetaryDonation['membershipTier']>('citizen');
+  const [paymentRegion, setPaymentRegion] = useState<'local' | 'international'>('local');
+  const [currency, setCurrency] = useState<'ETB' | 'USD' | 'EUR' | 'GBP'>('ETB');
   const [amount, setAmount] = useState<number>(1000);
   const [customAmount, setCustomAmount] = useState('');
   const [gateway, setGateway] = useState('telebirr');
   const [donorName, setDonorName] = useState('');
   const [donorContact, setDonorContact] = useState('');
+  const [externalReference, setExternalReference] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
+  const [copiedAccount, setCopiedAccount] = useState<'cbe' | 'telebirr' | 'swift' | null>(null);
   const [receipt, setReceipt] = useState<MonetaryDonation | null>(null);
   const [selectedCert, setSelectedCert] = useState<MonetaryDonation | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const finalAmount = amount || Number(customAmount);
+  const rawSelectedAmount = amount || Number(customAmount) || 0;
+  const currencyInfo = CURRENCY_RATES[currency];
+  const finalAmountETB = Math.round(rawSelectedAmount * currencyInfo.rateToETB);
+  const finalAmountForeign = currency !== 'ETB' ? rawSelectedAmount : undefined;
+  const activeGatewayObj = PAYMENT_GATEWAYS.find((g) => g.id === gateway) || PAYMENT_GATEWAYS[0];
+  const presetAmounts = currency === 'ETB' ? DONATION_AMOUNTS_ETB : DONATION_AMOUNTS_INTL;
+  const visibleGateways = PAYMENT_GATEWAYS.filter((g) =>
+    paymentRegion === 'local' ? g.domestic : !g.domestic
+  );
+
+  const handleCopy = (key: 'cbe' | 'telebirr' | 'swift', value: string) => {
+    navigator.clipboard?.writeText(value);
+    setCopiedAccount(key);
+    setTimeout(() => setCopiedAccount(null), 2200);
+  };
+
+  const handleRegionSwitch = (region: 'local' | 'international') => {
+    setPaymentRegion(region);
+    if (region === 'local') {
+      setCurrency('ETB');
+      setAmount(1000);
+      setCustomAmount('');
+      setGateway('telebirr');
+      if (membershipTier === 'diaspora') setMembershipTier('citizen');
+    } else {
+      setCurrency('USD');
+      setAmount(50);
+      setCustomAmount('');
+      setGateway('card_visa');
+      setMembershipTier('diaspora');
+    }
+  };
 
   const handleConfirm = async () => {
-    if (!finalAmount || finalAmount < 10) return;
+    if (!finalAmountETB || finalAmountETB < 10) return;
     setIsProcessing(true);
 
     const campaign = CAMPAIGNS.find((c) => c.id === selectedCampaign)!;
     const gwResult = await backendService.initiateGatewayPayment({
-      amountETB: finalAmount,
+      amountETB: finalAmountETB,
+      amountUSD: finalAmountForeign,
+      currency,
       gateway,
       clusterId: targetCluster,
       donorName: isAnonymous ? 'Anonymous' : donorName || 'Gumaata Contributor',
       donorContact,
       campaignTitle: campaign.title,
+      externalReference: externalReference.trim() || undefined,
     });
 
     if (gwResult.mode === 'live' && gwResult.checkoutUrl) {
@@ -145,7 +347,11 @@ const MonetaryPipeline: React.FC = () => {
       transactionHash: gwResult.txRef || generateHash(),
       donorName: isAnonymous ? 'Anonymous' : donorName || 'Gumaata Contributor',
       donorContact,
-      amountETB: finalAmount,
+      amountETB: finalAmountETB,
+      amountUSD: finalAmountForeign,
+      currency,
+      targetAccount: gwResult.targetAccount || activeGatewayObj.accountRef,
+      externalReference: externalReference.trim() || undefined,
       paymentGateway: gateway as MonetaryDonation['paymentGateway'],
       clusterId: targetCluster,
       membershipTier,
@@ -192,8 +398,25 @@ const MonetaryPipeline: React.FC = () => {
         <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 mb-4 text-left space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500">Amount</span>
-            <span className="font-black text-gadaa-green">ETB {receipt.amountETB.toLocaleString()}</span>
+            <span className="font-black text-gadaa-green">
+              ETB {receipt.amountETB.toLocaleString()}
+              {receipt.amountUSD ? ` (${receipt.currency} ${receipt.amountUSD.toLocaleString()})` : ''}
+            </span>
           </div>
+          {receipt.targetAccount && (
+            <div className="flex justify-between">
+              <span className="text-slate-500">Receiving Account</span>
+              <span className="font-mono font-black text-slate-900 dark:text-white">{receipt.targetAccount}</span>
+            </div>
+          )}
+          {receipt.externalReference && (
+            <div className="flex justify-between">
+              <span className="text-slate-500">Bank / Transfer Ref</span>
+              <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">
+                {receipt.externalReference}
+              </span>
+            </div>
+          )}
           <div className="flex justify-between">
             <span className="text-slate-500">Routed Cluster</span>
             <span className="font-bold text-gadaa-purple dark:text-regPurple-300">
@@ -250,7 +473,118 @@ const MonetaryPipeline: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto">
+      {/* Official Verified Receiving Accounts (CBE & Telebirr) */}
+      <div className="rounded-2xl border-2 border-gadaa-green/35 bg-gradient-to-br from-emerald-50/90 via-white to-purple-50/90 dark:from-emerald-950/30 dark:via-slate-900 dark:to-purple-950/30 p-4 sm:p-5 shadow-md">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-gadaa-green" />
+            <h3 className="font-black text-sm sm:text-base text-slate-900 dark:text-white">
+              Official Busa Gonofaa Gumaata Receiving Accounts
+            </h3>
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gadaa-gold/20 text-amber-800 dark:text-gadaa-gold border border-gadaa-gold/40">
+            Local & International Ready
+          </span>
+        </div>
+
+        <div className="grid sm:grid-cols-2 gap-3">
+          {/* CBE Account Card: 1000309599164 */}
+          <div className="rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 p-3.5 flex flex-col justify-between gap-2.5 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-gadaa-purple dark:text-regPurple-300">
+                  <Landmark className="w-3.5 h-3.5" />
+                  <span>{OFFICIAL_ACCOUNTS.cbe.bankName}</span>
+                </div>
+                <div className="font-mono text-lg sm:text-xl font-black tracking-wide text-slate-900 dark:text-white mt-0.5">
+                  {OFFICIAL_ACCOUNTS.cbe.accountNumber}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  SWIFT: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{OFFICIAL_ACCOUNTS.cbe.swift}</span> · USSD{' '}
+                  <span className="font-bold">{OFFICIAL_ACCOUNTS.cbe.ussd}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy('cbe', OFFICIAL_ACCOUNTS.cbe.accountNumber)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                {copiedAccount === 'cbe' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedAccount === 'cbe' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => {
+                  handleRegionSwitch('local');
+                  setGateway('cbe_birr');
+                }}
+                className="flex-1 text-[11px] font-bold py-1.5 px-2.5 rounded-lg bg-gadaa-purple/10 hover:bg-gadaa-purple hover:text-white text-gadaa-purple dark:text-regPurple-300 transition-colors"
+              >
+                Use CBE / CBE Birr
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  handleRegionSwitch('international');
+                  setGateway('international_wire');
+                }}
+                className="flex-1 text-[11px] font-bold py-1.5 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 dark:bg-blue-950/50 dark:text-blue-300 transition-colors"
+              >
+                International SWIFT
+              </button>
+            </div>
+          </div>
+
+          {/* Telebirr / Mobile Money Card: 0919639519 */}
+          <div className="rounded-xl bg-white dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 p-3.5 flex flex-col justify-between gap-2.5 shadow-sm">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-gadaa-green dark:text-emerald-400">
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>{OFFICIAL_ACCOUNTS.telebirr.providerName}</span>
+                </div>
+                <div className="font-mono text-lg sm:text-xl font-black tracking-wide text-slate-900 dark:text-white mt-0.5">
+                  {OFFICIAL_ACCOUNTS.telebirr.numberLocal}
+                </div>
+                <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Intl: <span className="font-mono font-bold text-slate-700 dark:text-slate-200">{OFFICIAL_ACCOUNTS.telebirr.numberIntl}</span> · USSD{' '}
+                  <span className="font-bold">{OFFICIAL_ACCOUNTS.telebirr.ussd}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleCopy('telebirr', OFFICIAL_ACCOUNTS.telebirr.numberLocal)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+              >
+                {copiedAccount === 'telebirr' ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedAccount === 'telebirr' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <div className="flex items-center gap-2 pt-1 border-t border-slate-100 dark:border-slate-700">
+              <button
+                type="button"
+                onClick={() => {
+                  handleRegionSwitch('local');
+                  setGateway('telebirr');
+                }}
+                className="flex-1 text-[11px] font-bold py-1.5 px-2.5 rounded-lg bg-gadaa-green/10 hover:bg-gadaa-green hover:text-white text-gadaa-green dark:text-emerald-300 transition-colors"
+              >
+                Pay via Telebirr
+              </button>
+              <a
+                href="tel:*127%23"
+                className="inline-flex items-center justify-center gap-1 text-[11px] font-bold py-1.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-500 hover:text-white text-amber-800 dark:bg-amber-950/50 dark:text-amber-300 transition-colors"
+              >
+                <Phone className="w-3 h-3" /> Dial *127#
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Campaign Selection */}
       <div>
         <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">
@@ -330,15 +664,70 @@ const MonetaryPipeline: React.FC = () => {
         </div>
       </div>
 
-      {/* Amount */}
-      <div>
-        <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">
-          2. Contribution Amount (ETB)
-        </label>
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mb-3">
-          {DONATION_AMOUNTS.map((a) => (
+      {/* Easy Payment Region & Currency Switcher */}
+      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/70 p-4 sm:p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <label className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
+            <Globe2 className="w-4 h-4 text-gadaa-purple" />
+            2. Easy Contribution Method & Currency
+          </label>
+          <div className="inline-flex rounded-xl bg-slate-100 dark:bg-slate-900 p-1 gap-1">
+            <button
+              type="button"
+              onClick={() => handleRegionSwitch('local')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                paymentRegion === 'local'
+                  ? 'bg-gadaa-green text-white shadow'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+              }`}
+            >
+              🇪🇹 Local Ethiopia (ETB)
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRegionSwitch('international')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                paymentRegion === 'international'
+                  ? 'bg-gadaa-purple text-white shadow'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800'
+              }`}
+            >
+              🌍 International / Diaspora
+            </button>
+          </div>
+        </div>
+
+        {/* Foreign Currency Selector when International */}
+        {paymentRegion === 'international' && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-purple-50/80 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/50 rounded-xl px-3.5 py-2.5">
+            <span className="text-xs font-bold text-gadaa-purple dark:text-regPurple-300">
+              Select Diaspora Currency:
+            </span>
+            <div className="flex gap-1.5">
+              {(['USD', 'EUR', 'GBP'] as const).map((cur) => (
+                <button
+                  key={cur}
+                  type="button"
+                  onClick={() => setCurrency(cur)}
+                  className={`px-3 py-1 rounded-lg text-xs font-black transition-all ${
+                    currency === cur
+                      ? 'bg-gadaa-purple text-white shadow'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {CURRENCY_RATES[cur].symbol} {cur}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Preset Amount Buttons */}
+        <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+          {presetAmounts.map((a) => (
             <button
               key={a}
+              type="button"
               onClick={() => {
                 setAmount(a);
                 setCustomAmount('');
@@ -349,20 +738,32 @@ const MonetaryPipeline: React.FC = () => {
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300'
               }`}
             >
-              {a.toLocaleString()}
+              {currency === 'ETB' ? a.toLocaleString() : `${currencyInfo.symbol}${a}`}
             </button>
           ))}
         </div>
-        <input
-          type="number"
-          placeholder="Or enter custom ETB amount..."
-          value={customAmount}
-          onChange={(e) => {
-            setCustomAmount(e.target.value);
-            setAmount(0);
-          }}
-          className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-gadaa-purple/50"
-        />
+
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <input
+            type="number"
+            placeholder={
+              currency === 'ETB'
+                ? 'Or enter custom ETB amount...'
+                : `Or enter custom ${currency} amount...`
+            }
+            value={customAmount}
+            onChange={(e) => {
+              setCustomAmount(e.target.value);
+              setAmount(0);
+            }}
+            className="flex-1 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-gadaa-purple/50"
+          />
+          {currency !== 'ETB' && finalAmountETB > 0 && (
+            <div className="px-4 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-300 whitespace-nowrap">
+              ≈ ETB {finalAmountETB.toLocaleString()} settled
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Donor Info */}
@@ -377,7 +778,7 @@ const MonetaryPipeline: React.FC = () => {
         />
         <input
           type="text"
-          placeholder="Phone (for SMS receipt) / Email"
+          placeholder="Phone (e.g. 0919639519) or Email (for receipt)"
           value={donorContact}
           onChange={(e) => setDonorContact(e.target.value)}
           className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-white"
@@ -393,38 +794,102 @@ const MonetaryPipeline: React.FC = () => {
         Keep contribution anonymous in public ledger
       </label>
 
-      {/* Gateway Selection */}
+      {/* Gateway Selection (Filtered by Local vs International, with quick switch) */}
       <div>
-        <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-3">
-          3. Select Payment Rail (Local & Diaspora)
-        </label>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {PAYMENT_GATEWAYS.map((gw) => (
+        <div className="flex items-center justify-between mb-3">
+          <label className="text-sm font-bold text-slate-700 dark:text-slate-300">
+            3. Select {paymentRegion === 'local' ? 'Local Ethiopian' : 'International / Diaspora'} Payment Method
+          </label>
+          <button
+            type="button"
+            onClick={() => handleRegionSwitch(paymentRegion === 'local' ? 'international' : 'local')}
+            className="text-xs font-bold text-gadaa-purple dark:text-regPurple-300 hover:underline"
+          >
+            Switch to {paymentRegion === 'local' ? 'International Methods →' : '← Local Methods'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {visibleGateways.map((gw) => (
             <button
               key={gw.id}
+              type="button"
               onClick={() => setGateway(gw.id)}
               className={`p-3.5 rounded-2xl border text-center transition-all bg-white dark:bg-slate-800 ${
                 gateway === gw.id
-                  ? 'border-gadaa-purple ring-2 ring-gadaa-purple/40 bg-gadaa-purple/5'
+                  ? 'border-gadaa-purple ring-2 ring-gadaa-purple/40 bg-gadaa-purple/5 shadow-md'
                   : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 shadow-sm'
               }`}
             >
               <div className="text-2xl mb-1.5">{gw.logo}</div>
               <div className="font-bold text-sm text-slate-800 dark:text-white">{gw.label}</div>
               <div className="text-[11px] text-slate-500 leading-tight mt-0.5">{gw.desc}</div>
-              {!gw.domestic && <div className="text-[10px] font-bold text-blue-500 mt-1">Diaspora</div>}
             </button>
           ))}
         </div>
       </div>
 
+      {/* Interactive Easy Payment Guide & Optional Reference Input */}
+      <div className="rounded-2xl border border-gadaa-purple/30 bg-slate-50/90 dark:bg-slate-800/80 p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-black text-sm text-slate-900 dark:text-white">
+            <CreditCard className="w-4 h-4 text-gadaa-purple" />
+            <span>Quick Payment Guide — {activeGatewayObj.label}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-black px-2.5 py-1 rounded-lg bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300 border border-gadaa-green/30">
+              Account: {activeGatewayObj.accountRef}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                handleCopy(
+                  activeGatewayObj.accountRef === OFFICIAL_ACCOUNTS.telebirr.numberLocal ? 'telebirr' : 'cbe',
+                  activeGatewayObj.accountRef
+                )
+              }
+              className="text-xs font-bold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100"
+            >
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <ol className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-decimal list-inside">
+          {activeGatewayObj.steps.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ol>
+
+        <div className="pt-1">
+          <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+            Transaction / SMS / Bank FT Reference (Optional — paste if already transferred)
+          </label>
+          <input
+            type="text"
+            placeholder={
+              activeGatewayObj.id === 'telebirr'
+                ? 'e.g. Telebirr SMS Ref (optional)'
+                : 'e.g. CBE FT2634... / SWIFT / Card Ref (optional)'
+            }
+            value={externalReference}
+            onChange={(e) => setExternalReference(e.target.value)}
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-xs font-mono"
+          />
+        </div>
+      </div>
+
       <button
         onClick={handleConfirm}
-        disabled={!finalAmount || finalAmount < 10}
+        disabled={!finalAmountETB || finalAmountETB < 10}
         className="w-full bg-gradient-to-r from-gadaa-green to-gadaa-purple hover:opacity-95 disabled:opacity-40 disabled:cursor-not-allowed text-white py-4 rounded-xl font-black text-base transition-all flex items-center justify-center gap-2 shadow-lg"
       >
         <DollarSign className="w-5 h-5" />
-        {finalAmount > 0 ? `Complete Gumaata — ETB ${finalAmount.toLocaleString()}` : 'Select Amount to Continue'}
+        {finalAmountETB > 0
+          ? currency === 'ETB'
+            ? `Complete Gumaata — ETB ${finalAmountETB.toLocaleString()}`
+            : `Complete Gumaata — ${currencyInfo.symbol}${rawSelectedAmount.toLocaleString()} (ETB ${finalAmountETB.toLocaleString()})`
+          : 'Select Amount to Continue'}
         <ArrowRight className="w-5 h-5" />
       </button>
 
@@ -845,6 +1310,22 @@ const LedgerView: React.FC = () => {
         ))}
       </div>
 
+      {/* Official Settlement Accounts Summary */}
+      <div className="glass-card rounded-2xl border border-gadaa-green/30 p-4 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div className="flex items-center gap-2 font-bold text-slate-800 dark:text-white">
+          <ShieldCheck className="w-4 h-4 text-gadaa-green" />
+          <span>Official Settlement Accounts:</span>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="px-3 py-1 rounded-lg bg-gadaa-purple/10 text-gadaa-purple dark:text-regPurple-300 font-mono font-bold">
+            CBE: {OFFICIAL_ACCOUNTS.cbe.accountNumber} (SWIFT: {OFFICIAL_ACCOUNTS.cbe.swift})
+          </span>
+          <span className="px-3 py-1 rounded-lg bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300 font-mono font-bold">
+            Telebirr: {OFFICIAL_ACCOUNTS.telebirr.numberLocal} ({OFFICIAL_ACCOUNTS.telebirr.numberIntl})
+          </span>
+        </div>
+      </div>
+
       {/* Cluster-Level Reconciliation Dashboard Chart */}
       <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5">
         <div className="flex items-center justify-between mb-4">
@@ -900,7 +1381,8 @@ const LedgerView: React.FC = () => {
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-400 text-xs">{d.campaignTitle}</td>
                     <td className="px-4 py-3 font-bold text-gadaa-green">{d.amountETB.toLocaleString()}</td>
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-400 capitalize text-xs">
-                      {d.paymentGateway.replace('_', ' ')}
+                      <div>{d.paymentGateway.replace('_', ' ')}</div>
+                      {d.targetAccount && <div className="font-mono text-[10px] text-slate-400">{d.targetAccount}</div>}
                     </td>
                     <td className="px-4 py-3">
                       <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-xs px-2 py-0.5 rounded-full font-bold">

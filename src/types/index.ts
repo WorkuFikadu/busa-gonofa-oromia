@@ -148,6 +148,9 @@ export interface MonetaryDonation {
   donorContact: string;
   amountETB: number;
   amountUSD?: number;
+  currency?: 'ETB' | 'USD' | 'EUR' | 'GBP';
+  targetAccount?: string;
+  externalReference?: string;
   paymentGateway:
     | 'telebirr'
     | 'cbe_birr'
@@ -156,7 +159,9 @@ export interface MonetaryDonation {
     | 'sinqee'
     | 'chapa'
     | 'card_visa'
-    | 'card_mastercard';
+    | 'card_mastercard'
+    | 'paypal'
+    | 'international_wire';
   clusterId: ClusterId;
   membershipTier?: 'gaammee_youth' | 'citizen' | 'institution' | 'diaspora';
   campaignId: string;
