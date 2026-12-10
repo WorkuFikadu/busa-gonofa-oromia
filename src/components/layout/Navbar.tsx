@@ -34,6 +34,7 @@ const LANG_OPTIONS = [
 
 const NAV_ITEMS = [
   { key: 'home', label: (t: any) => t.nav?.home || 'Home' },
+  { key: 'culture', label: (t: any) => t.nav?.culture || 'Oromo Culture' },
   { key: 'governance', label: (t: any) => t.nav?.governance || '2026 Structure' },
   { key: 'early-warning', label: (t: any) => t.nav?.earlyWarning || 'Early Warning' },
   { key: 'asset-map', label: (t: any) => t.nav?.assetMap || 'Cluster Map' },

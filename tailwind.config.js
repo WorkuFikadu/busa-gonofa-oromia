@@ -59,6 +59,10 @@ export default {
         'bounce-gentle': 'bounce 2s infinite',
         'float-slow': 'floatSlow 7s ease-in-out infinite',
         'gradient-x': 'gradientX 8s ease infinite',
+        'ken-burns': 'kenBurns 24s ease-in-out infinite alternate',
+        'ken-burns-alt': 'kenBurnsAlt 26s ease-in-out infinite alternate',
+        'flag-wave': 'flagWave 6s ease-in-out infinite',
+        'drift-orb': 'driftOrb 14s ease-in-out infinite alternate',
       },
       keyframes: {
         floatSlow: {
@@ -68,6 +72,24 @@ export default {
         gradientX: {
           '0%, 100%': { backgroundPosition: '0% 50%' },
           '50%': { backgroundPosition: '100% 50%' },
+        },
+        kenBurns: {
+          '0%': { transform: 'scale(1) translate3d(0, 0, 0)' },
+          '50%': { transform: 'scale(1.09) translate3d(-1.5%, -1%, 0)' },
+          '100%': { transform: 'scale(1.05) translate3d(1%, 0.5%, 0)' },
+        },
+        kenBurnsAlt: {
+          '0%': { transform: 'scale(1.06) translate3d(1%, 0, 0)' },
+          '50%': { transform: 'scale(1) translate3d(-1%, 1%, 0)' },
+          '100%': { transform: 'scale(1.1) translate3d(0.5%, -1%, 0)' },
+        },
+        flagWave: {
+          '0%, 100%': { transform: 'skewY(0deg) scaleX(1)' },
+          '50%': { transform: 'skewY(-1.2deg) scaleX(1.02)' },
+        },
+        driftOrb: {
+          '0%': { transform: 'translate3d(0, 0, 0) scale(1)' },
+          '100%': { transform: 'translate3d(28px, -22px, 0) scale(1.08)' },
         },
       }
     },

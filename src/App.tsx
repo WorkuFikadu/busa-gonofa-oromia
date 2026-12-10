@@ -6,6 +6,8 @@ import Navbar from './components/layout/Navbar';
 import Footer from './components/layout/Footer';
 import HeroSection from './components/home/HeroSection';
 import ProgramsSection from './components/programs/ProgramsSection';
+import AnimatedCulturalBackdrop from './components/common/AnimatedCulturalBackdrop';
+import OromoCultureSection from './components/culture/OromoCultureSection';
 import {
   ClusterOverviewStrip,
   MechanizedAgroShowcase,
@@ -57,10 +59,11 @@ const AppInner: React.FC = () => {
   const isAdminRoute = activeTab === 'rbac-admin' && currentUser;
 
   return (
-    <div className="min-h-screen flex flex-col bg-gadaa-lattice transition-colors duration-200">
+    <div className="min-h-screen flex flex-col bg-gadaa-lattice transition-colors duration-200 relative">
+      <AnimatedCulturalBackdrop variant="global" />
       {!isAdminRoute && <Navbar darkMode={darkMode} toggleDarkMode={() => setDarkMode((d) => !d)} />}
 
-      <main className="flex-1 flex flex-col">
+      <main className="flex-1 flex flex-col relative z-10">
         {activeTab === 'home' && (
           <>
             <HeroSection />
@@ -122,12 +125,14 @@ const AppInner: React.FC = () => {
               </div>
             </div>
 
+            <OromoCultureSection />
             <ClusterOverviewStrip />
             <MechanizedAgroShowcase />
             <ProgramsSection />
           </>
         )}
         <Suspense fallback={<TabFallback />}>
+          {activeTab === 'culture' && <OromoCultureSection />}
           {activeTab === 'governance' && <GovernanceStructureSection />}
           {activeTab === 'early-warning' && <EarlyWarningSection />}
           {activeTab === 'asset-map' && <AssetMapSection />}
