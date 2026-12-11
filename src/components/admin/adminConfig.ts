@@ -2,6 +2,7 @@ import { RBACRole, AlertSeverity, IncidentStatus, InKindDonationManifest } from 
 
 export type AdminPermission =
   | 'dispatch_incidents'
+  | 'confirm_payments'
   | 'manage_warehouses'
   | 'manage_volunteers'
   | 'broadcast_alerts'
@@ -34,6 +35,7 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
     scope: 'Regional — Directly accountable to President of Oromia across all 6 Clusters',
     permissions: [
       'dispatch_incidents',
+      'confirm_payments',
       'manage_warehouses',
       'manage_volunteers',
       'broadcast_alerts',
@@ -54,6 +56,7 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
     scope: 'Cluster-scoped — Development & Peace/Justice Deputies + 4 Sector Groupings',
     permissions: [
       'dispatch_incidents',
+      'confirm_payments',
       'manage_warehouses',
       'manage_volunteers',
       'broadcast_alerts',
@@ -69,7 +72,7 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
     bg: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50',
     badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
     scope: 'Quarterly Mobilization, Mana Kuusaa & Financial Audit Compliance',
-    permissions: ['gadisa_signoff', 'export_ledger'],
+    permissions: ['confirm_payments', 'gadisa_signoff', 'export_ledger'],
   },
   zonal_manager: {
     label: 'Sub-Center / Legacy Zone Desk',
@@ -80,7 +83,7 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
     bg: 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/50',
     badgeClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
     scope: 'Sub-Center scoped — legacy_zone_id GIS & warehouse intake verification',
-    permissions: ['dispatch_incidents', 'manage_warehouses', 'manage_volunteers'],
+    permissions: ['dispatch_incidents', 'confirm_payments', 'manage_warehouses', 'manage_volunteers'],
   },
   woreda_operator: {
     label: 'Aanaa / Kebele Offline Field Node',
@@ -97,6 +100,7 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
 
 export const PERMISSION_LABELS: { key: AdminPermission; label: string; description: string }[] = [
   { key: 'dispatch_incidents', label: 'Incident Triage & Dispatch', description: 'Verify field reports & assign relief' },
+  { key: 'confirm_payments', label: 'Payment Confirmation (Paid / Not Paid)', description: 'Verify Telebirr, CBE, Chapa & SWIFT slips' },
   { key: 'manage_warehouses', label: 'Mana Kuusaa Pipeline', description: 'Ingest & release in-kind grain/stock' },
   { key: 'manage_volunteers', label: 'Volunteer Corps Ops', description: 'Approve, deploy & verify hours' },
   { key: 'broadcast_alerts', label: 'Geo-Alert & Ticker', description: 'Send cluster SMS/USSD warnings' },
@@ -145,4 +149,22 @@ export const MANIFEST_STATUS_BADGE_MAP: Record<InKindDonationManifest['status'],
   in_transit: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300',
   verified_ingested: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
   distributed: 'bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-300',
+};
+
+export const PAYMENT_STATUS_DISPLAY: Record<
+  'settled' | 'pending' | 'failed',
+  { label: string; badgeClass: string }
+> = {
+  settled: {
+    label: 'Confirmed Paid',
+    badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-300',
+  },
+  pending: {
+    label: 'Pending Admin Confirmation',
+    badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
+  },
+  failed: {
+    label: 'Not Paid / Declined',
+    badgeClass: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
+  },
 };

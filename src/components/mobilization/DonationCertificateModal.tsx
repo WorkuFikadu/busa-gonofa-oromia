@@ -1,7 +1,7 @@
 import React from 'react';
 import { MonetaryDonation } from '../../types';
 import { getClusterById } from '../../data/clustersData';
-import { Shield, Printer, X, Award, CheckCircle2, Smartphone } from 'lucide-react';
+import { Shield, Printer, X, Award, CheckCircle2, Smartphone, Clock, XCircle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import RealQRCode from '../common/RealQRCode';
 
@@ -89,9 +89,22 @@ const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClos
                 <div className="text-[10px] text-slate-600 font-mono font-bold">ACCT: {donation.targetAccount}</div>
               )}
               <div className="text-[10px] text-slate-400">ISSUED: {new Date(donation.timestamp).toLocaleDateString()}</div>
-              <div className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold">
-                <CheckCircle2 className="w-3 h-3" /> Gaaddisa Audited
-              </div>
+              {donation.status === 'settled' ? (
+                <div className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold">
+                  <CheckCircle2 className="w-3 h-3" /> Admin Confirmed Paid
+                </div>
+              ) : donation.status === 'failed' ? (
+                <div className="inline-flex items-center gap-1 text-[11px] text-red-700 font-bold">
+                  <XCircle className="w-3 h-3" /> Not Paid / Unverified
+                </div>
+              ) : (
+                <div className="inline-flex items-center gap-1 text-[11px] text-amber-700 font-bold">
+                  <Clock className="w-3 h-3" /> Pending Admin Confirmation
+                </div>
+              )}
+              {donation.confirmedBy && (
+                <div className="text-[9px] text-slate-500 truncate">By: {donation.confirmedBy}</div>
+              )}
             </div>
 
             <div className="text-center">

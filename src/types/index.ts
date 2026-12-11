@@ -152,7 +152,12 @@ export interface MonetaryDonation {
   targetAccount?: string;
   externalReference?: string;
   slipFileName?: string;
+  slipPreviewUrl?: string;
   verifiedByGateway?: boolean;
+  adminConfirmationStatus?: 'pending_confirmation' | 'confirmed_paid' | 'not_paid';
+  confirmedBy?: string;
+  confirmedAt?: string;
+  confirmationNote?: string;
   paymentGateway:
     | 'telebirr'
     | 'cbe_birr'

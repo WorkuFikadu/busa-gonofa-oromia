@@ -111,6 +111,10 @@ export const backendService = {
     });
   },
 
+  async updateMonetaryDonationStatus(id: string, status: MonetaryDonation['status']): Promise<void> {
+    await supabaseRest('gumaata_donations', 'PATCH', { status }, `?id=eq.${encodeURIComponent(id)}`);
+  },
+
   async persistInKindManifest(m: InKindDonationManifest): Promise<void> {
     await supabaseRest('mana_kuusaa_manifests', 'POST', {
       id: m.id,
@@ -237,23 +241,32 @@ export const backendService = {
         urgentNeeds: Array.isArray(r.urgent_needs) ? (r.urgent_needs as string[]) : [],
       }));
 
-      const donations: MonetaryDonation[] = (rawDon || []).map((d) => ({
-        id: String(d.id),
-        transactionHash: String(d.transaction_hash || d.id),
-        donorName: String(d.donor_name || 'Contributor'),
-        donorContact: String(d.donor_contact || ''),
-        amountETB: Number(d.amount_etb || 0),
-        paymentGateway: (d.payment_gateway as MonetaryDonation['paymentGateway']) || 'telebirr',
-        clusterId: (d.cluster_id as ClusterId) || 'central_oromia',
-        membershipTier: (d.membership_tier as MonetaryDonation['membershipTier']) || 'citizen',
-        campaignId: String(d.campaign_id || 'camp-borena-drought'),
-        campaignTitle: String(d.campaign_title || 'Busa Gonofaa Gumaata'),
-        isAnonymous: Boolean(d.is_anonymous),
-        status: (d.status as MonetaryDonation['status']) || 'settled',
-        timestamp: String(d.created_at || new Date().toISOString()),
-        cryptographicQRHash: String(d.qr_hash || '0xSUPABASE'),
-        smsReceiptCode: d.sms_receipt_code ? String(d.sms_receipt_code) : undefined,
-      }));
+      const donations: MonetaryDonation[] = (rawDon || []).map((d) => {
+        const status = (d.status as MonetaryDonation['status']) || 'pending';
+        return {
+          id: String(d.id),
+          transactionHash: String(d.transaction_hash || d.id),
+          donorName: String(d.donor_name || 'Contributor'),
+          donorContact: String(d.donor_contact || ''),
+          amountETB: Number(d.amount_etb || 0),
+          paymentGateway: (d.payment_gateway as MonetaryDonation['paymentGateway']) || 'telebirr',
+          clusterId: (d.cluster_id as ClusterId) || 'central_oromia',
+          membershipTier: (d.membership_tier as MonetaryDonation['membershipTier']) || 'citizen',
+          campaignId: String(d.campaign_id || 'camp-borena-drought'),
+          campaignTitle: String(d.campaign_title || 'Busa Gonofaa Gumaata'),
+          isAnonymous: Boolean(d.is_anonymous),
+          status,
+          adminConfirmationStatus:
+            status === 'settled'
+              ? 'confirmed_paid'
+              : status === 'failed'
+              ? 'not_paid'
+              : 'pending_confirmation',
+          timestamp: String(d.created_at || new Date().toISOString()),
+          cryptographicQRHash: String(d.qr_hash || '0xSUPABASE'),
+          smsReceiptCode: d.sms_receipt_code ? String(d.sms_receipt_code) : undefined,
+        };
+      });
 
       const manifests: InKindDonationManifest[] = (rawMan || []).map((m) => ({
         id: String(m.id),

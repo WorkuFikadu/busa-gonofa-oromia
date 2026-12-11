@@ -35,6 +35,11 @@ interface AppStateContextType {
 
   monetaryDonations: MonetaryDonation[];
   addMonetaryDonation: (donation: MonetaryDonation) => void;
+  confirmMonetaryDonation: (
+    donationId: string,
+    decision: 'paid' | 'not_paid' | 'pending',
+    note?: string
+  ) => void;
 
   inKindManifests: InKindDonationManifest[];
   addInKindManifest: (manifest: InKindDonationManifest) => void;
@@ -194,6 +199,10 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     campaignTitle: 'South Oromia Drought & Water Fleet',
     isAnonymous: false,
     status: 'settled',
+    adminConfirmationStatus: 'confirmed_paid',
+    confirmedBy: 'Caaltuu Gammachiis (Finfinnee HQ)',
+    confirmedAt: '2026-11-19T12:05:00Z',
+    confirmationNote: 'SWIFT & Visa settlement reconciled on CBE 1000309599164.',
     timestamp: '2026-11-19T11:22:00Z',
     cryptographicQRHash: generateHash(),
     smsReceiptCode: 'SMS-8181-9401',
@@ -204,6 +213,8 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     donorName: 'Nagaye Dambi',
     donorContact: '0912345678',
     amountETB: 75000,
+    targetAccount: '0919639519',
+    externalReference: 'TB-2026-44102',
     paymentGateway: 'telebirr',
     clusterId: 'central_oromia',
     membershipTier: 'citizen',
@@ -211,6 +222,10 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     campaignTitle: 'Central Oromia Awash Flood Defense',
     isAnonymous: false,
     status: 'settled',
+    adminConfirmationStatus: 'confirmed_paid',
+    confirmedBy: 'Caaltuu Gammachiis (Finfinnee HQ)',
+    confirmedAt: '2026-11-21T17:10:00Z',
+    confirmationNote: 'Telebirr SMS confirmation verified on 0919639519.',
     timestamp: '2026-11-21T16:40:00Z',
     cryptographicQRHash: generateHash(),
     smsReceiptCode: 'SMS-8181-7712',
@@ -221,6 +236,8 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     donorName: 'Shaggar Agro-Industrial Cooperative',
     donorContact: 'finance@shaggarcoop.et',
     amountETB: 640000,
+    targetAccount: '1000309599164',
+    externalReference: 'FT263409112',
     paymentGateway: 'sinqee',
     clusterId: 'southeast_oromia',
     membershipTier: 'institution',
@@ -228,6 +245,10 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     campaignTitle: 'Mechanized Grain Reserves & Integrated Food Industry',
     isAnonymous: false,
     status: 'settled',
+    adminConfirmationStatus: 'confirmed_paid',
+    confirmedBy: 'Dr. Jemal Hussein (Gaaddisa Oversight)',
+    confirmedAt: '2026-11-23T10:00:00Z',
+    confirmationNote: 'Sinqee Bank EthSwitch transfer matched to CBE 1000309599164.',
     timestamp: '2026-11-23T09:15:00Z',
     cryptographicQRHash: generateHash(),
     smsReceiptCode: 'SMS-8181-5519',
@@ -238,6 +259,8 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     donorName: 'Jimma University Youth Gaammee Chapter',
     donorContact: 'gaammee@ju.edu.et',
     amountETB: 185000,
+    targetAccount: '1000309599164',
+    externalReference: 'FT263481209',
     paymentGateway: 'cbe_birr',
     clusterId: 'west_oromia',
     membershipTier: 'gaammee_youth',
@@ -245,9 +268,33 @@ const SEED_DONATIONS: MonetaryDonation[] = [
     campaignTitle: 'West Oromia IDP Resettlement & Seeds',
     isAnonymous: false,
     status: 'settled',
+    adminConfirmationStatus: 'confirmed_paid',
+    confirmedBy: 'Caaltuu Gammachiis (Finfinnee HQ)',
+    confirmedAt: '2026-11-25T15:00:00Z',
+    confirmationNote: 'CBE Birr deposit slip reconciled.',
     timestamp: '2026-11-25T14:10:00Z',
     cryptographicQRHash: generateHash(),
     smsReceiptCode: 'SMS-8181-3304',
+  },
+  {
+    id: 'md-005',
+    transactionHash: 'BG-PENDING-88241',
+    donorName: 'Biftu Oromia Trading PLC',
+    donorContact: '0911882244',
+    amountETB: 50000,
+    targetAccount: '0919639519',
+    externalReference: 'TB-2026-99412',
+    paymentGateway: 'telebirr',
+    clusterId: 'south_oromia',
+    membershipTier: 'institution',
+    campaignId: 'camp-borena-drought',
+    campaignTitle: 'South Oromia Drought & Water Fleet',
+    isAnonymous: false,
+    status: 'pending',
+    adminConfirmationStatus: 'pending_confirmation',
+    timestamp: '2026-11-27T11:30:00Z',
+    cryptographicQRHash: generateHash(),
+    smsReceiptCode: 'SMS-8181-8842',
   },
 ];
 
@@ -719,14 +766,69 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setMonetaryDonations((prev) => [donation, ...prev]);
       void backendService.persistMonetaryDonation(donation);
       logAction(
-        'GUMAATA_CASH_RECEIVED',
+        'GUMAATA_PAYMENT_SUBMITTED',
         'Monetary Ledger',
-        `ETB ${donation.amountETB.toLocaleString()} via ${donation.paymentGateway} [${donation.clusterId}]`,
-        'SUCCESS',
+        `ETB ${donation.amountETB.toLocaleString()} submitted via ${donation.paymentGateway} [${donation.clusterId}] — awaiting admin confirmation`,
+        'WARNING',
         donation.clusterId
       );
     },
     [logAction]
+  );
+
+  const confirmMonetaryDonation = useCallback(
+    (donationId: string, decision: 'paid' | 'not_paid' | 'pending', note?: string) => {
+      const nextStatus: MonetaryDonation['status'] =
+        decision === 'paid' ? 'settled' : decision === 'not_paid' ? 'failed' : 'pending';
+      const nextAdminStatus: MonetaryDonation['adminConfirmationStatus'] =
+        decision === 'paid'
+          ? 'confirmed_paid'
+          : decision === 'not_paid'
+          ? 'not_paid'
+          : 'pending_confirmation';
+      const actorName = currentUser ? `${currentUser.fullName} (${currentUser.badgeId})` : 'Finfinnee HQ Finance Admin';
+      const confirmedAt = new Date().toISOString();
+      const target = monetaryDonations.find((d) => d.id === donationId);
+      const finalNote =
+        note?.trim() ||
+        (decision === 'paid'
+          ? `Confirmed paid on ${target?.targetAccount || 'official account'} via ${target?.paymentGateway || 'gateway'}`
+          : decision === 'not_paid'
+          ? 'Marked as not paid / no matching bank or mobile settlement found'
+          : 'Reopened for admin payment verification');
+
+      setMonetaryDonations((prev) =>
+        prev.map((d) =>
+          d.id === donationId
+            ? {
+                ...d,
+                status: nextStatus,
+                adminConfirmationStatus: nextAdminStatus,
+                confirmedBy: actorName,
+                confirmedAt,
+                confirmationNote: finalNote,
+                verifiedByGateway: decision === 'paid',
+              }
+            : d
+        )
+      );
+
+      void backendService.updateMonetaryDonationStatus(donationId, nextStatus);
+      logAction(
+        decision === 'paid'
+          ? 'GUMAATA_PAYMENT_CONFIRMED_PAID'
+          : decision === 'not_paid'
+          ? 'GUMAATA_PAYMENT_NOT_PAID'
+          : 'GUMAATA_PAYMENT_REOPENED',
+        'Payment Confirmation',
+        `TX ${target?.transactionHash || donationId} (ETB ${(target?.amountETB || 0).toLocaleString()} via ${
+          target?.paymentGateway || 'gateway'
+        }) marked ${decision.toUpperCase()} — ${finalNote}`,
+        decision === 'paid' ? 'SUCCESS' : decision === 'not_paid' ? 'CRITICAL' : 'WARNING',
+        target?.clusterId
+      );
+    },
+    [currentUser, logAction, monetaryDonations]
   );
 
   const addInKindManifest = useCallback(
@@ -944,6 +1046,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateIncidentStatus,
         monetaryDonations,
         addMonetaryDonation,
+        confirmMonetaryDonation,
         inKindManifests,
         addInKindManifest,
         updateManifestStatus,

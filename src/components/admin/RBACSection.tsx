@@ -68,6 +68,7 @@ import {
 type AdminPanelId =
   | 'dashboard'
   | 'incidents'
+  | 'payments'
   | 'warehouses'
   | 'volunteers'
   | 'gadisa'
@@ -142,8 +143,11 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
   );
 
   const pendingIncidents = scopedIncidents.filter((i) => i.status === 'pending').length;
+  const pendingPayments = scopedDonations.filter((d) => d.status === 'pending').length;
   const pendingVolunteers = volunteers.filter((v) => v.status === 'pending').length;
-  const totalFunds = scopedDonations.reduce((s, d) => s + d.amountETB, 0);
+  const totalFunds = scopedDonations
+    .filter((d) => d.status === 'settled')
+    .reduce((s, d) => s + d.amountETB, 0);
   const totalZonesCritical = zonesData.filter(
     (z) => z.riskLevel === 'critical' && (clusterScope === 'all' || z.clusterId === clusterScope)
   ).length;
@@ -213,7 +217,13 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
           icon: AlertTriangle,
           badge: pendingIncidents > 0 ? pendingIncidents : undefined,
         },
-        { id: 'warehouses', label: 'Mana Kuusaa & Gumaata', icon: Warehouse },
+        {
+          id: 'payments',
+          label: 'Payment Confirmations',
+          icon: Coins,
+          badge: pendingPayments > 0 ? pendingPayments : undefined,
+        },
+        { id: 'warehouses', label: 'Mana Kuusaa Hubs', icon: Warehouse },
         {
           id: 'volunteers',
           label: 'Volunteer Corps',
@@ -510,11 +520,14 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                       target: 'incidents' as AdminPanelId,
                     },
                     {
-                      label: 'Gumaata (ETB)',
+                      label: 'Gumaata Paid (ETB)',
                       value: `${(totalFunds / 1000000).toFixed(2)}M`,
-                      sub: `${scopedDonations.length} transactions`,
+                      sub:
+                        pendingPayments > 0
+                          ? `${pendingPayments} awaiting confirm`
+                          : `${scopedDonations.length} transactions`,
                       color: 'text-gadaa-green',
-                      target: 'warehouses' as AdminPanelId,
+                      target: 'payments' as AdminPanelId,
                     },
                     {
                       label: 'Grain Reserve (Qtl)',
@@ -710,7 +723,12 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
             )}
 
             {activePanel === 'incidents' && <AdminIncidentsPanel clusterFilter={clusterScope} />}
-            {activePanel === 'warehouses' && <AdminLogisticsPanel clusterFilter={clusterScope} />}
+            {(activePanel === 'warehouses' || activePanel === 'payments') && (
+              <AdminLogisticsPanel
+                clusterFilter={clusterScope}
+                initialSubTab={activePanel === 'payments' ? 'ledger' : 'hubs'}
+              />
+            )}
             {activePanel === 'volunteers' && <AdminVolunteersPanel clusterFilter={clusterScope} />}
             {activePanel === 'gadisa' && <AdminGadisaPanel clusterFilter={clusterScope} />}
             {activePanel === 'ticker' && <AdminAlertsPanel />}

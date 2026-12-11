@@ -31,6 +31,9 @@ import {
   ShieldCheck,
   Upload,
   FileCheck,
+  Clock,
+  XCircle,
+  Lock,
 } from 'lucide-react';
 import {
   BarChart,
@@ -45,6 +48,7 @@ import DonationCertificateModal from './DonationCertificateModal';
 import RealQRCode from '../common/RealQRCode';
 import SocialShareBar from '../common/SocialShareBar';
 import { backendService } from '../../services/backendService';
+import { hasPermission, PAYMENT_STATUS_DISPLAY } from '../admin/adminConfig';
 
 const OFFICIAL_ACCOUNTS = {
   cbe: {
@@ -273,7 +277,7 @@ const generateHash = () => `0x${Math.random().toString(16).slice(2, 18).toUpperC
 // ======== MONETARY PIPELINE ========
 const MonetaryPipeline: React.FC = () => {
   const { language, getLocalized } = useLanguage();
-  const { addMonetaryDonation, monetaryDonations } = useAppState();
+  const { addMonetaryDonation, confirmMonetaryDonation, monetaryDonations, currentUser, setActiveTab } = useAppState();
   const [step, setStep] = useState<1 | 3>(1);
   const [selectedCampaign, setSelectedCampaign] = useState(CAMPAIGNS[0].id);
   const [targetCluster, setTargetCluster] = useState<ClusterId>('south_oromia');
@@ -287,11 +291,17 @@ const MonetaryPipeline: React.FC = () => {
   const [donorContact, setDonorContact] = useState('');
   const [externalReference, setExternalReference] = useState('');
   const [slipFileName, setSlipFileName] = useState('');
+  const [slipPreviewUrl, setSlipPreviewUrl] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState<'cbe' | 'telebirr' | 'swift' | null>(null);
   const [receipt, setReceipt] = useState<MonetaryDonation | null>(null);
   const [selectedCert, setSelectedCert] = useState<MonetaryDonation | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [ledgerStatusFilter, setLedgerStatusFilter] = useState<'all' | MonetaryDonation['status']>('all');
+  const [ledgerGatewayFilter, setLedgerGatewayFilter] = useState<'all' | MonetaryDonation['paymentGateway']>('all');
+  const [adminNoteDraft, setAdminNoteDraft] = useState('');
+
+  const canConfirmPayments = hasPermission(currentUser?.role, 'confirm_payments');
 
   const rawSelectedAmount = amount || Number(customAmount) || 0;
   const currencyInfo = CURRENCY_RATES[currency];
@@ -366,20 +376,23 @@ const MonetaryPipeline: React.FC = () => {
       targetAccount: gwResult.targetAccount || activeGatewayObj.accountRef,
       externalReference: externalReference.trim() || undefined,
       slipFileName: slipFileName || undefined,
+      slipPreviewUrl: slipPreviewUrl || undefined,
       verifiedByGateway: verifyRes.verified,
+      adminConfirmationStatus: 'pending_confirmation',
       paymentGateway: gateway as MonetaryDonation['paymentGateway'],
       clusterId: targetCluster,
       membershipTier,
       campaignId: selectedCampaign,
       campaignTitle: campaign.title,
       isAnonymous,
-      status: 'settled',
+      status: 'pending',
       timestamp: new Date().toISOString(),
       cryptographicQRHash: generateHash(),
       smsReceiptCode: `SMS-8181-${Math.floor(1000 + Math.random() * 8999)}`,
     };
     addMonetaryDonation(donation);
     setReceipt(donation);
+    setAdminNoteDraft('');
     setStep(3);
     setIsProcessing(false);
   };
@@ -388,47 +401,85 @@ const MonetaryPipeline: React.FC = () => {
     return (
       <div className="glass-card rounded-2xl p-10 border border-gadaa-purple/30 shadow-xl text-center max-w-md mx-auto">
         <div className="animate-spin w-12 h-12 border-4 border-gadaa-purple border-t-gadaa-green rounded-full mx-auto mb-6" />
-        <h3 className="font-black text-xl text-slate-900 dark:text-white mb-2">Processing Gumaata Gateway...</h3>
+        <h3 className="font-black text-xl text-slate-900 dark:text-white mb-2">Submitting Gumaata Payment...</h3>
         <p className="text-slate-500 text-sm">
-          Connecting to {PAYMENT_GATEWAYS.find((g) => g.id === gateway)?.label} & generating trilingual PDF/SMS receipt...
+          Logging {PAYMENT_GATEWAYS.find((g) => g.id === gateway)?.label} transfer for Admin confirmation & issuing reference receipt...
         </p>
       </div>
     );
   }
 
   if (step === 3 && receipt) {
-    const cl = getClusterById(receipt.clusterId);
+    const liveReceipt = monetaryDonations.find((d) => d.id === receipt.id) || receipt;
+    const cl = getClusterById(liveReceipt.clusterId);
+    const statusInfo = PAYMENT_STATUS_DISPLAY[liveReceipt.status];
     return (
-      <div className="glass-card rounded-2xl p-8 border-2 border-gadaa-green shadow-xl text-center max-w-lg mx-auto">
-        <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-          <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+      <div className="glass-card rounded-2xl p-8 border-2 border-gadaa-purple/40 shadow-xl text-center max-w-lg mx-auto">
+        <div
+          className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+            liveReceipt.status === 'settled'
+              ? 'bg-emerald-100 dark:bg-emerald-900/30'
+              : liveReceipt.status === 'failed'
+              ? 'bg-red-100 dark:bg-red-900/30'
+              : 'bg-amber-100 dark:bg-amber-900/30'
+          }`}
+        >
+          {liveReceipt.status === 'settled' ? (
+            <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+          ) : liveReceipt.status === 'failed' ? (
+            <XCircle className="w-8 h-8 text-red-600" />
+          ) : (
+            <Clock className="w-8 h-8 text-amber-600" />
+          )}
         </div>
+
+        <span className={`inline-block text-xs font-black px-3 py-1 rounded-full mb-3 ${statusInfo.badgeClass}`}>
+          {statusInfo.label}
+        </span>
+
         <h3 className="font-black text-xl text-slate-900 dark:text-white mb-1">
-          Galatoomaa! / እናመሰግናለን! / Thank You!
+          {liveReceipt.status === 'settled'
+            ? 'Payment Confirmed Paid — Galatoomaa!'
+            : liveReceipt.status === 'failed'
+            ? 'Payment Marked Not Paid / Unverified'
+            : 'Payment Recorded — Awaiting Admin Confirmation'}
         </h3>
         <p className="text-slate-500 text-sm mb-4">
-          Your Gumaata contribution has been reconciled to <strong>{getLocalized(cl.name)}</strong>.
+          {liveReceipt.status === 'settled' ? (
+            <>
+              Your Gumaata contribution has been confirmed paid and reconciled to <strong>{getLocalized(cl.name)}</strong>.
+            </>
+          ) : liveReceipt.status === 'failed' ? (
+            <>
+              An administrator could not verify settlement for <strong>{getLocalized(cl.name)}</strong>. Check your bank/Telebirr reference or contact support.
+            </>
+          ) : (
+            <>
+              Recorded via <strong>{PAYMENT_GATEWAYS.find((g) => g.id === liveReceipt.paymentGateway)?.label}</strong> for{' '}
+              <strong>{getLocalized(cl.name)}</strong>. An Admin will confirm Paid / Not Paid shortly.
+            </>
+          )}
         </p>
 
         <div className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-4 mb-4 text-left space-y-2 text-sm">
           <div className="flex justify-between">
             <span className="text-slate-500">Amount</span>
             <span className="font-black text-gadaa-green">
-              ETB {receipt.amountETB.toLocaleString()}
-              {receipt.amountUSD ? ` (${receipt.currency} ${receipt.amountUSD.toLocaleString()})` : ''}
+              ETB {liveReceipt.amountETB.toLocaleString()}
+              {liveReceipt.amountUSD ? ` (${liveReceipt.currency} ${liveReceipt.amountUSD.toLocaleString()})` : ''}
             </span>
           </div>
-          {receipt.targetAccount && (
+          {liveReceipt.targetAccount && (
             <div className="flex justify-between">
               <span className="text-slate-500">Receiving Account</span>
-              <span className="font-mono font-black text-slate-900 dark:text-white">{receipt.targetAccount}</span>
+              <span className="font-mono font-black text-slate-900 dark:text-white">{liveReceipt.targetAccount}</span>
             </div>
           )}
-          {receipt.externalReference && (
+          {liveReceipt.externalReference && (
             <div className="flex justify-between">
               <span className="text-slate-500">Bank / Transfer Ref</span>
               <span className="font-mono text-xs font-bold text-slate-800 dark:text-slate-200">
-                {receipt.externalReference}
+                {liveReceipt.externalReference}
               </span>
             </div>
           )}
@@ -441,40 +492,119 @@ const MonetaryPipeline: React.FC = () => {
           <div className="flex justify-between">
             <span className="text-slate-500">Gadaa Tier</span>
             <span className="font-bold capitalize text-slate-800 dark:text-white">
-              {receipt.membershipTier?.replace('_', ' ')}
+              {liveReceipt.membershipTier?.replace('_', ' ')}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-slate-500">Gateway</span>
             <span className="font-bold text-slate-800 dark:text-white capitalize">
-              {receipt.paymentGateway.replace('_', ' ')}
+              {liveReceipt.paymentGateway.replace('_', ' ')}
             </span>
           </div>
           <div className="flex justify-between">
+            <span className="text-slate-500">Admin Status</span>
+            <span className="font-bold text-slate-800 dark:text-white">{statusInfo.label}</span>
+          </div>
+          {liveReceipt.confirmedBy && (
+            <div className="flex justify-between text-xs pt-1 border-t border-slate-200 dark:border-slate-600">
+              <span className="text-slate-500">Reviewed By</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-200">{liveReceipt.confirmedBy}</span>
+            </div>
+          )}
+          {liveReceipt.confirmationNote && (
+            <div className="text-xs text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-800/70 rounded-lg p-2">
+              <strong>Admin Note:</strong> {liveReceipt.confirmationNote}
+            </div>
+          )}
+          <div className="flex justify-between">
             <span className="text-slate-500">SMS Receipt</span>
             <span className="font-mono text-xs font-bold text-emerald-600 flex items-center gap-1">
-              <Smartphone className="w-3.5 h-3.5" /> {receipt.smsReceiptCode}
+              <Smartphone className="w-3.5 h-3.5" /> {liveReceipt.smsReceiptCode}
             </span>
           </div>
         </div>
 
+        {/* Direct Admin Confirmation Box on Receipt */}
+        <div className="rounded-xl border border-gadaa-purple/30 bg-purple-50/70 dark:bg-purple-950/25 p-3.5 mb-4 text-left space-y-2.5">
+          <div className="flex items-center justify-between text-xs font-black text-gadaa-purple dark:text-regPurple-300">
+            <span className="flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4" /> Admin Payment Confirmation
+            </span>
+            {!canConfirmPayments && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('rbac-admin')}
+                className="text-[11px] font-bold underline hover:text-gadaa-green"
+              >
+                Staff / Admin Login →
+              </button>
+            )}
+          </div>
+          {canConfirmPayments ? (
+            <>
+              <input
+                type="text"
+                value={adminNoteDraft}
+                onChange={(e) => setAdminNoteDraft(e.target.value)}
+                placeholder="Optional verification note (e.g. CBE FT matched / Telebirr SMS verified)..."
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    confirmMonetaryDonation(liveReceipt.id, 'paid', adminNoteDraft);
+                    setAdminNoteDraft('');
+                  }}
+                  className="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" /> Confirm Paid
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    confirmMonetaryDonation(liveReceipt.id, 'not_paid', adminNoteDraft);
+                    setAdminNoteDraft('');
+                  }}
+                  className="py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                >
+                  <XCircle className="w-3.5 h-3.5" /> Mark Not Paid
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-[11px] text-slate-600 dark:text-slate-300">
+              Finance/RBAC administrators can sign in to confirm this payment as <strong>Paid</strong> or{' '}
+              <strong>Not Paid</strong> across all payment methods.
+            </p>
+          )}
+        </div>
+
         <div className="border-2 border-dashed border-gadaa-purple/30 rounded-xl p-4 mb-4 flex flex-col items-center">
           <RealQRCode
-            value={`BG-GUMAATA|${receipt.id}|${receipt.targetAccount || '1000309599164'}|ETB${receipt.amountETB}|${receipt.transactionHash.slice(0, 12)}`}
+            value={`BG-GUMAATA|${liveReceipt.id}|${liveReceipt.targetAccount || '1000309599164'}|ETB${liveReceipt.amountETB}|${liveReceipt.status.toUpperCase()}|${liveReceipt.transactionHash.slice(0, 12)}`}
             size={112}
             darkColor="#4c1d95"
           />
-          <p className="text-xs text-slate-500 font-mono break-all mt-2">{receipt.cryptographicQRHash}</p>
+          <p className="text-xs text-slate-500 font-mono break-all mt-2">{liveReceipt.cryptographicQRHash}</p>
           <p className="text-xs text-slate-400 mt-1">
             Regulation 235 Multilingual Cryptographic Receipt ·{' '}
-            <span className="text-emerald-600 font-bold">
-              {receipt.verifiedByGateway ? 'Gateway Verified' : 'Settled'}
+            <span
+              className={`font-bold ${
+                liveReceipt.status === 'settled'
+                  ? 'text-emerald-600'
+                  : liveReceipt.status === 'failed'
+                  ? 'text-red-600'
+                  : 'text-amber-600'
+              }`}
+            >
+              {statusInfo.label}
             </span>
           </p>
           <div className="mt-3">
             <SocialShareBar
               title="I supported Busa Gonofaa Oromia Gumaata!"
-              message={`Join me in supporting ${receipt.campaignTitle} — CBE: 1000309599164 | Telebirr: 0919639519`}
+              message={`Join me in supporting ${liveReceipt.campaignTitle} — CBE: 1000309599164 | Telebirr: 0919639519`}
               compact
             />
           </div>
@@ -482,7 +612,7 @@ const MonetaryPipeline: React.FC = () => {
 
         <div className="flex flex-col sm:flex-row gap-3">
           <button
-            onClick={() => setSelectedCert(receipt)}
+            onClick={() => setSelectedCert(liveReceipt)}
             className="flex-1 flex items-center justify-center gap-2 bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white py-2.5 rounded-xl font-bold text-sm shadow hover:opacity-90"
           >
             <Award className="w-4 h-4 text-gadaa-gold" /> View Multilingual PDF Receipt
@@ -498,7 +628,12 @@ const MonetaryPipeline: React.FC = () => {
           </button>
         </div>
 
-        {selectedCert && <DonationCertificateModal donation={selectedCert} onClose={() => setSelectedCert(null)} />}
+        {selectedCert && (
+          <DonationCertificateModal
+            donation={monetaryDonations.find((d) => d.id === selectedCert.id) || selectedCert}
+            onClose={() => setSelectedCert(null)}
+          />
+        )}
       </div>
     );
   }
@@ -945,10 +1080,32 @@ const MonetaryPipeline: React.FC = () => {
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) setSlipFileName(file.name);
+                  if (file) {
+                    setSlipFileName(file.name);
+                    if (file.type.startsWith('image/') && file.size <= 650 * 1024) {
+                      const reader = new FileReader();
+                      reader.onload = () => {
+                        if (typeof reader.result === 'string') setSlipPreviewUrl(reader.result);
+                      };
+                      reader.readAsDataURL(file);
+                    } else {
+                      setSlipPreviewUrl('');
+                    }
+                  }
                 }}
               />
             </label>
+          </div>
+        </div>
+
+        {/* Admin Confirmation Policy Strip across ALL payment methods */}
+        <div className="rounded-xl bg-amber-50/90 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-800/60 p-3 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <ShieldCheck className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+          <div>
+            <span className="font-black">Admin Payment Confirmation (All Methods):</span> Payments sent via{' '}
+            <strong>{activeGatewayObj.label}</strong> (or any local/international gateway) are recorded as{' '}
+            <span className="font-bold underline">Pending Admin Confirmation</span> until an administrator verifies your
+            receipt/reference and marks it <strong>Paid</strong> or <strong>Not Paid</strong>.
           </div>
         </div>
 
@@ -970,36 +1127,143 @@ const MonetaryPipeline: React.FC = () => {
         <DollarSign className="w-5 h-5" />
         {finalAmountETB > 0
           ? currency === 'ETB'
-            ? `Complete Gumaata — ETB ${finalAmountETB.toLocaleString()}`
-            : `Complete Gumaata — ${currencyInfo.symbol}${rawSelectedAmount.toLocaleString()} (ETB ${finalAmountETB.toLocaleString()})`
+            ? `Submit Gumaata for Admin Confirmation — ETB ${finalAmountETB.toLocaleString()}`
+            : `Submit Gumaata for Admin Confirmation — ${currencyInfo.symbol}${rawSelectedAmount.toLocaleString()} (ETB ${finalAmountETB.toLocaleString()})`
           : 'Select Amount to Continue'}
         <ArrowRight className="w-5 h-5" />
       </button>
 
       {monetaryDonations.length > 0 && (
-        <div className="pt-2">
-          <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300 mb-2">Recent Gumaata Ledger</h4>
-          <div className="space-y-2 max-h-44 overflow-y-auto">
-            {monetaryDonations.slice(0, 5).map((d) => {
-              const cl = getClusterById(d.clusterId);
-              return (
-                <div
-                  key={d.id}
-                  className="flex items-center justify-between bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5 text-sm"
+        <div className="pt-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/60 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="font-black text-sm text-slate-800 dark:text-white flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-gadaa-green" />
+                Recent Gumaata Ledger & Admin Payment Confirmation
+              </h4>
+              <p className="text-[11px] text-slate-500">
+                Verification status across all payment gateways (Confirmed Paid / Pending / Not Paid)
+              </p>
+            </div>
+            {!canConfirmPayments ? (
+              <button
+                type="button"
+                onClick={() => setActiveTab('rbac-admin')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-purple hover:bg-purple-800 text-white text-xs font-bold shadow-sm transition-colors"
+              >
+                <Lock className="w-3.5 h-3.5" /> Admin Confirm Paid / Not Paid
+              </button>
+            ) : (
+              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">
+                Admin Active: {currentUser?.fullName}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap gap-1.5">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'pending', label: 'Pending Confirmation' },
+                  { id: 'settled', label: 'Paid' },
+                  { id: 'failed', label: 'Not Paid' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setLedgerStatusFilter(tab.id)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                    ledgerStatusFilter === tab.id
+                      ? 'bg-gadaa-purple text-white'
+                      : 'bg-slate-100 dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-200'
+                  }`}
                 >
-                  <div>
-                    <span className="font-semibold text-slate-800 dark:text-white">
-                      {d.isAnonymous ? '🔒 Anonymous' : d.donorName}
-                    </span>
-                    <span className="text-[11px] font-bold text-gadaa-purple dark:text-regPurple-300 ml-2">
-                      [{cl.code}]
-                    </span>
-                    <span className="text-slate-500 text-xs ml-2 hidden sm:inline">{d.campaignTitle}</span>
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <select
+              value={ledgerGatewayFilter}
+              onChange={(e) => setLedgerGatewayFilter(e.target.value as 'all' | MonetaryDonation['paymentGateway'])}
+              className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[11px] font-bold"
+            >
+              <option value="all">All Payment Methods</option>
+              {PAYMENT_GATEWAYS.map((gw) => (
+                <option key={gw.id} value={gw.id}>
+                  {gw.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+            {monetaryDonations
+              .filter(
+                (d) =>
+                  (ledgerStatusFilter === 'all' || d.status === ledgerStatusFilter) &&
+                  (ledgerGatewayFilter === 'all' || d.paymentGateway === ledgerGatewayFilter)
+              )
+              .slice(0, 8)
+              .map((d) => {
+                const cl = getClusterById(d.clusterId);
+                const statusDisplay = PAYMENT_STATUS_DISPLAY[d.status];
+                const gwLabel = PAYMENT_GATEWAYS.find((g) => g.id === d.paymentGateway)?.label || d.paymentGateway;
+                return (
+                  <div
+                    key={d.id}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-slate-800 dark:text-white">
+                          {d.isAnonymous ? '🔒 Anonymous' : d.donorName}
+                        </span>
+                        <span className="text-[11px] font-bold text-gadaa-purple dark:text-regPurple-300">
+                          [{cl.code}]
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
+                          {gwLabel}
+                        </span>
+                        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${statusDisplay.badgeClass}`}>
+                          {statusDisplay.label}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 flex flex-wrap gap-x-3 gap-y-0.5">
+                        <span>{d.campaignTitle}</span>
+                        {d.externalReference && <span className="font-mono">Ref: {d.externalReference}</span>}
+                        {d.slipFileName && <span className="text-emerald-600">Slip: {d.slipFileName}</span>}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
+                      <span className="font-black text-gadaa-green">ETB {d.amountETB.toLocaleString()}</span>
+                      {canConfirmPayments && (
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={d.status === 'settled'}
+                            onClick={() => confirmMonetaryDonation(d.id, 'paid')}
+                            className="px-2 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-35 text-white text-[10px] font-bold"
+                          >
+                            Paid
+                          </button>
+                          <button
+                            type="button"
+                            disabled={d.status === 'failed'}
+                            onClick={() => confirmMonetaryDonation(d.id, 'not_paid')}
+                            className="px-2 py-1 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-35 text-white text-[10px] font-bold"
+                          >
+                            Not Paid
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <span className="font-black text-gadaa-green">ETB {d.amountETB.toLocaleString()}</span>
-                </div>
-              );
-            })}
+                );
+              })}
           </div>
         </div>
       )}
@@ -1367,11 +1631,15 @@ const InKindPipeline: React.FC = () => {
 // ======== CLUSTER RECONCILIATION LEDGER ========
 const LedgerView: React.FC = () => {
   const { getLocalized } = useLanguage();
-  const { monetaryDonations, inKindManifests, updateManifestStatus } = useAppState();
-  const totalETB = monetaryDonations.reduce((s, d) => s + d.amountETB, 0);
+  const { monetaryDonations, confirmMonetaryDonation, inKindManifests, updateManifestStatus, currentUser } =
+    useAppState();
+  const canConfirmPayments = hasPermission(currentUser?.role, 'confirm_payments');
+  const paidDonations = monetaryDonations.filter((d) => d.status === 'settled');
+  const pendingCount = monetaryDonations.filter((d) => d.status === 'pending').length;
+  const totalETB = paidDonations.reduce((s, d) => s + d.amountETB, 0);
 
   const clusterReconciliationData = clustersData.map((c) => {
-    const cashSum = monetaryDonations
+    const cashSum = paidDonations
       .filter((d) => d.clusterId === c.id)
       .reduce((acc, d) => acc + d.amountETB, 0);
     const inKindCount = inKindManifests.filter((m) => m.clusterId === c.id).length;
@@ -1386,8 +1654,13 @@ const LedgerView: React.FC = () => {
     <div className="space-y-6">
       <div className="grid sm:grid-cols-3 gap-4">
         {[
-          { label: 'Total Gumaata Settled', value: `ETB ${totalETB.toLocaleString()}`, icon: DollarSign, color: 'text-gadaa-green' },
-          { label: 'Verified Transactions', value: monetaryDonations.length.toString(), icon: BarChart3, color: 'text-gadaa-purple' },
+          { label: 'Total Gumaata Confirmed Paid', value: `ETB ${totalETB.toLocaleString()}`, icon: DollarSign, color: 'text-gadaa-green' },
+          {
+            label: 'Confirmed Paid / Pending Review',
+            value: `${paidDonations.length} Paid · ${pendingCount} Pending`,
+            icon: BarChart3,
+            color: 'text-gadaa-purple',
+          },
           { label: 'Mana Kuusaa Manifests', value: inKindManifests.length.toString(), icon: Package, color: 'text-amber-600' },
         ].map((s, i) => (
           <div key={i} className="glass-card rounded-xl border border-slate-200 dark:border-slate-700 p-4">
@@ -1448,7 +1721,7 @@ const LedgerView: React.FC = () => {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 dark:bg-slate-700/50 text-xs text-slate-600 dark:text-slate-400 uppercase">
               <tr>
-                {['Donor', 'Cluster', 'Campaign', 'Amount (ETB)', 'Gateway', 'Status'].map((h) => (
+                {['Donor', 'Cluster', 'Campaign', 'Amount (ETB)', 'Gateway & Ref', 'Admin Confirmation'].map((h) => (
                   <th key={h} className="text-left px-4 py-3 font-semibold">
                     {h}
                   </th>
@@ -1458,6 +1731,7 @@ const LedgerView: React.FC = () => {
             <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
               {monetaryDonations.map((d) => {
                 const cl = getClusterById(d.clusterId);
+                const statusDisplay = PAYMENT_STATUS_DISPLAY[d.status];
                 return (
                   <tr key={d.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition-colors">
                     <td className="px-4 py-3 font-medium text-slate-800 dark:text-white">
@@ -1471,11 +1745,34 @@ const LedgerView: React.FC = () => {
                     <td className="px-4 py-3 text-slate-600 dark:text-slate-400 capitalize text-xs">
                       <div>{d.paymentGateway.replace('_', ' ')}</div>
                       {d.targetAccount && <div className="font-mono text-[10px] text-slate-400">{d.targetAccount}</div>}
+                      {d.externalReference && <div className="font-mono text-[10px] text-slate-500">Ref: {d.externalReference}</div>}
                     </td>
                     <td className="px-4 py-3">
-                      <span className="bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300 text-xs px-2 py-0.5 rounded-full font-bold">
-                        {d.status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${statusDisplay.badgeClass}`}>
+                          {statusDisplay.label}
+                        </span>
+                        {canConfirmPayments && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={d.status === 'settled'}
+                              onClick={() => confirmMonetaryDonation(d.id, 'paid')}
+                              className="px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-700 disabled:opacity-35 text-white text-[10px] font-bold"
+                            >
+                              Paid
+                            </button>
+                            <button
+                              type="button"
+                              disabled={d.status === 'failed'}
+                              onClick={() => confirmMonetaryDonation(d.id, 'not_paid')}
+                              className="px-2 py-0.5 rounded bg-red-600 hover:bg-red-700 disabled:opacity-35 text-white text-[10px] font-bold"
+                            >
+                              Not Paid
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
