@@ -72,7 +72,7 @@ interface AppStateContextType {
   setSelectedClusterFilter: (cluster: ClusterId | 'all') => void;
 
   currentUser: RBACUser | null;
-  login: (username: string, role?: RBACRole, clusterId?: ClusterId) => void;
+  login: (username: string, role?: RBACRole, clusterId?: ClusterId, customFullName?: string) => void;
   logout: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
@@ -887,7 +887,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setOfflinePendingCount(0);
   }, []);
 
-  const login = (username: string, role: RBACRole = 'super_admin', clusterId?: ClusterId) => {
+  const login = (
+    username: string,
+    role: RBACRole = 'super_admin',
+    clusterId?: ClusterId,
+    customFullName?: string
+  ) => {
     const roleNames: Record<RBACRole, string> = {
       super_admin: 'Caaltuu Gammachiis (Finfinnee HQ)',
       cluster_vp: 'Cluster Chief Administrator (Deputy President)',
@@ -898,7 +903,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const user: RBACUser = {
       id: `usr-${Date.now()}`,
       username,
-      fullName: roleNames[role],
+      fullName: customFullName?.trim() ? customFullName.trim() : roleNames[role],
       role,
       assignedClusterId: clusterId || 'central_oromia',
       badgeId: `BG-2026-${role.slice(0, 3).toUpperCase()}`,

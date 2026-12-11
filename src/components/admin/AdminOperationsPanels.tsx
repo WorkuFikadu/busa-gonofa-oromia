@@ -1,0 +1,1032 @@
+import React, { useState, useMemo } from 'react';
+import { useAppState } from '../../context/AppStateContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { clustersData, getClusterById, GADISA_COUNCIL_SESSIONS } from '../../data/clustersData';
+import {
+  ClusterId,
+  Volunteer,
+  DisasterCategory,
+  AlertSeverity,
+  EarlyWarningDispatchAlert,
+  RBACRole,
+  AuditLogEntry,
+} from '../../types';
+import {
+  ROLE_CONFIG,
+  PERMISSION_LABELS,
+  AUDIT_STATUS_CONFIG,
+  hasPermission,
+} from './adminConfig';
+import {
+  Users,
+  Search,
+  Clock,
+  CheckCircle2,
+  Plus,
+  X,
+  Scale,
+  Megaphone,
+  Radio,
+  Send,
+  Shield,
+  Lock,
+  Terminal,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  Database,
+  RefreshCw,
+  WifiOff,
+  Bell,
+  FileSpreadsheet,
+  UserCheck,
+  Check,
+  Minus,
+} from 'lucide-react';
+
+/* -------------------------------------------------------------------------- */
+/* 1. Volunteer & Gaammee Corps Operations Panel                              */
+/* -------------------------------------------------------------------------- */
+export const AdminVolunteersPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = ({ clusterFilter }) => {
+  const { volunteers, updateVolunteerStatus, logVolunteerHours, currentUser } = useAppState();
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | Volunteer['status']>('all');
+  const [hourModalVol, setHourModalVol] = useState<Volunteer | null>(null);
+  const [hoursValue, setHoursValue] = useState('8');
+  const [activityNote, setActivityNote] = useState('');
+  const [woredaInput, setWoredaInput] = useState('');
+
+  const canManage = hasPermission(currentUser?.role, 'manage_volunteers');
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return volunteers.filter((v) => {
+      if (clusterFilter !== 'all' && v.clusterId !== clusterFilter) return false;
+      if (statusFilter !== 'all' && v.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        v.fullName.toLowerCase().includes(q) ||
+        v.certificateCode.toLowerCase().includes(q) ||
+        (v.woreda || '').toLowerCase().includes(q)
+      );
+    });
+  }, [volunteers, clusterFilter, statusFilter, search]);
+
+  const totalHours = useMemo(() => filtered.reduce((sum, v) => sum + v.hoursLogged, 0), [filtered]);
+
+  const handleLogHoursSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!hourModalVol || !canManage) return;
+    const hrs = Math.max(1, Number(hoursValue) || 0);
+    logVolunteerHours(hourModalVol.id, {
+      date: new Date().toISOString().slice(0, 10),
+      activity: activityNote.trim() || 'Field Humanitarian Relief & Assessment',
+      hours: hrs,
+      clusterId: hourModalVol.clusterId,
+      woreda: woredaInput.trim() || hourModalVol.woreda || 'Cluster Hub',
+      verifiedBy: currentUser?.fullName || 'Cluster Command',
+    });
+    setHourModalVol(null);
+    setActivityNote('');
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'Total Registered', value: filtered.length, color: 'text-gadaa-purple dark:text-regPurple-300' },
+          { label: 'Deployed in Field', value: filtered.filter((v) => v.status === 'deployed').length, color: 'text-gadaa-green' },
+          { label: 'Approved Standby', value: filtered.filter((v) => v.status === 'approved').length, color: 'text-blue-600' },
+          { label: 'Verified Service Hours', value: `${totalHours.toLocaleString()}h`, color: 'text-amber-600' },
+        ].map((kpi) => (
+          <div key={kpi.label} className="glass-card rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+            <div className={`text-2xl font-black ${kpi.color}`}>{kpi.value}</div>
+            <div className="text-xs font-semibold text-slate-500 mt-0.5">{kpi.label}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search volunteer name, certificate code, or Aanaa..."
+            className="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as 'all' | Volunteer['status'])}
+          className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+        >
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending Verification</option>
+          <option value="approved">Approved</option>
+          <option value="deployed">Deployed</option>
+        </select>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        {filtered.map((vol) => {
+          const cl = getClusterById(vol.clusterId);
+          return (
+            <div
+              key={vol.id}
+              className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-4"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-black text-slate-900 dark:text-white text-sm">{vol.fullName}</h3>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-gadaa-purple/10 text-gadaa-purple dark:text-regPurple-300">
+                      {vol.ageGradeTier.replace('_', ' ')}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {cl.code} · {vol.woreda || 'Regional'} · {vol.phone}
+                  </p>
+                  <code className="text-[11px] text-gadaa-green font-mono">{vol.certificateCode}</code>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-black text-gadaa-green">{vol.hoursLogged}h</div>
+                  <div className="text-[10px] text-slate-400">Logged</div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {vol.skills.map((sk) => (
+                  <span
+                    key={sk}
+                    className="text-[11px] font-semibold px-2.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 capitalize"
+                  >
+                    {sk}
+                  </span>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <select
+                  disabled={!canManage}
+                  value={vol.status}
+                  onChange={(e) => updateVolunteerStatus(vol.id, e.target.value as Volunteer['status'])}
+                  className="text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                >
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="deployed">Deployed</option>
+                </select>
+
+                <button
+                  type="button"
+                  disabled={!canManage}
+                  onClick={() => {
+                    setHourModalVol(vol);
+                    setWoredaInput(vol.woreda || '');
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark disabled:opacity-40 text-white text-xs font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Log Verified Hours
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {hourModalVol && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => setHourModalVol(null)}
+        >
+          <form
+            onSubmit={handleLogHoursSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-md w-full p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
+                <Clock className="w-4 h-4 text-gadaa-green" /> Log Hours · {hourModalVol.fullName}
+              </h4>
+              <button type="button" onClick={() => setHourModalVol(null)} className="text-slate-400 hover:text-slate-700">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Hours Served</label>
+              <input
+                type="number"
+                min={1}
+                max={200}
+                value={hoursValue}
+                onChange={(e) => setHoursValue(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Duty Aanaa / Hub</label>
+              <input
+                type="text"
+                value={woredaInput}
+                onChange={(e) => setWoredaInput(e.target.value)}
+                placeholder="e.g. Dillo, Yabelo"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Field Activity Summary</label>
+              <textarea
+                rows={2}
+                value={activityNote}
+                onChange={(e) => setActivityNote(e.target.value)}
+                placeholder="e.g. Grain distribution & borehole water chlorination"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-2.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark text-white font-bold text-xs shadow"
+            >
+              Confirm & Record to Audit Ledger
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 2. Gaaddisa Oversight Council Panel                                        */
+/* -------------------------------------------------------------------------- */
+export const AdminGadisaPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = ({ clusterFilter }) => {
+  const { logAction, currentUser } = useAppState();
+  const { getLocalized } = useLanguage();
+  const [signedIds, setSignedIds] = useState<string[]>([]);
+
+  const canSignOff = hasPermission(currentUser?.role, 'gadisa_signoff');
+  const sessions = GADISA_COUNCIL_SESSIONS.filter(
+    (s) => clusterFilter === 'all' || s.clusterId === clusterFilter
+  );
+
+  const handleSignOff = (sessionId: string, title: string, clusterId: ClusterId) => {
+    if (!canSignOff) return;
+    setSignedIds((prev) => [...prev, sessionId]);
+    logAction(
+      'GADISA_QUARTERLY_SIGNOFF',
+      'Gaaddisa Oversight Council',
+      `Auditor ${currentUser?.fullName || 'Council'} certified compliance for "${title}"`,
+      'SUCCESS',
+      clusterId
+    );
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="glass-card rounded-2xl border border-gadaa-purple/25 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-gadaa-purple/10 flex items-center justify-center">
+            <Scale className="w-5 h-5 text-gadaa-purple dark:text-regPurple-300" />
+          </div>
+          <div>
+            <h3 className="font-black text-sm text-slate-900 dark:text-white">
+              Proclamation 244/2014 & Reg. 235/2015 Quarterly Gaaddisa Audits
+            </h3>
+            <p className="text-xs text-slate-500">
+              Independent oversight of Gumaata cash mobilization, Mana Kuusaa grain reserves, and Aanaa equity.
+            </p>
+          </div>
+        </div>
+        {!canSignOff && (
+          <span className="text-[11px] font-bold px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300">
+            Sign-off requires Super-Admin or Gaaddisa Auditor clearance
+          </span>
+        )}
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-4">
+        {sessions.map((ses) => {
+          const isSigned = signedIds.includes(ses.id);
+          const cl = getClusterById(ses.clusterId);
+          return (
+            <div
+              key={ses.id}
+              className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3.5 flex flex-col justify-between"
+            >
+              <div className="space-y-3">
+                <div className="flex justify-between items-start gap-2">
+                  <div>
+                    <span className="text-[11px] font-black uppercase text-gadaa-purple dark:text-regPurple-300">
+                      {cl.code} · {ses.level} · {ses.quarter}
+                    </span>
+                    <h3 className="font-black text-base text-slate-900 dark:text-white mt-1">
+                      {getLocalized(ses.title)}
+                    </h3>
+                  </div>
+                  <span className="text-xs font-black text-gadaa-green bg-emerald-50 dark:bg-emerald-950/50 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                    ETB {(ses.mobilizedETB / 1000000).toFixed(0)}M
+                  </span>
+                </div>
+
+                <div className="text-xs text-slate-500 flex flex-wrap gap-x-4 gap-y-1">
+                  <span>
+                    <strong className="text-slate-700 dark:text-slate-300">Chair:</strong> {ses.chairperson}
+                  </span>
+                  <span>
+                    <strong className="text-slate-700 dark:text-slate-300">Date:</strong> {ses.scheduledDate}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {ses.agendaFocus.map((item) => (
+                    <span
+                      key={item}
+                      className="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-medium"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+
+                <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl leading-relaxed">
+                  {ses.auditFinding}
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                  {isSigned ? 'audit verified' : ses.status}
+                </span>
+                <button
+                  type="button"
+                  disabled={!canSignOff || isSigned}
+                  onClick={() => handleSignOff(ses.id, getLocalized(ses.title), ses.clusterId)}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gadaa-purple hover:bg-purple-800 disabled:opacity-40 text-white text-xs font-bold transition-colors"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  {isSigned ? 'Signed Off' : 'Certify Oversight'}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 3. Early Warning & Geo-Alert Broadcast Engine                              */
+/* -------------------------------------------------------------------------- */
+export const AdminAlertsPanel: React.FC = () => {
+  const {
+    tickerActive,
+    tickerMessage,
+    setTickerActive,
+    setTickerMessage,
+    earlyWarningAlerts,
+    dispatchEarlyWarningAlert,
+    logAction,
+    currentUser,
+  } = useAppState();
+  const { t, getLocalized } = useLanguage();
+
+  const [tickerDraft, setTickerDraft] = useState('');
+  const [targetCluster, setTargetCluster] = useState<ClusterId>(currentUser?.assignedClusterId || 'south_oromia');
+  const [aanaaleeInput, setAanaaleeInput] = useState('Dillo, Moyale, Yabelo');
+  const [hazardType, setHazardType] = useState<DisasterCategory>('drought');
+  const [severity, setSeverity] = useState<AlertSeverity>('severe');
+  const [channel, setChannel] = useState<EarlyWarningDispatchAlert['channel']>('USSD *8181# + SMS');
+  const [alertTextEn, setAlertTextEn] = useState('');
+  const [recipientsEst, setRecipientsEst] = useState('45000');
+
+  const canBroadcast = hasPermission(currentUser?.role, 'broadcast_alerts');
+
+  const handleDispatchAlert = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canBroadcast || !alertTextEn.trim()) return;
+    const targets = aanaaleeInput
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    dispatchEarlyWarningAlert({
+      clusterId: targetCluster,
+      targetAanaalee: targets.length > 0 ? targets : ['Cluster Hub'],
+      hazardType,
+      severity,
+      channel,
+      message: {
+        en: alertTextEn.trim(),
+        om: alertTextEn.trim(),
+        am: alertTextEn.trim(),
+      },
+      recipientsReached: Math.max(500, Number(recipientsEst) || 25000),
+    });
+    setAlertTextEn('');
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="grid lg:grid-cols-2 gap-6">
+        {/* Portal Marquee Ticker Control */}
+        <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
+              <Megaphone className="w-5 h-5 text-gadaa-red" />
+              {t.rbac?.emergencyTickerToggle || 'Portal Top Emergency Ticker'}
+            </h3>
+            <label className="relative inline-flex items-center cursor-pointer">
+              <input
+                type="checkbox"
+                disabled={!canBroadcast}
+                checked={tickerActive}
+                onChange={(e) => {
+                  setTickerActive(e.target.checked);
+                  logAction(
+                    'TICKER_TOGGLED',
+                    'Emergency Ticker',
+                    `Ticker ${e.target.checked ? 'activated' : 'deactivated'}`
+                  );
+                }}
+                className="sr-only peer"
+              />
+              <div className="w-11 h-6 bg-slate-200 rounded-full peer dark:bg-slate-700 peer-checked:bg-gadaa-red after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-full" />
+            </label>
+          </div>
+
+          {tickerMessage && (
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-3 text-xs text-red-700 dark:text-red-300">
+              <strong>Active Custom Broadcast:</strong> {tickerMessage}
+            </div>
+          )}
+
+          <textarea
+            disabled={!canBroadcast}
+            value={tickerDraft}
+            onChange={(e) => setTickerDraft(e.target.value)}
+            placeholder="Enter new Regional / Cluster emergency marquee message..."
+            rows={4}
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm resize-none"
+          />
+
+          <button
+            type="button"
+            disabled={!canBroadcast || !tickerDraft.trim()}
+            onClick={() => {
+              setTickerMessage(tickerDraft.trim());
+              logAction('TICKER_UPDATED', 'Emergency Ticker', `Broadcasted: "${tickerDraft.slice(0, 60)}"`);
+              setTickerDraft('');
+            }}
+            className="w-full bg-gadaa-red hover:bg-red-700 disabled:opacity-40 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow"
+          >
+            <Megaphone className="w-4 h-4" /> Broadcast Updated Alert to Portal Header
+          </button>
+        </div>
+
+        {/* Targeted Cluster Geo-Alert Dispatch */}
+        <form
+          onSubmit={handleDispatchAlert}
+          className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3.5"
+        >
+          <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
+            <Radio className="w-5 h-5 text-gadaa-purple" />
+            Targeted Cluster & Aanaa Geo-Alert Dispatch
+          </h3>
+
+          <div className="grid sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Target Cluster</label>
+              <select
+                disabled={!canBroadcast}
+                value={targetCluster}
+                onChange={(e) => setTargetCluster(e.target.value as ClusterId)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+              >
+                {clustersData.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {getLocalized(c.shortName)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Delivery Channel</label>
+              <select
+                disabled={!canBroadcast}
+                value={channel}
+                onChange={(e) => setChannel(e.target.value as EarlyWarningDispatchAlert['channel'])}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+              >
+                <option value="USSD *8181# + SMS">USSD *8181# + SMS</option>
+                <option value="Push + SMS">Push + SMS</option>
+                <option value="Radio + Siren">Radio + Siren</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Hazard Type</label>
+              <select
+                disabled={!canBroadcast}
+                value={hazardType}
+                onChange={(e) => setHazardType(e.target.value as DisasterCategory)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold capitalize"
+              >
+                {(['drought', 'flood', 'landslide', 'displacement', 'crop_pest', 'livestock_disease'] as DisasterCategory[]).map(
+                  (h) => (
+                    <option key={h} value={h}>
+                      {h.replace('_', ' ')}
+                    </option>
+                  )
+                )}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Severity Level</label>
+              <select
+                disabled={!canBroadcast}
+                value={severity}
+                onChange={(e) => setSeverity(e.target.value as AlertSeverity)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold uppercase"
+              >
+                <option value="watch">Watch</option>
+                <option value="severe">Severe</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-3 text-xs">
+            <div className="sm:col-span-2">
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Target Aanaalee (comma-separated)</label>
+              <input
+                disabled={!canBroadcast}
+                type="text"
+                value={aanaaleeInput}
+                onChange={(e) => setAanaaleeInput(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Est. Recipients</label>
+              <input
+                disabled={!canBroadcast}
+                type="number"
+                value={recipientsEst}
+                onChange={(e) => setRecipientsEst(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+              />
+            </div>
+          </div>
+
+          <textarea
+            disabled={!canBroadcast}
+            rows={2}
+            value={alertTextEn}
+            onChange={(e) => setAlertTextEn(e.target.value)}
+            placeholder="Write actionable hazard guidance & evacuation/water convoy instructions..."
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs resize-none"
+            required
+          />
+
+          <button
+            type="submit"
+            disabled={!canBroadcast || !alertTextEn.trim()}
+            className="w-full bg-gradient-to-r from-gadaa-purple to-indigo-700 hover:opacity-95 disabled:opacity-40 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow"
+          >
+            <Send className="w-3.5 h-3.5" /> Dispatch Geo-Targeted Early Warning
+          </button>
+        </form>
+      </div>
+
+      {/* Dispatched Alerts Log */}
+      <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3">
+        <h4 className="font-bold text-sm text-slate-900 dark:text-white">
+          Dispatched Early Warning History ({earlyWarningAlerts.length})
+        </h4>
+        <div className="space-y-2.5">
+          {earlyWarningAlerts.map((al) => {
+            const cl = getClusterById(al.clusterId);
+            return (
+              <div
+                key={al.id}
+                className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              >
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-black text-gadaa-purple dark:text-regPurple-300">{cl.code}</span>
+                    <span className="uppercase font-black px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300 text-[10px]">
+                      {al.severity} · {al.hazardType}
+                    </span>
+                    <span className="font-semibold text-slate-600 dark:text-slate-300">{al.channel}</span>
+                  </div>
+                  <p className="text-slate-700 dark:text-slate-200">{getLocalized(al.message)}</p>
+                  <div className="text-[11px] text-slate-500">Targets: {al.targetAanaalee.join(', ')}</div>
+                </div>
+                <div className="text-left sm:text-right flex-shrink-0">
+                  <div className="font-black text-gadaa-green">{al.recipientsReached.toLocaleString()} reached</div>
+                  <div className="text-[11px] text-slate-400">{new Date(al.timestamp).toLocaleString()}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 4. Users, Roles & Access Control Matrix Panel                              */
+/* -------------------------------------------------------------------------- */
+export const AdminGovernancePanel: React.FC = () => {
+  const { currentUser, login, logAction } = useAppState();
+  const { language, getLocalized } = useLanguage();
+  const [switchRole, setSwitchRole] = useState<RBACRole>(currentUser?.role || 'super_admin');
+  const [switchCluster, setSwitchCluster] = useState<ClusterId>(currentUser?.assignedClusterId || 'central_oromia');
+
+  const canManageRBAC = hasPermission(currentUser?.role, 'manage_rbac');
+
+  const handleApplyContext = () => {
+    if (!currentUser || !canManageRBAC) return;
+    login(currentUser.username, switchRole, switchCluster);
+    logAction(
+      'RBAC_SCOPE_SWITCHED',
+      'System Governance',
+      `Operator ${currentUser.username} switched active clearance to ${switchRole} (${switchCluster})`,
+      'WARNING',
+      switchCluster
+    );
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Active Session & Role Simulator */}
+      {currentUser && (
+        <div className="glass-card rounded-2xl border border-gadaa-purple/30 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-gadaa-green to-gadaa-purple text-white flex items-center justify-center font-black text-base shadow">
+              {currentUser.fullName.slice(0, 2).toUpperCase()}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-black text-base text-slate-900 dark:text-white">{currentUser.fullName}</h3>
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${ROLE_CONFIG[currentUser.role].badgeClass}`}>
+                  {ROLE_CONFIG[currentUser.role].tier}
+                </span>
+              </div>
+              <div className="text-xs text-slate-500 mt-0.5">
+                Username: <code className="font-mono font-bold text-slate-700 dark:text-slate-300">{currentUser.username}</code> · Badge:{' '}
+                <code className="font-mono font-bold text-gadaa-green">{currentUser.badgeId}</code> · Scope:{' '}
+                <strong>{getClusterById(currentUser.assignedClusterId || 'central_oromia').code}</strong>
+              </div>
+            </div>
+          </div>
+
+          {canManageRBAC && (
+            <div className="flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              <select
+                value={switchRole}
+                onChange={(e) => setSwitchRole(e.target.value as RBACRole)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+              >
+                {(Object.keys(ROLE_CONFIG) as RBACRole[]).map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_CONFIG[r].shortLabel}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={switchCluster}
+                onChange={(e) => setSwitchCluster(e.target.value as ClusterId)}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+              >
+                {clustersData.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {getLocalized(c.shortName)}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleApplyContext}
+                className="px-3 py-1.5 rounded-lg bg-gadaa-purple hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1"
+              >
+                <UserCheck className="w-3.5 h-3.5" /> Apply Role Scope
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Role-Based Capability Matrix */}
+      <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 overflow-x-auto">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+          <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <Shield className="w-4 h-4 text-gadaa-purple" /> 2026 RBAC Policy & Permission Matrix
+          </h3>
+          <span className="text-[11px] text-slate-500">5 Governance Tiers</span>
+        </div>
+        <table className="w-full text-xs">
+          <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">
+            <tr>
+              <th className="text-left px-4 py-3 font-bold">Capability / System Module</th>
+              {(Object.keys(ROLE_CONFIG) as RBACRole[]).map((roleKey) => (
+                <th key={roleKey} className="text-center px-3 py-3 font-bold whitespace-nowrap">
+                  {ROLE_CONFIG[roleKey].shortLabel}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {PERMISSION_LABELS.map((perm) => (
+              <tr key={perm.key} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                <td className="px-4 py-3">
+                  <div className="font-bold text-slate-800 dark:text-white">{perm.label}</div>
+                  <div className="text-[11px] text-slate-500">{perm.description}</div>
+                </td>
+                {(Object.keys(ROLE_CONFIG) as RBACRole[]).map((roleKey) => {
+                  const allowed = ROLE_CONFIG[roleKey].permissions.includes(perm.key);
+                  return (
+                    <td key={roleKey} className="px-3 py-3 text-center">
+                      {allowed ? (
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">
+                          <Check className="w-3.5 h-3.5" />
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400">
+                          <Minus className="w-3.5 h-3.5" />
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Role Cards & 6-Cluster Command Roster */}
+      <div className="grid lg:grid-cols-2 gap-5">
+        <div className="space-y-3">
+          <h4 className="font-black text-sm text-slate-800 dark:text-white flex items-center gap-2">
+            <Lock className="w-4 h-4 text-gadaa-green" /> Statutory Governance Tiers
+          </h4>
+          {(Object.entries(ROLE_CONFIG) as [RBACRole, (typeof ROLE_CONFIG)[RBACRole]][]).map(([roleKey, cfg]) => (
+            <div key={roleKey} className={`${cfg.bg} rounded-2xl border p-4`}>
+              <div className="flex items-center justify-between gap-2">
+                <h5 className={`font-black text-sm ${cfg.color}`}>
+                  {language === 'om' ? cfg.labelOm : cfg.label}
+                </h5>
+                <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${cfg.badgeClass}`}>{cfg.tier}</span>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">{cfg.scope}</p>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-3">
+          <h4 className="font-black text-sm text-slate-800 dark:text-white flex items-center gap-2">
+            <Users className="w-4 h-4 text-gadaa-purple" /> Authorized 6-Cluster Executive Roster
+          </h4>
+          <div className="space-y-2.5">
+            {clustersData.map((c) => (
+              <div
+                key={c.id}
+                className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 text-xs space-y-1.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-gadaa-purple dark:text-regPurple-300">
+                    {c.code} · {getLocalized(c.name)}
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500">{c.primaryHubs.join(' & ')}</span>
+                </div>
+                <div className="font-bold text-slate-900 dark:text-white">{c.chiefAdministrator}</div>
+                <div className="text-[11px] text-slate-500">
+                  <div>{c.deputies.development}</div>
+                  <div>{c.deputies.peaceAndJustice}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------------------------------------------------------------------------- */
+/* 5. Immutable Audit Log & System Diagnostics Panel                          */
+/* -------------------------------------------------------------------------- */
+export const AdminAuditPanel: React.FC<{ onExportJSON: () => void }> = ({ onExportJSON }) => {
+  const {
+    auditLog,
+    offlinePendingCount,
+    syncOfflineQueue,
+    notificationsEnabled,
+    enablePushAlerts,
+    cloudSyncStatus,
+    refreshFromCloud,
+    currentUser,
+  } = useAppState();
+
+  const [expandedAudit, setExpandedAudit] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | AuditLogEntry['status']>('ALL');
+
+  const canExport = hasPermission(currentUser?.role, 'export_ledger');
+
+  const filteredEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return auditLog.filter((entry) => {
+      if (statusFilter !== 'ALL' && entry.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        entry.action.toLowerCase().includes(q) ||
+        entry.actor.toLowerCase().includes(q) ||
+        entry.targetModule.toLowerCase().includes(q) ||
+        entry.details.toLowerCase().includes(q)
+      );
+    });
+  }, [auditLog, statusFilter, search]);
+
+  const handleExportCSV = () => {
+    const header = ['ID', 'Timestamp', 'Status', 'Action', 'Module', 'Actor', 'Role', 'Cluster', 'Details'];
+    const rows = filteredEntries.map((e) =>
+      [e.id, e.timestamp, e.status, e.action, e.targetModule, e.actor, e.role, e.clusterId || 'all', e.details]
+        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `busa-gonofa-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* System Diagnostics & Sync Controls */}
+      <div className="grid sm:grid-cols-3 gap-3">
+        <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <Database className="w-3.5 h-3.5 text-gadaa-green" /> Cloud / Local State
+            </div>
+            <div className="text-sm font-black text-slate-900 dark:text-white mt-1 capitalize">
+              {cloudSyncStatus.replace('-', ' ')}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void refreshFromCloud()}
+            className="px-3 py-1.5 rounded-xl bg-gadaa-purple/10 hover:bg-gadaa-purple hover:text-white text-gadaa-purple dark:text-regPurple-300 text-xs font-bold transition-colors inline-flex items-center gap-1"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`} /> Sync
+          </button>
+        </div>
+
+        <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <WifiOff className="w-3.5 h-3.5 text-amber-500" /> Offline Kebele Queue
+            </div>
+            <div className="text-sm font-black text-slate-900 dark:text-white mt-1">
+              {offlinePendingCount} pending records
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={offlinePendingCount === 0}
+            onClick={() => void syncOfflineQueue()}
+            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-40 text-white text-xs font-bold"
+          >
+            Flush Queue
+          </button>
+        </div>
+
+        <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <Bell className="w-3.5 h-3.5 text-gadaa-red" /> Push Hazard Alerts
+            </div>
+            <div className="text-sm font-black text-slate-900 dark:text-white mt-1">
+              {notificationsEnabled ? 'Enabled (Browser)' : 'Not Enabled'}
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={notificationsEnabled}
+            onClick={() => void enablePushAlerts()}
+            className="px-3 py-1.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark disabled:opacity-40 text-white text-xs font-bold"
+          >
+            {notificationsEnabled ? 'Active' : 'Enable'}
+          </button>
+        </div>
+      </div>
+
+      {/* Audit Toolbar */}
+      <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Terminal className="w-5 h-5 text-gadaa-purple" />
+          <h3 className="font-bold text-sm text-slate-800 dark:text-white">
+            Immutable Audit Trail ({filteredEntries.length} / {auditLog.length})
+          </h3>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+          <div className="relative min-w-[200px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search actor, action, details..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | AuditLogEntry['status'])}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+          >
+            <option value="ALL">All Severities</option>
+            <option value="SUCCESS">SUCCESS</option>
+            <option value="WARNING">WARNING</option>
+            <option value="CRITICAL">CRITICAL</option>
+          </select>
+
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-gadaa-green disabled:opacity-40 px-3 py-1.5 rounded-xl text-xs font-bold"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-gadaa-green" /> Export CSV
+          </button>
+
+          <button
+            type="button"
+            disabled={!canExport}
+            onClick={onExportJSON}
+            className="inline-flex items-center gap-1.5 bg-gadaa-purple hover:bg-purple-800 disabled:opacity-40 text-white px-3 py-1.5 rounded-xl text-xs font-bold"
+          >
+            <Download className="w-3.5 h-3.5" /> Export JSON
+          </button>
+        </div>
+      </div>
+
+      {/* Audit Entries Terminal */}
+      <div className="font-mono text-xs space-y-2 max-h-[540px] overflow-y-auto pr-1">
+        {filteredEntries.map((entry) => {
+          const statusCfg = AUDIT_STATUS_CONFIG[entry.status];
+          const isExpanded = expandedAudit === entry.id;
+          return (
+            <div
+              key={entry.id}
+              className="bg-slate-900 dark:bg-slate-950 rounded-xl p-3.5 border border-slate-800 hover:border-slate-600 transition-colors cursor-pointer"
+              onClick={() => setExpandedAudit(isExpanded ? null : entry.id)}
+            >
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${statusCfg.dot}`} />
+                <span className="text-slate-400 whitespace-nowrap">{new Date(entry.timestamp).toLocaleString()}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold ${statusCfg.badge}`}>{entry.status}</span>
+                <span className="text-amber-400 font-bold">[{entry.action}]</span>
+                <span className="text-slate-300 truncate">{entry.targetModule}</span>
+                <span className="ml-auto text-slate-500">
+                  {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </span>
+              </div>
+              {isExpanded && (
+                <div className="mt-2.5 pt-2.5 border-t border-slate-800 text-slate-400 grid sm:grid-cols-2 gap-1.5">
+                  <div>
+                    actor: <span className="text-emerald-400">{entry.actor}</span>
+                  </div>
+                  <div>
+                    role: <span className="text-purple-400">{entry.role}</span> · ip: {entry.ipAddress}
+                  </div>
+                  {entry.clusterId && (
+                    <div>
+                      cluster: <span className="text-amber-300">{entry.clusterId}</span>
+                    </div>
+                  )}
+                  <div className="sm:col-span-2">
+                    details: <span className="text-slate-200">{entry.details}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
