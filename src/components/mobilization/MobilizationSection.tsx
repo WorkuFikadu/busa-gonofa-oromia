@@ -29,6 +29,8 @@ import {
   CreditCard,
   Landmark,
   ShieldCheck,
+  Upload,
+  FileCheck,
 } from 'lucide-react';
 import {
   BarChart,
@@ -40,6 +42,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import DonationCertificateModal from './DonationCertificateModal';
+import RealQRCode from '../common/RealQRCode';
+import SocialShareBar from '../common/SocialShareBar';
 import { backendService } from '../../services/backendService';
 
 const OFFICIAL_ACCOUNTS = {
@@ -282,6 +286,7 @@ const MonetaryPipeline: React.FC = () => {
   const [donorName, setDonorName] = useState('');
   const [donorContact, setDonorContact] = useState('');
   const [externalReference, setExternalReference] = useState('');
+  const [slipFileName, setSlipFileName] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [copiedAccount, setCopiedAccount] = useState<'cbe' | 'telebirr' | 'swift' | null>(null);
   const [receipt, setReceipt] = useState<MonetaryDonation | null>(null);
@@ -342,6 +347,14 @@ const MonetaryPipeline: React.FC = () => {
       window.open(gwResult.checkoutUrl, '_blank', 'noopener,noreferrer');
     }
 
+    const verifyRes = await backendService.verifyGatewayPayment({
+      txRef: gwResult.txRef,
+      gateway,
+      externalReference: externalReference.trim() || undefined,
+      targetAccount: gwResult.targetAccount || activeGatewayObj.accountRef,
+      amountETB: finalAmountETB,
+    });
+
     const donation: MonetaryDonation = {
       id: `md-${generateId()}`,
       transactionHash: gwResult.txRef || generateHash(),
@@ -352,6 +365,8 @@ const MonetaryPipeline: React.FC = () => {
       currency,
       targetAccount: gwResult.targetAccount || activeGatewayObj.accountRef,
       externalReference: externalReference.trim() || undefined,
+      slipFileName: slipFileName || undefined,
+      verifiedByGateway: verifyRes.verified,
       paymentGateway: gateway as MonetaryDonation['paymentGateway'],
       clusterId: targetCluster,
       membershipTier,
@@ -443,10 +458,26 @@ const MonetaryPipeline: React.FC = () => {
           </div>
         </div>
 
-        <div className="border-2 border-dashed border-gadaa-purple/30 rounded-xl p-4 mb-4">
-          <QrCode className="w-14 h-14 mx-auto text-gadaa-purple mb-2" />
-          <p className="text-xs text-slate-500 font-mono break-all">{receipt.cryptographicQRHash}</p>
-          <p className="text-xs text-slate-400 mt-1">Regulation 235 Multilingual Cryptographic Receipt</p>
+        <div className="border-2 border-dashed border-gadaa-purple/30 rounded-xl p-4 mb-4 flex flex-col items-center">
+          <RealQRCode
+            value={`BG-GUMAATA|${receipt.id}|${receipt.targetAccount || '1000309599164'}|ETB${receipt.amountETB}|${receipt.transactionHash.slice(0, 12)}`}
+            size={112}
+            darkColor="#4c1d95"
+          />
+          <p className="text-xs text-slate-500 font-mono break-all mt-2">{receipt.cryptographicQRHash}</p>
+          <p className="text-xs text-slate-400 mt-1">
+            Regulation 235 Multilingual Cryptographic Receipt ·{' '}
+            <span className="text-emerald-600 font-bold">
+              {receipt.verifiedByGateway ? 'Gateway Verified' : 'Settled'}
+            </span>
+          </p>
+          <div className="mt-3">
+            <SocialShareBar
+              title="I supported Busa Gonofaa Oromia Gumaata!"
+              message={`Join me in supporting ${receipt.campaignTitle} — CBE: 1000309599164 | Telebirr: 0919639519`}
+              compact
+            />
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-3">
@@ -855,26 +886,78 @@ const MonetaryPipeline: React.FC = () => {
           </div>
         </div>
 
-        <ol className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-decimal list-inside">
-          {activeGatewayObj.steps.map((s, i) => (
-            <li key={i}>{s}</li>
-          ))}
-        </ol>
+        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center">
+          <ol className="flex-1 space-y-1.5 text-xs text-slate-600 dark:text-slate-300 list-decimal list-inside">
+            {activeGatewayObj.steps.map((s, i) => (
+              <li key={i}>{s}</li>
+            ))}
+          </ol>
+          <div className="flex-shrink-0 self-center sm:self-auto">
+            <RealQRCode
+              value={
+                activeGatewayObj.accountRef === '0919639519'
+                  ? `TELEBIRR|0919639519|ETB${finalAmountETB}|BUSA-GONOFA`
+                  : `CBE|1000309599164|SWIFT:CBETETAA|ETB${finalAmountETB}`
+              }
+              size={88}
+              label={`Scan ${activeGatewayObj.accountRef}`}
+              darkColor="#08482a"
+            />
+          </div>
+        </div>
 
-        <div className="pt-1">
-          <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
-            Transaction / SMS / Bank FT Reference (Optional — paste if already transferred)
-          </label>
-          <input
-            type="text"
-            placeholder={
-              activeGatewayObj.id === 'telebirr'
-                ? 'e.g. Telebirr SMS Ref (optional)'
-                : 'e.g. CBE FT2634... / SWIFT / Card Ref (optional)'
-            }
-            value={externalReference}
-            onChange={(e) => setExternalReference(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-xs font-mono"
+        <div className="grid sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+              Transaction / SMS / Bank FT Reference (Optional)
+            </label>
+            <input
+              type="text"
+              placeholder={
+                activeGatewayObj.id === 'telebirr'
+                  ? 'e.g. Telebirr SMS Ref (optional)'
+                  : 'e.g. CBE FT2634... / SWIFT Ref (optional)'
+              }
+              value={externalReference}
+              onChange={(e) => setExternalReference(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-white text-xs font-mono"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">
+              Attach Payment Slip / Screenshot (Optional)
+            </label>
+            <label className="w-full px-3.5 py-2.5 rounded-xl border border-dashed border-gadaa-purple/40 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-2 cursor-pointer hover:border-gadaa-green">
+              {slipFileName ? (
+                <>
+                  <FileCheck className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+                  <span className="truncate text-emerald-700 dark:text-emerald-300">{slipFileName}</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-4 h-4 text-gadaa-purple flex-shrink-0" />
+                  <span>Upload Receipt Image / PDF</span>
+                </>
+              )}
+              <input
+                type="file"
+                accept="image/*,.pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) setSlipFileName(file.name);
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className="pt-2 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-bold text-slate-500">Share Gumaata Campaign:</span>
+          <SocialShareBar
+            title="Support Busa Gonofaa Oromia (Gumaata)"
+            message={`Donate via CBE: 1000309599164 (SWIFT: CBETETAA) or Telebirr: 0919639519`}
+            compact
           />
         </div>
       </div>
@@ -1023,9 +1106,14 @@ const InKindPipeline: React.FC = () => {
               <span className="font-bold text-slate-800 dark:text-white text-right ml-4">{row.value}</span>
             </div>
           ))}
-          <div className="text-center pt-2">
-            <QrCode className="w-14 h-14 mx-auto text-gadaa-purple mb-1" />
-            <p className="text-xs text-slate-400 font-mono break-all">{cargoToken.qrPayload}</p>
+          <div className="text-center pt-2 flex flex-col items-center">
+            <RealQRCode
+              value={cargoToken.qrPayload}
+              size={108}
+              label={`Scan ${cargoToken.trackingCode}`}
+              darkColor="#4c1d95"
+            />
+            <p className="text-xs text-slate-400 font-mono break-all mt-1">{cargoToken.qrPayload}</p>
           </div>
         </div>
 

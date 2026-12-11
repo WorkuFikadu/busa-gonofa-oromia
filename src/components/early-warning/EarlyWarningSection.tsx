@@ -23,6 +23,7 @@ import {
   BellRing,
 } from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
+import SocialShareBar from '../common/SocialShareBar';
 
 const SEVERITY_CONFIG: Record<
   AlertSeverity,
@@ -490,6 +491,13 @@ const EarlyWarningSection: React.FC = () => {
                 <span>
                   {al.channel} · <strong>{al.recipientsReached.toLocaleString()}</strong> citizens notified
                 </span>
+              </div>
+              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+                <SocialShareBar
+                  title={`Busa Gonofaa Alert: ${cl.shortName.en} (${al.severity.toUpperCase()})`}
+                  message={getLocalized(al.message)}
+                  compact
+                />
               </div>
             </div>
           );

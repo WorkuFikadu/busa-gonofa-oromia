@@ -3,6 +3,7 @@ import { MonetaryDonation } from '../../types';
 import { getClusterById } from '../../data/clustersData';
 import { Shield, Printer, X, Award, CheckCircle2, Smartphone } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import RealQRCode from '../common/RealQRCode';
 
 interface CertificateProps {
   donation: MonetaryDonation;
@@ -94,12 +95,17 @@ const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClos
             </div>
 
             <div className="text-center">
-              <div className="w-20 h-20 mx-auto rounded-full border-4 border-gadaa-purple/70 flex flex-col items-center justify-center text-gadaa-purple p-1 rotate-[-6deg]">
+              <div className="w-20 h-20 mx-auto rounded-full border-4 border-gadaa-purple/70 flex flex-col items-center justify-center text-gadaa-purple p-1 rotate-[-6deg] mb-2">
                 <Shield className="w-5 h-5 mb-0.5 text-gadaa-green" />
                 <span className="text-[7px] font-black uppercase leading-tight">BUUSAA GONOFAA</span>
                 <span className="text-[6px] uppercase font-bold text-slate-600">{cluster.code} HUB</span>
                 <span className="text-[6px] font-mono font-bold text-gadaa-green">★ REG. 235 ★</span>
               </div>
+              <RealQRCode
+                value={`BG-CERT|${donation.id}|${donation.targetAccount || '1000309599164'}|ETB${donation.amountETB}|${donation.transactionHash.slice(0, 10)}`}
+                size={68}
+                darkColor="#4c1d95"
+              />
             </div>
 
             <div className="text-right space-y-1">

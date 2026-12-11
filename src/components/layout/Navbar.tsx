@@ -18,6 +18,9 @@ import {
   Wifi,
   Radio,
   Database,
+  Bell,
+  BellRing,
+  RefreshCw,
 } from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
@@ -57,6 +60,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     setIsOfflineSimulated,
     offlinePendingCount,
     syncOfflineQueue,
+    cloudSyncStatus,
+    refreshFromCloud,
+    notificationsEnabled,
+    enablePushAlerts,
   } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -273,6 +280,38 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
               >
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-400 flex-shrink-0" /> : <WifiOff className="w-3 h-3 flex-shrink-0" />}
                 <span>{isOnline ? 'Online · PWA' : `Offline (${offlinePendingCount})`}</span>
+              </button>
+
+              {/* Two-Way Cloud Sync Pill */}
+              <button
+                type="button"
+                onClick={() => void refreshFromCloud()}
+                title="Sync latest incidents & Gumaata ledger from Cloud"
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
+                  scrolled
+                    ? 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-gadaa-purple'
+                    : 'border-white/25 text-white/90 hover:bg-white/10'
+                }`}
+              >
+                <RefreshCw className={`w-3 h-3 ${cloudSyncStatus === 'syncing' ? 'animate-spin text-gadaa-gold' : 'text-emerald-400'}`} />
+                <span>{cloudSyncStatus === 'supabase-synced' ? 'Cloud Synced' : 'Local Sync'}</span>
+              </button>
+
+              {/* PWA Push Alerts Toggle */}
+              <button
+                type="button"
+                onClick={() => void enablePushAlerts()}
+                title="Enable Real-Time Critical Hazard Push Notifications"
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
+                  notificationsEnabled
+                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
+                    : scrolled
+                    ? 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-gadaa-gold'
+                    : 'border-white/25 text-white/90 hover:bg-white/10'
+                }`}
+              >
+                {notificationsEnabled ? <BellRing className="w-3 h-3 text-gadaa-gold" /> : <Bell className="w-3 h-3" />}
+                <span>{notificationsEnabled ? 'Alerts ON' : 'Alerts'}</span>
               </button>
 
               <a

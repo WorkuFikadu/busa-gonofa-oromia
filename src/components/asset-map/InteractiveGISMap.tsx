@@ -4,8 +4,9 @@ import 'leaflet/dist/leaflet.css';
 import { warehouseHubs } from '../../data/warehouseHubs';
 import { infrastructureProjects } from '../../data/infrastructureProjects';
 import { clustersData, getClusterById } from '../../data/clustersData';
+import { zonesData } from '../../data/zonesData';
 import { AssetCategory, ClusterId } from '../../types';
-import { Layers, Shield } from 'lucide-react';
+import { Layers, Shield, Truck, Flame } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface GISMapProps {
@@ -36,7 +37,6 @@ const TILE_LAYERS = {
   },
 };
 
-// Geocoded coordinates for all 6 Cluster Hubs
 const HUB_COORDS: Record<string, [number, number]> = {
   'hub-adama': [8.54, 39.27],
   'hub-jimma': [7.67, 36.83],
@@ -46,16 +46,92 @@ const HUB_COORDS: Record<string, [number, number]> = {
   'hub-yabelo': [4.88, 38.08],
 };
 
-// Coordinates for all 8 Infrastructure Projects
 const PROJECT_GEOCOORDS: Record<string, [number, number]> = {
-  'proj-001': [4.83, 37.8], // South Oromia: Borana Dillo
-  'proj-002': [8.58, 39.22], // Central Oromia: Adama Food Complex
-  'proj-003': [7.14, 40.7], // Southeast Oromia: Bale / Ginir
-  'proj-004': [9.05, 36.85], // West Oromia: East Wollega Nekemte
-  'proj-005': [8.38, 39.02], // Central Oromia: Bora / Awash
-  'proj-006': [7.96, 39.13], // Southeast Oromia: Arsi / Asella
-  'proj-007': [7.72, 36.88], // Southwest Oromia: Jimma
-  'proj-008': [9.22, 42.33], // East Oromia: East Hararghe Babile
+  'proj-001': [4.83, 37.8],
+  'proj-002': [8.58, 39.22],
+  'proj-003': [7.14, 40.7],
+  'proj-004': [9.05, 36.85],
+  'proj-005': [8.38, 39.02],
+  'proj-006': [7.96, 39.13],
+  'proj-007': [7.72, 36.88],
+  'proj-008': [9.22, 42.33],
+};
+
+const CONVOY_ROUTES: {
+  id: string;
+  clusterId: ClusterId;
+  from: [number, number];
+  to: [number, number];
+  name: string;
+  cargo: string;
+}[] = [
+  {
+    id: 'conv-central',
+    clusterId: 'central_oromia',
+    from: [9.03, 38.74],
+    to: [8.54, 39.27],
+    name: 'Finfinnee HQ ↔ Shaggar & Adama Corridor',
+    cargo: 'Flood Defense & Grain Reserve',
+  },
+  {
+    id: 'conv-south',
+    clusterId: 'south_oromia',
+    from: [8.54, 39.27],
+    to: [4.88, 38.08],
+    name: 'Central ↔ South Cluster (Yabelo/Nageelle) Water Convoy',
+    cargo: '28 Water Tankers & Fodder',
+  },
+  {
+    id: 'conv-east',
+    clusterId: 'east_oromia',
+    from: [8.54, 39.27],
+    to: [9.07, 40.87],
+    name: 'Central ↔ East Cluster (Harar/Chiro) Grain Route',
+    cargo: 'Mana Kuusaa Grain & RUTF',
+  },
+  {
+    id: 'conv-southeast',
+    clusterId: 'southeast_oromia',
+    from: [8.54, 39.27],
+    to: [7.12, 40.0],
+    name: 'Central ↔ Southeast Cluster (Robe/Shashemene) Agro Route',
+    cargo: 'Mechanized Seed & Wheat',
+  },
+  {
+    id: 'conv-west',
+    clusterId: 'west_oromia',
+    from: [9.03, 38.74],
+    to: [9.08, 36.55],
+    name: 'Central ↔ West Cluster (Nekemte/Gimbi) IDP Route',
+    cargo: 'IDP Shelter & Medical Kits',
+  },
+  {
+    id: 'conv-southwest',
+    clusterId: 'southwest_oromia',
+    from: [9.03, 38.74],
+    to: [7.67, 36.83],
+    name: 'Central ↔ Southwest Cluster (Jimma/Bedele) Reserve Route',
+    cargo: 'Emergency Nutrition & Water',
+  },
+];
+
+function haversineKm(a: [number, number], b: [number, number]): number {
+  const R = 6371;
+  const dLat = ((b[0] - a[0]) * Math.PI) / 180;
+  const dLng = ((b[1] - a[1]) * Math.PI) / 180;
+  const lat1 = (a[0] * Math.PI) / 180;
+  const lat2 = (b[0] * Math.PI) / 180;
+  const h =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return Math.round(2 * R * Math.asin(Math.sqrt(h)));
+}
+
+const RISK_HEAT_COLORS: Record<string, string> = {
+  critical: '#ef4444',
+  severe: '#f97316',
+  watch: '#eab308',
+  normal: '#22c55e',
 };
 
 const InteractiveGISMap: React.FC<GISMapProps> = ({
@@ -69,7 +145,11 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
+  const convoyLayerRef = useRef<L.LayerGroup | null>(null);
+
   const [activeLayer, setActiveLayer] = useState<'osm' | 'dark' | 'satellite'>('dark');
+  const [showConvoys, setShowConvoys] = useState(true);
+  const [showHeatmaps, setShowHeatmaps] = useState(true);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
@@ -92,6 +172,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
 
     tileLayerRef.current = tile;
     markersLayerRef.current = L.layerGroup().addTo(map);
+    convoyLayerRef.current = L.layerGroup().addTo(map);
     mapInstanceRef.current = map;
 
     return () => {
@@ -122,7 +203,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
         const ring = L.circle([cluster.coordinates.lat, cluster.coordinates.lng], {
           color: cluster.color,
           fillColor: cluster.color,
-          fillOpacity: 0.12,
+          fillOpacity: 0.1,
           weight: 2,
           dashArray: '5, 5',
           radius: 120000,
@@ -133,6 +214,37 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
         );
         markersLayerRef.current?.addLayer(ring);
       });
+
+    // 0.5. Hazard Impact Heatmaps across 21 Legacy Zones
+    if (showHeatmaps) {
+      zonesData
+        .filter((z) => filterCluster === 'all' || z.clusterId === filterCluster)
+        .forEach((z) => {
+          const lat = 10.4 - (z.coordinates.y / 100) * 6.3;
+          const lng = 34.4 + (z.coordinates.x / 100) * 8.4;
+          const color = RISK_HEAT_COLORS[z.riskLevel] || '#eab308';
+          const baseRadius = Math.max(22000, Math.min(72000, Math.sqrt(z.populationAtRisk) * 105));
+
+          const outerGlow = L.circle([lat, lng], {
+            color,
+            fillColor: color,
+            fillOpacity: z.riskLevel === 'critical' ? 0.24 : 0.15,
+            weight: 1,
+            opacity: 0.5,
+            radius: baseRadius,
+          });
+          outerGlow.bindPopup(`
+            <div style="font-family: sans-serif; min-width: 195px;">
+              <div style="font-size: 10px; font-weight: 800; color: ${color}; text-transform: uppercase;">${z.riskLevel} HEATMAP · ${z.primaryRisk.replace('_', ' ')}</div>
+              <h4 style="font-weight: 800; margin: 2px 0 4px 0; font-size: 13px;">${getLocalized(z.name)}</h4>
+              <div style="font-size: 11px;"><strong>Pop. at Risk:</strong> ${z.populationAtRisk.toLocaleString()}</div>
+              <div style="font-size: 11px;"><strong>Active Convoys:</strong> ${z.activeDispatches}</div>
+              <div style="font-size: 11px;"><strong>Woredas:</strong> ${z.woredasAtRisk.slice(0, 4).join(', ')}</div>
+            </div>
+          `);
+          markersLayerRef.current?.addLayer(outerGlow);
+        });
+    }
 
     // 1. Plot All 6 Cluster Warehouse Hubs
     warehouseHubs
@@ -220,27 +332,65 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
       markersLayerRef.current?.addLayer(marker);
     });
 
-    // 3. Draw Convoy Routes across the 6 Cluster Hubs from Finfinnee/Adama Central Corridor
-    const convoyRoutes: { from: [number, number]; to: [number, number]; name: string }[] = [
-      { from: [9.03, 38.74], to: [8.54, 39.27], name: 'Finfinnee HQ ↔ Shaggar & Adama Corridor' },
-      { from: [8.54, 39.27], to: [4.88, 38.08], name: 'Central ↔ South Cluster (Yabelo/Nageelle) Water Convoy' },
-      { from: [8.54, 39.27], to: [9.07, 40.87], name: 'Central ↔ East Cluster (Harar/Chiro) Grain Route' },
-      { from: [8.54, 39.27], to: [7.12, 40.0], name: 'Central ↔ Southeast Cluster (Robe/Shashemene) Agro Route' },
-      { from: [9.03, 38.74], to: [9.08, 36.55], name: 'Central ↔ West Cluster (Nekemte/Gimbi) IDP Route' },
-      { from: [9.03, 38.74], to: [7.67, 36.83], name: 'Central ↔ Southwest Cluster (Jimma/Bedele) Reserve Route' },
-    ];
-
-    convoyRoutes.forEach((r) => {
-      const polyline = L.polyline([r.from, r.to], {
-        color: '#e6a117',
-        weight: 2.5,
-        opacity: 0.75,
-        dashArray: '8, 8',
+    // 3. Draw Logistics Corridor Polylines with Distance & ETA
+    if (showConvoys) {
+      CONVOY_ROUTES.filter((r) => filterCluster === 'all' || r.clusterId === filterCluster).forEach((r) => {
+        const distKm = haversineKm(r.from, r.to);
+        const etaH = Math.max(1, Math.round((distKm / 52) * 10) / 10);
+        const polyline = L.polyline([r.from, r.to], {
+          color: '#e6a117',
+          weight: 3,
+          opacity: 0.85,
+          dashArray: '8, 8',
+        });
+        polyline.bindTooltip(`${r.name} · ${distKm} km (~${etaH}h ETA)`, { sticky: true });
+        markersLayerRef.current?.addLayer(polyline);
       });
-      polyline.bindTooltip(r.name, { sticky: true });
-      markersLayerRef.current?.addLayer(polyline);
+    }
+  }, [filterCat, filterCluster, selectedProjectId, activeLayer, showConvoys, showHeatmaps, getLocalized, onSelectProject]);
+
+  // 4. Animate Moving Convoy Telemetry Markers along active routes
+  useEffect(() => {
+    if (!convoyLayerRef.current) return;
+    convoyLayerRef.current.clearLayers();
+    if (!showConvoys) return;
+
+    const activeRoutes = CONVOY_ROUTES.filter((r) => filterCluster === 'all' || r.clusterId === filterCluster);
+    const truckMarkers = activeRoutes.map((route, idx) => {
+      const distKm = haversineKm(route.from, route.to);
+      const etaH = Math.max(1, Math.round((distKm / 52) * 10) / 10);
+      const truckIcon = L.divIcon({
+        className: 'custom-convoy-truck',
+        html: `<div style="background:#0d6b3e;border:2px solid #e6a117;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,0.6);font-size:12px;">🚛</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+      const marker = L.marker(route.from, { icon: truckIcon });
+      marker.bindTooltip(`Active Convoy: ${route.cargo} · ${distKm} km (~${etaH}h ETA)`);
+      convoyLayerRef.current?.addLayer(marker);
+      return { marker, route, phase: (idx * 0.19) % 1 };
     });
-  }, [filterCat, filterCluster, selectedProjectId, activeLayer, getLocalized, onSelectProject]);
+
+    let progress = 0;
+    const timer = window.setInterval(() => {
+      progress = (progress + 0.015) % 1;
+      truckMarkers.forEach(({ marker, route, phase }) => {
+        const t = (progress + phase) % 1;
+        const lat = route.from[0] + (route.to[0] - route.from[0]) * t;
+        const lng = route.from[1] + (route.to[1] - route.from[1]) * t;
+        marker.setLatLng([lat, lng]);
+      });
+    }, 120);
+
+    return () => {
+      window.clearInterval(timer);
+      convoyLayerRef.current?.clearLayers();
+    };
+  }, [showConvoys, filterCluster]);
+
+  const activeRouteCount = CONVOY_ROUTES.filter(
+    (r) => filterCluster === 'all' || r.clusterId === filterCluster
+  ).length;
 
   return (
     <div
@@ -250,38 +400,68 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
       <div ref={mapContainerRef} className="w-full h-full z-0" />
 
       {/* Top Floating Control Bar */}
-      <div className="absolute top-4 left-4 z-10 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur-md p-2 rounded-xl border border-slate-700 shadow-lg text-xs text-white">
-        <div className="flex items-center gap-1 text-slate-300 font-bold px-2">
-          <Layers className="w-4 h-4 text-gadaa-gold" />
-          <span>Layer:</span>
+      <div className="absolute top-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-2 rounded-xl border border-slate-700 shadow-lg text-xs text-white pointer-events-auto">
+          <div className="flex items-center gap-1 text-slate-300 font-bold px-1.5">
+            <Layers className="w-4 h-4 text-gadaa-gold" />
+            <span className="hidden sm:inline">Layer:</span>
+          </div>
+          {(['dark', 'osm', 'satellite'] as const).map((mode) => (
+            <button
+              key={mode}
+              onClick={() => setActiveLayer(mode)}
+              className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
+                activeLayer === mode
+                  ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white shadow'
+                  : 'text-slate-400 hover:text-white hover:bg-white/10'
+              }`}
+            >
+              {mode === 'dark' ? 'Dark' : mode === 'osm' ? 'Street' : 'Satellite'}
+            </button>
+          ))}
         </div>
-        {(['dark', 'osm', 'satellite'] as const).map((mode) => (
+
+        {/* Live Telemetry & Heatmap Toggles */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-2 rounded-xl border border-slate-700 shadow-lg text-xs text-white pointer-events-auto">
           <button
-            key={mode}
-            onClick={() => setActiveLayer(mode)}
-            className={`px-3 py-1 rounded-lg font-bold transition-colors ${
-              activeLayer === mode
-                ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white shadow'
-                : 'text-slate-400 hover:text-white hover:bg-white/10'
+            type="button"
+            onClick={() => setShowConvoys((v) => !v)}
+            className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-colors ${
+              showConvoys ? 'bg-gadaa-green text-white' : 'text-slate-400 hover:text-white hover:bg-white/10'
             }`}
           >
-            {mode === 'dark' ? 'Dark Canvas' : mode === 'osm' ? 'Street Map' : 'Satellite'}
+            <Truck className="w-3.5 h-3.5 text-gadaa-gold" />
+            <span>Convoys ({activeRouteCount})</span>
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => setShowHeatmaps((v) => !v)}
+            className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-colors ${
+              showHeatmaps ? 'bg-gadaa-red text-white' : 'text-slate-400 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <Flame className="w-3.5 h-3.5" />
+            <span>Hazard Heatmaps</span>
+          </button>
+        </div>
       </div>
 
       {/* Bottom Legend */}
       <div className="absolute bottom-4 left-4 z-10 bg-slate-900/90 backdrop-blur-md p-3 rounded-xl border border-slate-700 text-white text-xs space-y-1.5 shadow-lg hidden sm:block">
         <div className="font-bold text-slate-300 border-b border-slate-700 pb-1 flex items-center gap-1.5">
-          <Shield className="w-3.5 h-3.5 text-gadaa-gold" /> 6-Cluster GIS Map Key
+          <Shield className="w-3.5 h-3.5 text-gadaa-gold" /> 6-Cluster GIS Telemetry Key
         </div>
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-gadaa-green to-gadaa-purple border border-gadaa-gold inline-block" />
           <span>Cluster Strategic Hub (6 Hubs)</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-3.5 h-3.5 rounded-full bg-gadaa-red border border-white inline-block" />
-          <span>Infrastructure / Food Complex Pin</span>
+          <span className="text-xs">🚛</span>
+          <span>Live Animated Relief Convoy & ETA</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-full bg-red-500/60 border border-red-400 inline-block" />
+          <span>Zone Population Risk Heatmap</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-5 h-0.5 border-t-2 border-dashed border-gadaa-gold inline-block" />

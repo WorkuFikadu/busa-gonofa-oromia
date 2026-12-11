@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import { Sparkles, Shield, Users, Heart, Sun, Coffee, Award, Compass, ChevronRight } from 'lucide-react';
+import { Sparkles, Shield, Users, Heart, Sun, Coffee, Award, Compass, ChevronRight, Volume2, Calendar } from 'lucide-react';
+import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
 interface CulturePillar {
   id: string;
@@ -18,6 +19,65 @@ interface CulturePillar {
   accent: string;
   image: string;
 }
+
+const GADAA_AGE_GRADES = [
+  {
+    grade: 'Dabballee',
+    years: '0–8 yrs',
+    roleOm: 'Ijoollee jaalalaa fi eebba maatii jalatti guddatan.',
+    roleEn: 'Early childhood protected by community care and elder blessings.',
+    roleAm: 'በማህበረሰብ ፍቅር እና ምርቃት የሚያድጉ ህጻናት።',
+  },
+  {
+    grade: 'Gaammee',
+    years: '8–24 yrs',
+    roleOm: 'Dargaggoota Buusaa Gonofaa Gumaataa fi tola ooltummaa eegalan.',
+    roleEn: 'Youth age-grade entering civic learning, Jigii work, and Busa Gonofaa Gumaata solidarity.',
+    roleAm: 'ወጣቶች የቡሳ ጎኖፋ ጉማታ እና የበጎ ፈቃድ አገልግሎት የሚጀምሩበት እርከን።',
+  },
+  {
+    grade: 'Kuusaa & Raabaa',
+    years: '24–40 yrs',
+    roleOm: 'Garee birmannaa, ittisa balaa fi tajaajila hawaasaa qindeessan.',
+    roleEn: 'Active protectors, rapid crisis responders, and community builders.',
+    roleAm: 'የአደጋ ምላሽ ሰጪዎች እና የማህበረሰብ ጠባቂዎች።',
+  },
+  {
+    grade: 'Gadaa (Luba)',
+    years: '40–48 yrs',
+    roleOm: 'Abbaa Gadaa fi Bokkuu qabachuun waggaa 8f haqaa fi nagaa bulchu.',
+    roleEn: 'Governing class holding the sacred Bokkuu scepter for an 8-year democratic mandate.',
+    roleAm: 'ቦኩን በመያዝ ለ8 ዓመት በፍትህና በሰላም የሚያስተዳድሩ።',
+  },
+  {
+    grade: 'Yuuba & Gadamoojjii',
+    years: '48–88+ yrs',
+    roleOm: 'Maanguddoota araara buusan, seera gorsan fi eebba kennan.',
+    roleEn: 'Senior advisors, Gaaddisa wisdom keepers, peacemakers, and custodians of Safuu.',
+    roleAm: 'የእርቅ ሽማግሌዎች፣ የጋዲሳ አማካሪዎች እና የሰፉ ጠባቂዎች።',
+  },
+];
+
+const MAMMAAKSA_EEBBA = [
+  {
+    tag: 'Mammaaksa · Solidarity',
+    om: 'Kan wal-gargaaru hin kufu; harki tokko hin dhiqatu.',
+    en: 'Those who help each other never fall; one hand alone cannot wash itself.',
+    am: 'የሚረዳዳ አይወድቅም፤ አንድ እጅ ብቻውን አይታጠብም።',
+  },
+  {
+    tag: 'Mammaaksa · Unity',
+    om: 'Ilkaan fi arrabni wal-hubatan malee nyaata hin alanfatan.',
+    en: 'Like teeth and tongue, unity and mutual respect sustain life.',
+    am: 'ጥርስ እና ምላስ በመስማማት ህይወትን እንደሚያቆዩ፣ አንድነት የህዝብ መሰረት ነው።',
+  },
+  {
+    tag: 'Eebba · Elder Blessing',
+    om: 'Biyyi nagaa haa ta’u, bokkaan roobaa haa gabbisu, buusaan gonofaa haa dagaagu!',
+    en: 'May the land dwell in peace (Nagaa), may the rains nourish the harvest, and may Busa Gonofaa flourish!',
+    am: 'ሀገሩ ሰላም ይሁን፣ ዝናቡ ምድሩን ያለምልም፣ ቡሳ ጎኖፋም ይስፋፋ!',
+  },
+];
 
 const GADAA_FLAG_MEANINGS = [
   {
@@ -169,6 +229,7 @@ const CULTURE_PILLARS: CulturePillar[] = [
 export const OromoCultureSection: React.FC = () => {
   const { language } = useLanguage();
   const [selectedId, setSelectedId] = useState<string>(CULTURE_PILLARS[0].id);
+  const [selectedGradeIdx, setSelectedGradeIdx] = useState<number>(3);
 
   const activePillar = CULTURE_PILLARS.find((p) => p.id === selectedId) || CULTURE_PILLARS[0];
 
@@ -375,6 +436,98 @@ export const OromoCultureSection: React.FC = () => {
                     </span>
                   </div>
                 </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Interactive 8-Year Gadaa Age-Grade Cycle + Mammaaksa & Eebba Audio */}
+        <div className="grid lg:grid-cols-12 gap-6 mt-10">
+          {/* Interactive Gadaa Age-Grade Cycle */}
+          <div className="lg:col-span-7 rounded-3xl bg-white/5 backdrop-blur-md border border-white/15 p-5 sm:p-6">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-gadaa-gold" />
+                <h3 className="font-black text-base sm:text-lg text-white">
+                  {language === 'om'
+                    ? 'Marsaa Gadaa Waggaa 8 fi Sadarkaa Umurii'
+                    : language === 'am'
+                    ? 'የ8 ዓመቱ የገዳ ዑደት እና የዕድሜ እርከኖች'
+                    : 'Interactive 8-Year Gadaa Age-Grade Cycle'}
+                </h3>
+              </div>
+              <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gadaa-purple/50 border border-purple-400/40 text-purple-100">
+                Dhaha Oromoo
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4">
+              {GADAA_AGE_GRADES.map((g, idx) => (
+                <button
+                  key={g.grade}
+                  type="button"
+                  onClick={() => setSelectedGradeIdx(idx)}
+                  className={`p-2.5 rounded-xl border text-left transition-all ${
+                    selectedGradeIdx === idx
+                      ? 'bg-gadaa-gold text-gadaa-black border-gadaa-gold shadow-lg'
+                      : 'bg-white/5 text-slate-200 border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <div className="font-black text-xs leading-tight">{g.grade}</div>
+                  <div className={`text-[10px] mt-0.5 font-semibold ${selectedGradeIdx === idx ? 'text-slate-900' : 'text-gadaa-gold'}`}>
+                    {g.years}
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-4">
+              <div className="text-xs font-black text-gadaa-gold uppercase tracking-wider mb-1">
+                {GADAA_AGE_GRADES[selectedGradeIdx].grade} ({GADAA_AGE_GRADES[selectedGradeIdx].years})
+              </div>
+              <p className="text-sm text-slate-200 leading-relaxed">
+                {language === 'om'
+                  ? GADAA_AGE_GRADES[selectedGradeIdx].roleOm
+                  : language === 'am'
+                  ? GADAA_AGE_GRADES[selectedGradeIdx].roleAm
+                  : GADAA_AGE_GRADES[selectedGradeIdx].roleEn}
+              </p>
+            </div>
+          </div>
+
+          {/* Mammaaksa (Proverbs) & Eebba (Blessings) Audio Player */}
+          <div className="lg:col-span-5 rounded-3xl bg-white/5 backdrop-blur-md border border-white/15 p-5 sm:p-6 space-y-3">
+            <div className="flex items-center gap-2 mb-1">
+              <Volume2 className="w-5 h-5 text-emerald-400" />
+              <h3 className="font-black text-base sm:text-lg text-white">
+                {language === 'om'
+                  ? 'Mammaaksa fi Eebba Oromoo (Sagalee)'
+                  : language === 'am'
+                  ? 'የኦሮሞ ምሳሌዎች እና ምርቃት (ድምጽ)'
+                  : 'Oromo Proverbs (Mammaaksa) & Blessings Audio'}
+              </h3>
+            </div>
+
+            {MAMMAAKSA_EEBBA.map((item, idx) => {
+              const spoken = language === 'om' ? item.om : language === 'am' ? item.am : item.en;
+              return (
+                <div
+                  key={idx}
+                  className="rounded-2xl bg-black/35 border border-white/10 p-3.5 flex items-start justify-between gap-3"
+                >
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-gadaa-gold mb-1">
+                      {item.tag}
+                    </div>
+                    <p className="text-xs text-white font-semibold leading-relaxed">"{item.om}"</p>
+                    <p className="text-[11px] text-slate-300 mt-1">
+                      {language === 'am' ? item.am : item.en}
+                    </p>
+                  </div>
+                  <div className="flex-shrink-0 pt-1">
+                    <AudioAlertPlayer compact text={spoken} lang={language} />
+                  </div>
+                </div>
               );
             })}
           </div>

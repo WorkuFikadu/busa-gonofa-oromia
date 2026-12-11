@@ -151,6 +151,8 @@ export interface MonetaryDonation {
   currency?: 'ETB' | 'USD' | 'EUR' | 'GBP';
   targetAccount?: string;
   externalReference?: string;
+  slipFileName?: string;
+  verifiedByGateway?: boolean;
   paymentGateway:
     | 'telebirr'
     | 'cbe_birr'

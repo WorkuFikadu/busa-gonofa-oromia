@@ -5,6 +5,7 @@ import { zonesData } from '../../data/zonesData';
 import { warehouseHubs } from '../../data/warehouseHubs';
 import { clustersData, getClusterById, GADISA_COUNCIL_SESSIONS } from '../../data/clustersData';
 import { backendService } from '../../services/backendService';
+import { runLocalTriageCopilot } from '../../services/triageCopilot';
 import { RBACRole, IncidentReport } from '../../types';
 import {
   Shield,
@@ -33,6 +34,7 @@ import {
   Scale,
   Database,
   RefreshCw,
+  Sparkles,
 } from 'lucide-react';
 import {
   BarChart,
@@ -126,6 +128,9 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
     logout,
     setActiveTab,
     resetDemoState,
+    cloudSyncStatus,
+    lastCloudSyncAt,
+    refreshFromCloud,
   } = useAppState();
 
   const [activePanel, setActivePanel] = useState<
@@ -361,7 +366,7 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                         : 'IndexedDB Persistent Store (Reload Safe)'}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-slate-500">
+                  <div className="flex flex-wrap items-center gap-3 text-slate-500">
                     <Activity className="w-3.5 h-3.5 text-gadaa-purple" />
                     <span>
                       Vercel Serverless API:{' '}
@@ -369,6 +374,14 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                         {backendStatus.serverReachable ? 'Connected (/api/health)' : 'Local Static Mode'}
                       </strong>
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => void refreshFromCloud()}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gadaa-purple/10 text-gadaa-purple dark:text-regPurple-300 font-bold hover:bg-gadaa-purple hover:text-white transition-colors"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${cloudSyncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                      {lastCloudSyncAt ? `Synced ${new Date(lastCloudSyncAt).toLocaleTimeString()}` : 'Sync Cloud'}
+                    </button>
                   </div>
                 </div>
 
@@ -487,7 +500,7 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                 <table className="w-full text-sm">
                   <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-600 dark:text-slate-400">
                     <tr>
-                      {['Ticket', 'Cluster / legacy_zone_id', 'Aanaa & Kebele', 'Category', 'People', 'Status', 'Update'].map(
+                      {['Ticket', 'Cluster / legacy_zone_id', 'Aanaa & Kebele', 'Category', 'People', 'AI Triage Copilot', 'Status', 'Update'].map(
                         (h) => (
                           <th key={h} className="text-left px-4 py-3 font-semibold">
                             {h}
@@ -500,6 +513,13 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                     {incidents.map((inc) => {
                       const update = statusUpdates[inc.id];
                       const cl = getClusterById(inc.clusterId);
+                      const copilot = runLocalTriageCopilot({
+                        description: inc.description,
+                        category: inc.category,
+                        affectedPeople: inc.affectedPeopleEstimated,
+                        clusterId: inc.clusterId,
+                        woreda: inc.woreda,
+                      });
                       return (
                         <tr key={inc.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                           <td className="px-4 py-3 font-mono font-bold text-gadaa-green">{inc.ticketNumber}</td>
@@ -518,6 +538,26 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                           </td>
                           <td className="px-4 py-3 font-bold text-slate-800 dark:text-white">
                             {inc.affectedPeopleEstimated.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-3 text-xs">
+                            <div className="flex items-center gap-1 font-bold text-gadaa-purple dark:text-regPurple-300">
+                              <Sparkles className="w-3 h-3 text-gadaa-gold" />
+                              <span>Risk {copilot.riskScore}/100</span>
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {copilot.dispatchPlan.grainQuintals} Qtl · {copilot.dispatchPlan.waterTankers} Tankers
+                            </div>
+                            {inc.status !== 'dispatched' && inc.status !== 'resolved' && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateIncidentStatus(inc.id, 'dispatched', copilot.rationale.en)
+                                }
+                                className="mt-1 px-2 py-0.5 rounded bg-gadaa-green text-white text-[10px] font-bold hover:bg-gadaa-greenDark"
+                              >
+                                AI Dispatch ({copilot.etaHours}h)
+                              </button>
+                            )}
                           </td>
                           <td className="px-4 py-3">
                             <span

@@ -26,7 +26,7 @@ import {
   savePersistedState,
   clearPersistedState,
 } from '../utils/statePersistence';
-import { backendService } from '../services/backendService';
+import { backendService, isSupabaseConfigured } from '../services/backendService';
 
 interface AppStateContextType {
   incidents: IncidentReport[];
@@ -61,6 +61,12 @@ interface AppStateContextType {
   offlinePendingCount: number;
   syncOfflineQueue: () => Promise<number>;
   resetDemoState: () => Promise<void>;
+
+  cloudSyncStatus: 'local-indexeddb' | 'supabase-synced' | 'syncing';
+  lastCloudSyncAt: string | null;
+  refreshFromCloud: () => Promise<number>;
+  notificationsEnabled: boolean;
+  enablePushAlerts: () => Promise<boolean>;
 
   selectedClusterFilter: ClusterId | 'all';
   setSelectedClusterFilter: (cluster: ClusterId | 'all') => void;
@@ -447,6 +453,16 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [selectedClusterFilter, setSelectedClusterFilter] = useState<ClusterId | 'all'>('all');
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
   const [offlinePendingCount, setOfflinePendingCount] = useState(0);
+  const [cloudSyncStatus, setCloudSyncStatus] = useState<'local-indexeddb' | 'supabase-synced' | 'syncing'>(
+    isSupabaseConfigured() ? 'syncing' : 'local-indexeddb'
+  );
+  const [lastCloudSyncAt, setLastCloudSyncAt] = useState<string | null>(null);
+  const [notificationsEnabled, setNotificationsEnabled] = useState<boolean>(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      return Notification.permission === 'granted';
+    }
+    return false;
+  });
   const [currentUser, setCurrentUser] = useState<RBACUser | null>(() => {
     try {
       const saved = localStorage.getItem(SESSION_KEY);
@@ -466,7 +482,94 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setOfflinePendingCount(inc.length + man.length + vol.length);
   }, []);
 
-  // Hydrate full persistent state from IndexedDB on boot
+  const refreshFromCloud = useCallback(async (): Promise<number> => {
+    if (!isSupabaseConfigured()) {
+      setCloudSyncStatus('local-indexeddb');
+      return 0;
+    }
+    setCloudSyncStatus('syncing');
+    const cloud = await backendService.fetchCloudState();
+    if (!cloud) {
+      setCloudSyncStatus('local-indexeddb');
+      return 0;
+    }
+    let mergedCount = 0;
+    if (cloud.incidents.length > 0) {
+      setIncidents((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        const incoming = cloud.incidents.filter((i) => !ids.has(i.id));
+        mergedCount += incoming.length;
+        return [...incoming, ...prev];
+      });
+    }
+    if (cloud.donations.length > 0) {
+      setMonetaryDonations((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        const incoming = cloud.donations.filter((d) => !ids.has(d.id));
+        mergedCount += incoming.length;
+        return [...incoming, ...prev];
+      });
+    }
+    if (cloud.manifests.length > 0) {
+      setInKindManifests((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        const incoming = cloud.manifests.filter((m) => !ids.has(m.id));
+        mergedCount += incoming.length;
+        return [...incoming, ...prev];
+      });
+    }
+    if (cloud.alerts.length > 0) {
+      setEarlyWarningAlerts((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        const incoming = cloud.alerts.filter((a) => !ids.has(a.id));
+        mergedCount += incoming.length;
+        return [...incoming, ...prev];
+      });
+    }
+    setCloudSyncStatus('supabase-synced');
+    setLastCloudSyncAt(new Date().toISOString());
+    return mergedCount;
+  }, []);
+
+  const notifyCriticalEvent = useCallback((title: string, body: string) => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    try {
+      if ('serviceWorker' in navigator) {
+        void navigator.serviceWorker.ready.then((reg) => {
+          void reg.showNotification(title, {
+            body,
+            icon: '/icon-192.png',
+            badge: '/favicon.png',
+          });
+        });
+      } else {
+        new Notification(title, { body, icon: '/icon-192.png' });
+      }
+    } catch {
+      // Ignore notification sandbox restrictions
+    }
+  }, []);
+
+  const enablePushAlerts = useCallback(async (): Promise<boolean> => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return false;
+    try {
+      const perm = await Notification.requestPermission();
+      const granted = perm === 'granted';
+      setNotificationsEnabled(granted);
+      if (granted) {
+        notifyCriticalEvent(
+          'Busa Gonofaa Alerts Active',
+          'You will receive real-time critical hazard & early-warning alerts across Oromia 6 Clusters.'
+        );
+      }
+      return granted;
+    } catch {
+      return false;
+    }
+  }, [notifyCriticalEvent]);
+
+  // Hydrate full persistent state from IndexedDB on boot, then pull Supabase cloud state
   useEffect(() => {
     let mounted = true;
     (async () => {
@@ -499,11 +602,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       hydratedRef.current = true;
       await refreshOfflineCount();
+      if (mounted) {
+        await refreshFromCloud();
+      }
     })();
     return () => {
       mounted = false;
     };
-  }, [refreshOfflineCount]);
+  }, [refreshOfflineCount, refreshFromCloud]);
 
   // Persist every state change automatically to IndexedDB + localStorage
   useEffect(() => {
@@ -571,6 +677,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       setIncidents((prev) => [incident, ...prev]);
       void backendService.persistIncident(incident);
+      if (incident.severity === 'critical') {
+        notifyCriticalEvent(
+          `CRITICAL ${incident.category.toUpperCase()} — ${incident.ticketNumber}`,
+          `${incident.woreda} (${incident.kebele}): ${incident.description.slice(0, 110)}`
+        );
+      }
       logAction(
         'INCIDENT_SUBMITTED',
         'Incident Reports',
@@ -579,7 +691,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         incident.clusterId
       );
     },
-    [isOfflineSimulated, logAction]
+    [isOfflineSimulated, logAction, notifyCriticalEvent]
   );
 
   const updateIncidentStatus = useCallback(
@@ -712,6 +824,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     };
     setEarlyWarningAlerts((prev) => [fullAlert, ...prev]);
     void backendService.dispatchAlertWebhook(alert);
+    if (alert.severity === 'critical' || alert.severity === 'severe') {
+      notifyCriticalEvent(
+        `${alert.severity.toUpperCase()} Early Warning — ${alert.hazardType.toUpperCase()}`,
+        alert.message.en || alert.message.om || alert.message.am
+      );
+    }
     logAction(
       'GEO_TARGETED_ALERT_SENT',
       'Early Warning Engine',
@@ -841,6 +959,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         offlinePendingCount,
         syncOfflineQueue,
         resetDemoState,
+        cloudSyncStatus,
+        lastCloudSyncAt,
+        refreshFromCloud,
+        notificationsEnabled,
+        enablePushAlerts,
         selectedClusterFilter,
         setSelectedClusterFilter,
       }}
