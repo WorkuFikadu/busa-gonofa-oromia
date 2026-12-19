@@ -1025,13 +1025,67 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
   };
 
-  const logout = () => {
+  const logout = useCallback(() => {
     if (currentUser) {
       logAction('USER_LOGOUT', 'Authentication', `User ${currentUser.username} logged out`);
     }
     setCurrentUser(null);
     localStorage.removeItem(SESSION_KEY);
-  };
+    try {
+      sessionStorage.removeItem('bg_auth_token_v1');
+    } catch {
+      // Ignore storage error
+    }
+  }, [currentUser]);
+
+  // Automatic idle session timeout (30 minutes) to protect unattended terminals
+  useEffect(() => {
+    if (!currentUser || typeof window === 'undefined') return;
+    const IDLE_MS = 30 * 60 * 1000;
+    let timerId = window.setTimeout(() => {
+      logAction(
+        'SESSION_IDLE_TIMEOUT',
+        'Authentication',
+        `Session automatically locked after 30 minutes of inactivity for ${currentUser.username}`,
+        'WARNING',
+        currentUser.assignedClusterId
+      );
+      setCurrentUser(null);
+      localStorage.removeItem(SESSION_KEY);
+      try {
+        sessionStorage.removeItem('bg_auth_token_v1');
+      } catch {
+        // Ignore storage error
+      }
+    }, IDLE_MS);
+
+    const resetTimer = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(() => {
+        logAction(
+          'SESSION_IDLE_TIMEOUT',
+          'Authentication',
+          `Session automatically locked after 30 minutes of inactivity for ${currentUser.username}`,
+          'WARNING',
+          currentUser.assignedClusterId
+        );
+        setCurrentUser(null);
+        localStorage.removeItem(SESSION_KEY);
+        try {
+          sessionStorage.removeItem('bg_auth_token_v1');
+        } catch {
+          // Ignore storage error
+        }
+      }, IDLE_MS);
+    };
+
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'keydown', 'click', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    return () => {
+      window.clearTimeout(timerId);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [currentUser]);
 
   return (
     <AppStateContext.Provider

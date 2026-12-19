@@ -1,4 +1,5 @@
 // Shared security utilities for Busa Gonofaa Oromia API routes
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const RATE_LIMIT_STORE = new Map<string, { count: number; resetAt: number }>();
 
@@ -87,4 +88,44 @@ export function verifySecretHeader(request: Request, envVarName: string): boolea
   const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
   const apiKey = request.headers.get('x-api-key')?.trim() || '';
   return bearer === expected || apiKey === expected;
+}
+
+export function constantTimeMatch(input: string, expected: string): boolean {
+  const a = Buffer.from(input, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) {
+    timingSafeEqual(a, a);
+    return false;
+  }
+  return timingSafeEqual(a, b);
+}
+
+export interface VerifiedSession {
+  sub: string;
+  role: string;
+  clusterId: string;
+  exp: number;
+}
+
+export function verifySessionToken(request: Request): VerifiedSession | null {
+  const auth = request.headers.get('authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  if (!token || !token.includes('.')) return null;
+
+  const [encoded, sig] = token.split('.', 2);
+  if (!encoded || !sig) return null;
+
+  const secret = process.env.ADMIN_AUTH_SECRET || 'dev-ephemeral-session-secret';
+  const expectedSig = createHmac('sha256', secret).update(encoded).digest('base64url');
+  if (!constantTimeMatch(sig, expectedSig)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as VerifiedSession;
+    if (!parsed || typeof parsed.exp !== 'number' || Date.now() >= parsed.exp) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
 }

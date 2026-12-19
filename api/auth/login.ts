@@ -1,6 +1,7 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 import {
   checkRateLimit,
+  constantTimeMatch,
   isValidClusterId,
   jsonResponse,
   rateLimitResponse,
@@ -25,17 +26,6 @@ const DEMO_FALLBACK_PASSCODES: Record<RBACRole, string> = {
   zonal_manager: 'zone2026',
   woreda_operator: 'field2026',
 };
-
-function constantTimeMatch(input: string, expected: string): boolean {
-  const a = Buffer.from(input, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  if (a.length !== b.length) {
-    // Compare against self to keep timing uniform before returning false
-    timingSafeEqual(a, a);
-    return false;
-  }
-  return timingSafeEqual(a, b);
-}
 
 function signSessionToken(payload: Record<string, unknown>, secret: string): string {
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');

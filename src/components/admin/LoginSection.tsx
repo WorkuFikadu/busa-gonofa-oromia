@@ -151,7 +151,7 @@ const ROLE_CLEARANCES: Record<
 };
 
 const LoginSection: React.FC = () => {
-  const { login, setActiveTab } = useAppState();
+  const { login, setActiveTab, logAction } = useAppState();
   const { language, setLanguage, getLocalized } = useLanguage();
 
   const [username, setUsername] = useState('admin');
@@ -214,6 +214,13 @@ const LoginSection: React.FC = () => {
       if (next >= 5) {
         setLockedUntil(Date.now() + 30_000);
       }
+      logAction(
+        next >= 5 ? 'AUTH_BRUTE_FORCE_LOCKOUT' : 'AUTH_LOGIN_FAILED',
+        'Authentication',
+        `Failed login attempt #${next} for username "${username.trim() || 'empty'}" (${role})`,
+        next >= 5 ? 'CRITICAL' : 'WARNING',
+        clusterId
+      );
       setErrorMsg(
         customMessage ||
           (language === 'om'
@@ -233,11 +240,18 @@ const LoginSection: React.FC = () => {
       });
 
       if (res.status !== 404) {
-        const data = (await res.json()) as { authenticated?: boolean; error?: string };
+        const data = (await res.json()) as { authenticated?: boolean; token?: string; error?: string };
         if (!res.ok || !data.authenticated) {
           recordFailure(data.error);
           setIsAuthenticating(false);
           return;
+        }
+        if (data.token) {
+          try {
+            sessionStorage.setItem('bg_auth_token_v1', data.token);
+          } catch {
+            // Ignore storage error
+          }
         }
         const displayFullName =
           matchedPreset && matchedPreset.role === role
