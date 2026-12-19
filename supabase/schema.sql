@@ -40,7 +40,7 @@ create table if not exists public.legacy_zones (
   geom geometry(Point, 4326)
 );
 
--- 3. Staff User Profiles & 2026 Cluster RBAC
+-- 3. Staff User Profiles & 2026 Cluster RBAC (Bound to Supabase Auth auth.users)
 create table if not exists public.user_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   username text unique not null,
@@ -51,6 +51,7 @@ create table if not exists public.user_profiles (
   woreda text,
   kebele text,
   badge_id text not null,
+  is_active boolean not null default true,
   created_at timestamptz not null default now()
 );
 
@@ -65,6 +66,7 @@ create table if not exists public.incidents (
   woreda text not null,
   kebele text not null,
   gare text,
+  specific_location text,
   affected_people_estimated integer not null default 0,
   description text not null,
   reporter_name text not null,
@@ -77,24 +79,47 @@ create table if not exists public.incidents (
   updated_at timestamptz not null default now()
 );
 
--- 5. Gumaata Monetary Donations Ledger
+-- 5. Gumaata Monetary Donations Ledger (With Admin Confirmation: Paid / Not Paid / Pending)
 create table if not exists public.gumaata_donations (
   id text primary key,
   transaction_hash text unique not null,
   donor_name text not null,
   donor_contact text,
   amount_etb numeric(14,2) not null check (amount_etb > 0),
+  amount_usd numeric(14,2),
+  currency text not null default 'ETB' check (currency in ('ETB','USD','EUR','GBP')),
   payment_gateway text not null,
+  target_account text,
+  external_reference text,
+  slip_file_name text,
+  verified_by_gateway boolean not null default false,
   cluster_id text not null references public.admin_clusters(id),
   membership_tier text not null default 'citizen',
   campaign_id text not null,
   campaign_title text not null,
   is_anonymous boolean not null default false,
-  status text not null default 'settled',
+  status text not null default 'pending' check (status in ('pending','settled','failed')),
+  admin_confirmation_status text not null default 'pending_confirmation'
+    check (admin_confirmation_status in ('pending_confirmation','confirmed_paid','not_paid')),
+  confirmed_by text,
+  confirmed_at timestamptz,
+  confirmation_note text,
   qr_hash text not null,
   sms_receipt_code text,
   created_at timestamptz not null default now()
 );
+
+-- Idempotent migration for existing gumaata_donations deployments
+alter table public.gumaata_donations add column if not exists amount_usd numeric(14,2);
+alter table public.gumaata_donations add column if not exists currency text not null default 'ETB';
+alter table public.gumaata_donations add column if not exists target_account text;
+alter table public.gumaata_donations add column if not exists external_reference text;
+alter table public.gumaata_donations add column if not exists slip_file_name text;
+alter table public.gumaata_donations add column if not exists verified_by_gateway boolean not null default false;
+alter table public.gumaata_donations add column if not exists admin_confirmation_status text not null default 'pending_confirmation';
+alter table public.gumaata_donations add column if not exists confirmed_by text;
+alter table public.gumaata_donations add column if not exists confirmed_at timestamptz;
+alter table public.gumaata_donations add column if not exists confirmation_note text;
 
 -- 6. Mana Kuusaa Midhaanii (In-Kind Warehouse Inventory)
 create table if not exists public.mana_kuusaa_manifests (
@@ -113,9 +138,14 @@ create table if not exists public.mana_kuusaa_manifests (
   qa_check_grade text default 'Grade A',
   allocated_warehouse_id text not null,
   status text not null default 'pledged' check (status in ('pledged','in_transit','verified_ingested','distributed')),
+  verified_by_officer text,
+  ingestion_date timestamptz,
   qr_payload text not null,
   created_at timestamptz not null default now()
 );
+
+alter table public.mana_kuusaa_manifests add column if not exists verified_by_officer text;
+alter table public.mana_kuusaa_manifests add column if not exists ingestion_date timestamptz;
 
 -- 7. Volunteer & Skill Registry
 create table if not exists public.volunteers (
@@ -130,7 +160,7 @@ create table if not exists public.volunteers (
   age_grade_tier text not null,
   skills text[] not null default '{}',
   availability text not null,
-  status text not null default 'pending',
+  status text not null default 'pending' check (status in ('pending','approved','deployed')),
   hours_logged integer not null default 0,
   certificate_code text unique not null,
   created_at timestamptz not null default now()
@@ -149,27 +179,159 @@ create table if not exists public.early_warning_alerts (
   created_at timestamptz not null default now()
 );
 
+-- 9. Immutable RBAC Audit Trail (Append-Only)
+create table if not exists public.audit_logs (
+  id text primary key,
+  timestamp timestamptz not null default now(),
+  actor text not null,
+  role text not null,
+  cluster_id text references public.admin_clusters(id),
+  action text not null,
+  target_module text not null,
+  details text not null,
+  ip_address text not null default '0.0.0.0',
+  status text not null default 'SUCCESS' check (status in ('SUCCESS','WARNING','CRITICAL'))
+);
+
 -- Enable Row-Level Security (RLS)
+alter table public.user_profiles enable row level security;
 alter table public.incidents enable row level security;
 alter table public.gumaata_donations enable row level security;
 alter table public.mana_kuusaa_manifests enable row level security;
 alter table public.volunteers enable row level security;
 alter table public.early_warning_alerts enable row level security;
+alter table public.audit_logs enable row level security;
 
--- Public read/insert policies for citizen crisis reporting & Gumaata portal
-create policy "Public can submit incidents" on public.incidents for insert with check (true);
-create policy "Public can view non-sensitive incident status" on public.incidents for select using (true);
+-- Helper view/check inline for authenticated RBAC staff
+drop policy if exists "Users read own profile or super_admin reads all" on public.user_profiles;
+create policy "Users read own profile or super_admin reads all" on public.user_profiles
+  for select using (
+    auth.uid() = id
+    or exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.role = 'super_admin' and up.is_active)
+  );
 
+-- Incidents Policies
+drop policy if exists "Public can submit incidents" on public.incidents;
+create policy "Public can submit incidents" on public.incidents
+  for insert with check (status = 'pending');
+
+drop policy if exists "Public can view non-sensitive incident status" on public.incidents;
+create policy "Public can view non-sensitive incident status" on public.incidents
+  for select using (true);
+
+drop policy if exists "Cluster VP & Super Admin update incidents" on public.incidents;
 create policy "Cluster VP & Super Admin update incidents" on public.incidents
   for update using (
     exists (
       select 1 from public.user_profiles up
       where up.id = auth.uid()
-        and (up.role = 'super_admin' or (up.role in ('cluster_vp','zonal_manager') and up.cluster_id = incidents.cluster_id))
+        and up.is_active
+        and (
+          up.role = 'super_admin'
+          or (up.role in ('cluster_vp','zonal_manager') and up.cluster_id = incidents.cluster_id)
+        )
     )
   );
 
-create policy "Public can view & create Gumaata ledger entries" on public.gumaata_donations for all using (true) with check (true);
-create policy "Public can view & pledge Mana Kuusaa manifests" on public.mana_kuusaa_manifests for all using (true) with check (true);
-create policy "Public can register & view volunteers" on public.volunteers for all using (true) with check (true);
-create policy "Public can read early warnings" on public.early_warning_alerts for select using (true);
+-- Gumaata Donations Policies (Public submits strictly pending; only Admin confirms Paid / Not Paid)
+drop policy if exists "Public can view & create Gumaata ledger entries" on public.gumaata_donations;
+drop policy if exists "Public can view Gumaata ledger entries" on public.gumaata_donations;
+create policy "Public can view Gumaata ledger entries" on public.gumaata_donations
+  for select using (true);
+
+drop policy if exists "Public can submit pending Gumaata pledges" on public.gumaata_donations;
+create policy "Public can submit pending Gumaata pledges" on public.gumaata_donations
+  for insert with check (
+    status = 'pending'
+    and admin_confirmation_status = 'pending_confirmation'
+  );
+
+drop policy if exists "Authorized staff confirm Gumaata payments" on public.gumaata_donations;
+create policy "Authorized staff confirm Gumaata payments" on public.gumaata_donations
+  for update using (
+    exists (
+      select 1 from public.user_profiles up
+      where up.id = auth.uid()
+        and up.is_active
+        and (
+          up.role in ('super_admin','gadisa_auditor')
+          or (up.role in ('cluster_vp','zonal_manager') and up.cluster_id = gumaata_donations.cluster_id)
+        )
+    )
+  );
+
+-- Mana Kuusaa Policies
+drop policy if exists "Public can view & pledge Mana Kuusaa manifests" on public.mana_kuusaa_manifests;
+drop policy if exists "Public can view Mana Kuusaa manifests" on public.mana_kuusaa_manifests;
+create policy "Public can view Mana Kuusaa manifests" on public.mana_kuusaa_manifests
+  for select using (true);
+
+drop policy if exists "Public can pledge Mana Kuusaa manifests" on public.mana_kuusaa_manifests;
+create policy "Public can pledge Mana Kuusaa manifests" on public.mana_kuusaa_manifests
+  for insert with check (status = 'pledged');
+
+drop policy if exists "Warehouse officers update Mana Kuusaa manifests" on public.mana_kuusaa_manifests;
+create policy "Warehouse officers update Mana Kuusaa manifests" on public.mana_kuusaa_manifests
+  for update using (
+    exists (
+      select 1 from public.user_profiles up
+      where up.id = auth.uid()
+        and up.is_active
+        and (
+          up.role = 'super_admin'
+          or (up.role in ('cluster_vp','zonal_manager') and up.cluster_id = mana_kuusaa_manifests.cluster_id)
+        )
+    )
+  );
+
+-- Volunteer Policies
+drop policy if exists "Public can register & view volunteers" on public.volunteers;
+drop policy if exists "Public can view volunteers" on public.volunteers;
+create policy "Public can view volunteers" on public.volunteers
+  for select using (true);
+
+drop policy if exists "Public can register pending volunteers" on public.volunteers;
+create policy "Public can register pending volunteers" on public.volunteers
+  for insert with check (status = 'pending');
+
+drop policy if exists "Staff update volunteer deployments" on public.volunteers;
+create policy "Staff update volunteer deployments" on public.volunteers
+  for update using (
+    exists (
+      select 1 from public.user_profiles up
+      where up.id = auth.uid()
+        and up.is_active
+        and (
+          up.role = 'super_admin'
+          or (up.role in ('cluster_vp','zonal_manager','woreda_operator') and up.cluster_id = volunteers.cluster_id)
+        )
+    )
+  );
+
+-- Early Warning & Audit Policies
+drop policy if exists "Public can read early warnings" on public.early_warning_alerts;
+create policy "Public can read early warnings" on public.early_warning_alerts
+  for select using (true);
+
+drop policy if exists "Cluster executives dispatch early warnings" on public.early_warning_alerts;
+create policy "Cluster executives dispatch early warnings" on public.early_warning_alerts
+  for insert with check (
+    exists (
+      select 1 from public.user_profiles up
+      where up.id = auth.uid()
+        and up.is_active
+        and up.role in ('super_admin','cluster_vp')
+    )
+  );
+
+drop policy if exists "Staff read audit logs" on public.audit_logs;
+create policy "Staff read audit logs" on public.audit_logs
+  for select using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+drop policy if exists "Staff append audit logs" on public.audit_logs;
+create policy "Staff append audit logs" on public.audit_logs
+  for insert with check (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );

@@ -1,6 +1,25 @@
 // Ethio Telecom / Africa's Talking USSD *8181# Webhook Handler (6-Cluster Oromia 2026)
+import { checkRateLimit, rateLimitResponse, sanitizeText, verifySecretHeader } from './_security';
+
 export async function POST(request: Request): Promise<Response> {
+  const rl = checkRateLimit(request, 120, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
+  if (!verifySecretHeader(request, 'USSD_WEBHOOK_SECRET')) {
+    return new Response('END Unauthorized', {
+      status: 401,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
+
   const rawBody = await request.text();
+  if (rawBody.length > 4096) {
+    return new Response('END Invalid request', {
+      status: 400,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Content-Type-Options': 'nosniff' },
+    });
+  }
+
   const params = new URLSearchParams(rawBody);
   const text = (params.get('text') || '').trim();
   const parts = text === '' ? [] : text.split('*');
@@ -26,7 +45,8 @@ export async function POST(request: Request): Promise<Response> {
     responseText = 'CON Maqaa Kilaastaraa fi Aanaa barreessaa (fkn. Kibba - Dillo):';
   } else if (parts[0] === '1' && parts.length >= 3) {
     const tkt = `BG-USSD-${Math.floor(1000 + Math.random() * 8999)}`;
-    responseText = `END Galatoomaa! Gabaasni keessan (${parts[2]}) lakk. ${tkt}n gara Wiirtuu Kilaastaraa darbeera.`;
+    const safeLocation = sanitizeText(parts[2], 80);
+    responseText = `END Galatoomaa! Gabaasni keessan (${safeLocation}) lakk. ${tkt}n gara Wiirtuu Kilaastaraa darbeera.`;
   } else if (parts[0] === '2') {
     responseText = [
       'END Haala Kilaastaroota 6:',

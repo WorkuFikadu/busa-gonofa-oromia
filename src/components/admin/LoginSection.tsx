@@ -155,7 +155,7 @@ const LoginSection: React.FC = () => {
   const { language, setLanguage, getLocalized } = useLanguage();
 
   const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<RBACRole>('super_admin');
   const [clusterId, setClusterId] = useState<ClusterId>('central_oromia');
   const [showPassword, setShowPassword] = useState(false);
@@ -164,6 +164,7 @@ const LoginSection: React.FC = () => {
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState<number>(0);
   const [selectedPresetId, setSelectedPresetId] = useState<string>('hq-super');
   const [healthInfo, setHealthInfo] = useState<{ mode: string; serverReachable: boolean }>({
     mode: 'local-indexeddb',
@@ -192,29 +193,74 @@ const LoginSection: React.FC = () => {
     setCapsLockOn(e.getModifierState('CapsLock'));
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+
+    if (Date.now() < lockedUntil) {
+      const secs = Math.ceil((lockedUntil - Date.now()) / 1000);
+      setErrorMsg(`Too many failed attempts. Please wait ${secs}s before trying again.`);
+      return;
+    }
 
     const normalizedUser = username.trim().toLowerCase();
     const matchedPreset = STAFF_PRESETS.find(
       (p) => p.username.toLowerCase() === normalizedUser && p.password === password
     );
-    const isUniversalDemo = normalizedUser === 'admin' && password === 'admin123';
 
-    if (!matchedPreset && !isUniversalDemo) {
-      setFailedAttempts((c) => c + 1);
+    const recordFailure = (customMessage?: string) => {
+      const next = failedAttempts + 1;
+      setFailedAttempts(next);
+      if (next >= 5) {
+        setLockedUntil(Date.now() + 30_000);
+      }
       setErrorMsg(
-        language === 'om'
-          ? 'Eenyummeessaan ykn jechi iccitii sirrii miti. Maaloo kaardii staff demo irraa filadhaa.'
-          : language === 'am'
-          ? 'የተጠቃሚ ስም ወይም የይለፍ ቃል ትክክል አይደለም። እባክዎ ከጎን ያለውን የማሳያ መግቢያ ይጠቀሙ።'
-          : 'Invalid staff username or access passphrase. Select an authorized role preset or use admin / admin123.'
+        customMessage ||
+          (language === 'om'
+            ? 'Eenyummeessaan ykn jechi iccitii sirrii miti. Maaloo kaardii staff demo irraa filadhaa.'
+            : language === 'am'
+            ? 'የተጠቃሚ ስም ወይም የይለፍ ቃል ትክክል አይደለም። እባክዎ ከጎን ያለውን የማሳያ መግቢያ ይጠቀሙ።'
+            : 'Invalid staff username or access passphrase.')
       );
+    };
+
+    setIsAuthenticating(true);
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: username.trim(), password, role, clusterId }),
+      });
+
+      if (res.status !== 404) {
+        const data = (await res.json()) as { authenticated?: boolean; error?: string };
+        if (!res.ok || !data.authenticated) {
+          recordFailure(data.error);
+          setIsAuthenticating(false);
+          return;
+        }
+        const displayFullName =
+          matchedPreset && matchedPreset.role === role
+            ? matchedPreset.fullName
+            : role === 'cluster_vp'
+            ? selectedCluster.chiefAdministrator
+            : undefined;
+        setFailedAttempts(0);
+        login(username.trim(), role, clusterId, displayFullName);
+        setIsAuthenticating(false);
+        return;
+      }
+    } catch {
+      // Offline / local Vite dev server without /api/auth/login: fall back to preset verification
+    }
+
+    const isUniversalDemo = normalizedUser === 'admin' && password === 'admin123';
+    if (!matchedPreset && !isUniversalDemo) {
+      recordFailure();
+      setIsAuthenticating(false);
       return;
     }
 
-    setIsAuthenticating(true);
     const displayFullName =
       matchedPreset && matchedPreset.role === role
         ? matchedPreset.fullName
@@ -222,10 +268,9 @@ const LoginSection: React.FC = () => {
         ? selectedCluster.chiefAdministrator
         : undefined;
 
-    window.setTimeout(() => {
-      login(username.trim(), role, clusterId, displayFullName);
-      setIsAuthenticating(false);
-    }, 300);
+    setFailedAttempts(0);
+    login(username.trim(), role, clusterId, displayFullName);
+    setIsAuthenticating(false);
   };
 
   return (

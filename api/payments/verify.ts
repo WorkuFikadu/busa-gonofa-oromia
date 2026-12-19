@@ -1,4 +1,9 @@
+import { checkRateLimit, jsonResponse, rateLimitResponse, safeErrorResponse, sanitizeText } from '../_security';
+
 export async function POST(request: Request): Promise<Response> {
+  const rl = checkRateLimit(request, 30, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   try {
     const body = (await request.json()) as {
       txRef?: string;
@@ -8,8 +13,8 @@ export async function POST(request: Request): Promise<Response> {
       amountETB?: number;
     };
 
-    const txRef = (body.txRef || '').trim();
-    const extRef = (body.externalReference || '').trim();
+    const txRef = sanitizeText(body.txRef, 100).replace(/[^a-zA-Z0-9_-]/g, '');
+    const extRef = sanitizeText(body.externalReference, 100).replace(/[^a-zA-Z0-9_-]/g, '');
     const chapaKey = process.env.CHAPA_SECRET_KEY;
 
     // Live Chapa transaction verification if CHAPA_SECRET_KEY is configured
@@ -47,9 +52,6 @@ export async function POST(request: Request): Promise<Response> {
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeErrorResponse(err);
   }
 }

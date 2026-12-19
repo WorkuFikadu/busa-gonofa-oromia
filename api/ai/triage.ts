@@ -1,4 +1,16 @@
+import {
+  checkRateLimit,
+  isValidClusterId,
+  jsonResponse,
+  rateLimitResponse,
+  safeErrorResponse,
+  sanitizeText,
+} from '../_security';
+
 export async function POST(request: Request): Promise<Response> {
+  const rl = checkRateLimit(request, 30, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   try {
     const body = (await request.json()) as {
       description?: string;
@@ -8,9 +20,12 @@ export async function POST(request: Request): Promise<Response> {
       woreda?: string;
     };
 
-    const description = (body.description || '').trim();
-    const affected = Math.max(0, Number(body.affectedPeople || 0));
-    const lower = `${description} ${body.woreda || ''}`.toLowerCase();
+    const description = sanitizeText(body.description, 1500);
+    const woreda = sanitizeText(body.woreda, 100);
+    const rawAffected = Number(body.affectedPeople || 0);
+    const affected = Number.isFinite(rawAffected) ? Math.min(10_000_000, Math.max(0, rawAffected)) : 0;
+    const clusterId = isValidClusterId(body.clusterId) ? body.clusterId : 'central_oromia';
+    const lower = `${description} ${woreda}`.toLowerCase();
 
     const hubByCluster: Record<string, { id: string; name: string }> = {
       central_oromia: { id: 'hub-adama', name: 'Adama & Shaggar Central Hub' },
@@ -112,9 +127,6 @@ export async function POST(request: Request): Promise<Response> {
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeErrorResponse(err);
   }
 }

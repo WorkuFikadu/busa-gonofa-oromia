@@ -1,3 +1,12 @@
+import {
+  checkRateLimit,
+  isValidClusterId,
+  jsonResponse,
+  rateLimitResponse,
+  safeErrorResponse,
+  sanitizeText,
+} from '../_security';
+
 const OFFICIAL_ACCOUNTS = {
   cbeAccount: '1000309599164',
   cbeSwift: 'CBETETAA',
@@ -5,7 +14,12 @@ const OFFICIAL_ACCOUNTS = {
   telebirrIntl: '+251919639519',
 };
 
+const VALID_CURRENCIES = new Set(['ETB', 'USD', 'EUR', 'GBP']);
+
 export async function POST(request: Request): Promise<Response> {
+  const rl = checkRateLimit(request, 20, 60_000);
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   try {
     const body = (await request.json()) as {
       amountETB?: number;
@@ -20,17 +34,18 @@ export async function POST(request: Request): Promise<Response> {
     };
 
     const amountETB = Number(body.amountETB || 0);
-    const currency = body.currency || 'ETB';
+    const currency = VALID_CURRENCIES.has(body.currency || '') ? (body.currency as 'ETB' | 'USD' | 'EUR' | 'GBP') : 'ETB';
     const chargeAmount = currency !== 'ETB' && body.amountUSD ? Number(body.amountUSD) : amountETB;
 
-    if (!amountETB || amountETB < 10) {
-      return new Response(JSON.stringify({ error: 'Invalid contribution amount' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json' },
-      });
+    if (!Number.isFinite(amountETB) || amountETB < 10 || amountETB > 100_000_000) {
+      return jsonResponse({ error: 'Invalid contribution amount' }, 400);
     }
 
-    const txRef = body.externalReference?.trim() || `BG-GUMAATA-${Date.now()}`;
+    const clusterId = isValidClusterId(body.clusterId) ? body.clusterId : 'central_oromia';
+    const donorName = sanitizeText(body.donorName, 80) || 'Gumaata';
+    const campaignTitle = sanitizeText(body.campaignTitle, 100) || 'Gumaata';
+    const safeExtRef = sanitizeText(body.externalReference, 80).replace(/[^a-zA-Z0-9_-]/g, '');
+    const txRef = safeExtRef || `BG-GUMAATA-${Date.now()}`;
     const chapaKey = process.env.CHAPA_SECRET_KEY;
     const isBankRail =
       body.gateway === 'cbe_birr' ||
@@ -96,9 +111,6 @@ export async function POST(request: Request): Promise<Response> {
       { status: 200, headers: { 'Content-Type': 'application/json' } }
     );
   } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json' },
-    });
+    return safeErrorResponse(err);
   }
 }
