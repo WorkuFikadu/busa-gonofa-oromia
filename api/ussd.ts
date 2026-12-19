@@ -46,6 +46,42 @@ export async function POST(request: Request): Promise<Response> {
   } else if (parts[0] === '1' && parts.length >= 3) {
     const tkt = `BG-USSD-${Math.floor(1000 + Math.random() * 8999)}`;
     const safeLocation = sanitizeText(parts[2], 80);
+    const hazardMap: Record<string, string> = { '1': 'drought', '2': 'flood', '3': 'landslide' };
+    const category = hazardMap[parts[1]] || 'other';
+    const phone = sanitizeText(params.get('phoneNumber') || 'USSD-*8181#', 32);
+
+    const supabaseUrl = process.env.VITE_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (supabaseUrl && serviceRoleKey) {
+      try {
+        await fetch(`${supabaseUrl}/rest/v1/incidents`, {
+          method: 'POST',
+          headers: {
+            apikey: serviceRoleKey,
+            Authorization: `Bearer ${serviceRoleKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            id: `ussd-${Date.now()}`,
+            ticket_number: tkt,
+            category,
+            severity: 'high',
+            cluster_id: 'central_oromia',
+            legacy_zone_id: 'ussd_field',
+            woreda: safeLocation || 'USSD Field Node',
+            kebele: 'USSD *8181#',
+            description: `USSD *8181# field hazard report (${category}) from ${safeLocation}`,
+            reporter_name: 'USSD Caller (*8181#)',
+            reporter_phone: phone,
+            reporter_role: 'citizen_ussd',
+            status: 'pending',
+          }),
+        });
+      } catch {
+        // Non-blocking: always return valid USSD END response to telecom gateway
+      }
+    }
+
     responseText = `END Galatoomaa! Gabaasni keessan (${safeLocation}) lakk. ${tkt}n gara Wiirtuu Kilaastaraa darbeera.`;
   } else if (parts[0] === '2') {
     responseText = [

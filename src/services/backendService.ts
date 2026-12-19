@@ -115,6 +115,32 @@ export const backendService = {
     await supabaseRest('gumaata_donations', 'PATCH', { status }, `?id=eq.${encodeURIComponent(id)}`);
   },
 
+  async confirmMonetaryDonation(
+    donationId: string,
+    confirmationStatus: 'confirmed_paid' | 'not_paid' | 'pending_confirmation',
+    note?: string
+  ): Promise<{ confirmed: boolean; mode?: string }> {
+    const token = typeof window !== 'undefined' ? sessionStorage.getItem('bg_auth_token_v1') : null;
+    if (token) {
+      try {
+        const res = await fetch('/api/payments/confirm', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ donationId, confirmationStatus, note }),
+        });
+        if (res.ok) {
+          return (await res.json()) as { confirmed: boolean; mode?: string };
+        }
+      } catch {
+        // Fallback to offline/local state
+      }
+    }
+    return { confirmed: false, mode: 'local-fallback' };
+  },
+
   async persistInKindManifest(m: InKindDonationManifest): Promise<void> {
     await supabaseRest('mana_kuusaa_manifests', 'POST', {
       id: m.id,

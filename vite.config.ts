@@ -9,6 +9,7 @@ export default defineConfig({
     open: true
   },
   build: {
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {
