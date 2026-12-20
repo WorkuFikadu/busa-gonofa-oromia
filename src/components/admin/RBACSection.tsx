@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppState } from '../../context/AppStateContext';
 import { zonesData } from '../../data/zonesData';
-import { warehouseHubs } from '../../data/warehouseHubs';
 import { clustersData, getClusterById } from '../../data/clustersData';
 import { backendService } from '../../services/backendService';
 import { ClusterId } from '../../types';
@@ -14,6 +13,7 @@ import {
 } from './adminConfig';
 import AdminIncidentsPanel from './AdminIncidentsPanel';
 import AdminLogisticsPanel from './AdminLogisticsPanel';
+import BeneficiaryLedgerSection from '../beneficiaries/BeneficiaryLedgerSection';
 import {
   AdminVolunteersPanel,
   AdminGadisaPanel,
@@ -50,6 +50,8 @@ import {
   Compass,
   Wheat,
   Coins,
+  HeartHandshake,
+  FileSpreadsheet,
 } from 'lucide-react';
 import {
   BarChart,
@@ -70,6 +72,7 @@ type AdminPanelId =
   | 'incidents'
   | 'payments'
   | 'warehouses'
+  | 'beneficiaries'
   | 'volunteers'
   | 'gadisa'
   | 'ticker'
@@ -100,6 +103,10 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
     logAction,
     monetaryDonations,
     inKindManifests,
+    warehouseHubs,
+    beneficiaries,
+    distributions,
+    rebalanceTransfers,
     volunteers,
     currentUser,
     logout,
@@ -139,7 +146,7 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
 
   const scopedHubs = useMemo(
     () => (clusterScope === 'all' ? warehouseHubs : warehouseHubs.filter((h) => h.clusterId === clusterScope)),
-    [clusterScope]
+    [warehouseHubs, clusterScope]
   );
 
   const pendingIncidents = scopedIncidents.filter((i) => i.status === 'pending').length;
@@ -155,12 +162,15 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
 
   const clusterChartData = useMemo(
     () =>
-      clustersData.map((c) => ({
-        name: getLocalized(c.shortName).replace(' Oromia', ''),
-        reservesK: Math.round(c.grainReserveQtl / 1000),
-        convoys: c.activeDispatches,
-      })),
-    [getLocalized]
+      clustersData.map((c) => {
+        const liveHub = warehouseHubs.find((h) => h.clusterId === c.id);
+        return {
+          name: getLocalized(c.shortName).replace(' Oromia', ''),
+          reservesK: Math.round((liveHub ? liveHub.grainStockQtl : c.grainReserveQtl) / 1000),
+          convoys: c.activeDispatches,
+        };
+      }),
+    [warehouseHubs, getLocalized]
   );
 
   const hazardPieData = useMemo(() => {
@@ -190,6 +200,10 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
       incidents: scopedIncidents,
       monetaryDonations: scopedDonations,
       inKindManifests,
+      warehouseHubs: scopedHubs,
+      rebalanceTransfers,
+      beneficiaries,
+      distributions,
       volunteers,
       auditLog,
     };
@@ -201,6 +215,50 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
     a.click();
     URL.revokeObjectURL(url);
     logAction('LEDGER_EXPORTED', 'RBAC Audit', `Exported 6-Cluster JSON ledger (scope: ${clusterScope})`);
+  };
+
+  const handleExportClusterCSV = () => {
+    if (!canExport) return;
+    const header = [
+      'Record Type',
+      'Reference Code',
+      'Cluster',
+      'Legacy Zone / Woreda',
+      'Status / Confirmation',
+      'Metric / Amount',
+      'Timestamp',
+    ];
+    const rows: string[] = [];
+    scopedIncidents.forEach((i) => {
+      rows.push(
+        ['INCIDENT', i.ticketNumber, i.clusterId, `${i.legacy_zone_id} / ${i.woreda}`, i.status, `${i.affectedPeopleEstimated} affected`, i.createdAt]
+          .map((c) => `"${String(c).replace(/"/g, '""')}"`)
+          .join(',')
+      );
+    });
+    scopedDonations.forEach((d) => {
+      rows.push(
+        ['GUMAATA_DONATION', d.transactionHash, d.clusterId, d.paymentGateway, d.status, `ETB ${d.amountETB}`, d.timestamp]
+          .map((c) => `"${String(c).replace(/"/g, '""')}"`)
+          .join(',')
+      );
+    });
+    distributions.forEach((dist) => {
+      if (clusterScope !== 'all' && dist.clusterId !== clusterScope) return;
+      rows.push(
+        ['KEBELE_DISTRIBUTION', dist.receiptCode, dist.clusterId, `${dist.woreda} / ${dist.kebele}`, dist.aidType, dist.quantityDisplay, dist.distributedAt]
+          .map((c) => `"${String(c).replace(/"/g, '""')}"`)
+          .join(',')
+      );
+    });
+    const blob = new Blob([[header.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `busa-gonofa-gaaddisa-audit-${clusterScope}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    logAction('GADISA_CSV_EXPORTED', 'RBAC Audit', `Exported unified Gaaddisa CSV ledger (scope: ${clusterScope})`);
   };
 
   const navGroups: {
@@ -224,6 +282,12 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
           badge: pendingPayments > 0 ? pendingPayments : undefined,
         },
         { id: 'warehouses', label: 'Mana Kuusaa Hubs', icon: Warehouse },
+        {
+          id: 'beneficiaries',
+          label: 'Kebele Beneficiaries',
+          icon: HeartHandshake,
+          badge: distributions.length,
+        },
         {
           id: 'volunteers',
           label: 'Volunteer Corps',
@@ -454,6 +518,13 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                       className="flex items-center gap-2 bg-gadaa-purple hover:bg-purple-800 disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm"
                     >
                       <FileText className="w-4 h-4" /> Export Cluster JSON
+                    </button>
+                    <button
+                      disabled={!canExport}
+                      onClick={handleExportClusterCSV}
+                      className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-40 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm"
+                    >
+                      <FileSpreadsheet className="w-4 h-4" /> Export Gaaddisa CSV
                     </button>
                     {canReset && (
                       <button
@@ -728,6 +799,9 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                 clusterFilter={clusterScope}
                 initialSubTab={activePanel === 'payments' ? 'ledger' : 'hubs'}
               />
+            )}
+            {activePanel === 'beneficiaries' && (
+              <BeneficiaryLedgerSection clusterFilter={clusterScope} embedded />
             )}
             {activePanel === 'volunteers' && <AdminVolunteersPanel clusterFilter={clusterScope} />}
             {activePanel === 'gadisa' && <AdminGadisaPanel clusterFilter={clusterScope} />}

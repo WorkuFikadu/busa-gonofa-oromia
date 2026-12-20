@@ -1,7 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { warehouseHubs } from '../../data/warehouseHubs';
 import { getClusterById } from '../../data/clustersData';
 import { ClusterId, InKindDonationManifest, MonetaryDonation } from '../../types';
 import { MANIFEST_STATUS_BADGE_MAP, PAYMENT_STATUS_DISPLAY, hasPermission } from './adminConfig';
@@ -22,6 +21,8 @@ import {
   FileCheck,
   Check,
   AlertCircle,
+  ArrowLeftRight,
+  AlertTriangle,
 } from 'lucide-react';
 
 interface AdminLogisticsPanelProps {
@@ -57,6 +58,9 @@ const AdminLogisticsPanel: React.FC<AdminLogisticsPanelProps> = ({
   initialSubTab = 'hubs',
 }) => {
   const {
+    warehouseHubs,
+    rebalanceTransfers,
+    executeClusterRebalance,
     inKindManifests,
     updateManifestStatus,
     monetaryDonations,
@@ -72,6 +76,14 @@ const AdminLogisticsPanel: React.FC<AdminLogisticsPanelProps> = ({
   const [reviewDonation, setReviewDonation] = useState<MonetaryDonation | null>(null);
   const [reviewNote, setReviewNote] = useState('');
 
+  const [rebalFrom, setRebalFrom] = useState('hub-robe');
+  const [rebalTo, setRebalTo] = useState('hub-yabelo');
+  const [rebalGrain, setRebalGrain] = useState('10000');
+  const [rebalMed, setRebalMed] = useState('300');
+  const [rebalShelter, setRebalShelter] = useState('200');
+  const [rebalReason, setRebalReason] = useState('');
+  const [rebalMsg, setRebalMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
   useEffect(() => {
     setSubTab(initialSubTab);
   }, [initialSubTab]);
@@ -81,8 +93,37 @@ const AdminLogisticsPanel: React.FC<AdminLogisticsPanelProps> = ({
 
   const filteredHubs = useMemo(
     () => (clusterFilter === 'all' ? warehouseHubs : warehouseHubs.filter((h) => h.clusterId === clusterFilter)),
-    [clusterFilter]
+    [warehouseHubs, clusterFilter]
   );
+
+  const deficitHubs = useMemo(
+    () => warehouseHubs.filter((h) => h.currentStockTons / h.capacityTons < 0.72 || h.grainStockQtl < 245000),
+    [warehouseHubs]
+  );
+
+  const surplusHub = useMemo(
+    () => [...warehouseHubs].sort((a, b) => b.grainStockQtl - a.grainStockQtl)[0],
+    [warehouseHubs]
+  );
+
+  const handleSubmitRebalance = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canManageWarehouses) return;
+    const res = executeClusterRebalance({
+      fromHubId: rebalFrom,
+      toHubId: rebalTo,
+      grainQtl: Math.max(0, Number(rebalGrain) || 0),
+      medicalKits: Math.max(0, Number(rebalMed) || 0),
+      shelterKits: Math.max(0, Number(rebalShelter) || 0),
+      reason: rebalReason,
+    });
+    if (res.ok) {
+      setRebalMsg({ ok: true, text: 'Inter-cluster rebalance dispatched & hub stock updated.' });
+      setRebalReason('');
+    } else {
+      setRebalMsg({ ok: false, text: res.error || 'Transfer failed.' });
+    }
+  };
 
   const filteredManifests = useMemo(
     () => (clusterFilter === 'all' ? inKindManifests : inKindManifests.filter((m) => m.clusterId === clusterFilter)),
@@ -187,75 +228,251 @@ const AdminLogisticsPanel: React.FC<AdminLogisticsPanelProps> = ({
         </div>
       </div>
 
-      {/* Sub-Tab 1: 6 Sovereign Mana Kuusaa Hubs */}
+      {/* Sub-Tab 1: 6 Sovereign Mana Kuusaa Hubs & Rebalancing */}
       {subTab === 'hubs' && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredHubs.map((hub) => {
-            const capPct = Math.round((hub.currentStockTons / hub.capacityTons) * 100);
-            const cl = getClusterById(hub.clusterId);
-            return (
-              <div
-                key={hub.id}
-                className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-4 flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-gadaa-purple/10 text-gadaa-purple dark:text-regPurple-300">
-                        {cl.code} · {hub.qaGrade}
-                      </span>
-                      <h3 className="font-bold text-slate-800 dark:text-white text-sm leading-tight mt-1.5">
-                        {getLocalized(hub.name)}
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{hub.location}</p>
-                    </div>
-                    <Warehouse className="w-5 h-5 text-gadaa-green flex-shrink-0" />
+        <div className="space-y-6">
+          {/* Deficit Detection Alert Banner */}
+          {deficitHubs.length > 0 && surplusHub && (
+            <div className="rounded-2xl border-2 border-amber-400/50 bg-amber-50/70 dark:bg-amber-950/25 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-black text-slate-900 dark:text-white">
+                    Stock Rebalance Advisory ({deficitHubs.length} Hub{deficitHubs.length > 1 ? 's' : ''} Below 72% Reserve Threshold)
                   </div>
-
-                  <div>
-                    <div className="flex justify-between text-xs mb-1.5">
-                      <span className="text-slate-500">
-                        Capacity ({hub.currentStockTons.toLocaleString()} / {hub.capacityTons.toLocaleString()} t)
-                      </span>
-                      <span className={`font-bold ${capPct > 85 ? 'text-amber-600' : 'text-gadaa-green'}`}>
-                        {capPct}%
-                      </span>
-                    </div>
-                    <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${capPct > 85 ? 'bg-amber-500' : 'bg-gadaa-green'}`}
-                        style={{ width: `${capPct}%` }}
-                      />
-                    </div>
+                  <div className="text-slate-600 dark:text-slate-300 mt-0.5">
+                    Recommended transfer from surplus{' '}
+                    <strong>{surplusHub.name.en.split('—')[0].trim()}</strong> ({surplusHub.grainStockQtl.toLocaleString()} Qtl) →{' '}
+                    <strong>{deficitHubs[0].name.en.split('—')[0].trim()}</strong> ({deficitHubs[0].grainStockQtl.toLocaleString()} Qtl).
                   </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    {[
-                      { label: 'Grain (Qtl)', value: hub.grainStockQtl.toLocaleString() },
-                      { label: 'Livestock (Hd)', value: hub.livestockHoldingHead.toLocaleString() },
-                      { label: 'Kebeles Served', value: hub.kebeleDistributionCount.toString() },
-                      { label: 'Med. & Shelter', value: (hub.medicalKitsCount + hub.shelterKitsCount).toLocaleString() },
-                    ].map((r, i) => (
-                      <div key={i} className="bg-slate-50 dark:bg-slate-800/70 rounded-lg px-2.5 py-1.5">
-                        <div className="text-[11px] text-slate-400">{r.label}</div>
-                        <div className="font-bold text-slate-800 dark:text-white">{r.value}</div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-                  <span className="text-slate-500 truncate font-medium">{hub.chiefCoordinator}</span>
-                  <a
-                    href={`tel:${hub.contactPhone}`}
-                    className="inline-flex items-center gap-1 font-bold text-gadaa-green hover:underline flex-shrink-0"
-                  >
-                    <Phone className="w-3 h-3" /> {hub.contactPhone}
-                  </a>
                 </div>
               </div>
-            );
-          })}
+              {canManageWarehouses && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRebalFrom(surplusHub.id);
+                    setRebalTo(deficitHubs[0].id);
+                    setRebalGrain('15000');
+                    setRebalReason(`Auto-suggested surplus transfer to ${deficitHubs[0].id}`);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-gadaa-purple hover:bg-purple-800 text-white font-bold inline-flex items-center gap-1.5"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" /> Pre-fill Rebalance
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredHubs.map((hub) => {
+              const capPct = Math.round((hub.currentStockTons / hub.capacityTons) * 100);
+              const cl = getClusterById(hub.clusterId);
+              return (
+                <div
+                  key={hub.id}
+                  className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-4 flex flex-col justify-between"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-gadaa-purple/10 text-gadaa-purple dark:text-regPurple-300">
+                          {cl.code} · {hub.qaGrade}
+                        </span>
+                        <h3 className="font-bold text-slate-800 dark:text-white text-sm leading-tight mt-1.5">
+                          {getLocalized(hub.name)}
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">{hub.location}</p>
+                      </div>
+                      <Warehouse className="w-5 h-5 text-gadaa-green flex-shrink-0" />
+                    </div>
+
+                    <div>
+                      <div className="flex justify-between text-xs mb-1.5">
+                        <span className="text-slate-500">
+                          Capacity ({hub.currentStockTons.toLocaleString()} / {hub.capacityTons.toLocaleString()} t)
+                        </span>
+                        <span className={`font-bold ${capPct > 85 ? 'text-amber-600' : capPct < 70 ? 'text-red-600' : 'text-gadaa-green'}`}>
+                          {capPct}%
+                        </span>
+                      </div>
+                      <div className="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${capPct > 85 ? 'bg-amber-500' : capPct < 70 ? 'bg-red-500' : 'bg-gadaa-green'}`}
+                          style={{ width: `${capPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {[
+                        { label: 'Grain (Qtl)', value: hub.grainStockQtl.toLocaleString() },
+                        { label: 'Livestock (Hd)', value: hub.livestockHoldingHead.toLocaleString() },
+                        { label: 'Kebeles Served', value: hub.kebeleDistributionCount.toString() },
+                        { label: 'Med. & Shelter', value: (hub.medicalKitsCount + hub.shelterKitsCount).toLocaleString() },
+                      ].map((r, i) => (
+                        <div key={i} className="bg-slate-50 dark:bg-slate-800/70 rounded-lg px-2.5 py-1.5">
+                          <div className="text-[11px] text-slate-400">{r.label}</div>
+                          <div className="font-bold text-slate-800 dark:text-white">{r.value}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+                    <span className="text-slate-500 truncate font-medium">{hub.chiefCoordinator}</span>
+                    <a
+                      href={`tel:${hub.contactPhone}`}
+                      className="inline-flex items-center gap-1 font-bold text-gadaa-green hover:underline flex-shrink-0"
+                    >
+                      <Phone className="w-3 h-3" /> {hub.contactPhone}
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Inter-Cluster Reserve Rebalancing Console */}
+          <div className="grid lg:grid-cols-2 gap-5">
+            <form
+              onSubmit={handleSubmitRebalance}
+              className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3.5"
+            >
+              <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <ArrowLeftRight className="w-4 h-4 text-gadaa-purple" />
+                Inter-Cluster Stock Rebalance Dispatch
+              </h3>
+              <div className="grid sm:grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Source Surplus Hub</label>
+                  <select
+                    disabled={!canManageWarehouses}
+                    value={rebalFrom}
+                    onChange={(e) => setRebalFrom(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                  >
+                    {warehouseHubs.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name.en.split('—')[0].trim()} ({h.grainStockQtl.toLocaleString()} Qtl)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Destination Deficit Hub</label>
+                  <select
+                    disabled={!canManageWarehouses}
+                    value={rebalTo}
+                    onChange={(e) => setRebalTo(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                  >
+                    {warehouseHubs.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name.en.split('—')[0].trim()} ({h.grainStockQtl.toLocaleString()} Qtl)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Grain (Qtl)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canManageWarehouses}
+                    value={rebalGrain}
+                    onChange={(e) => setRebalGrain(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Medical Kits</label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canManageWarehouses}
+                    value={rebalMed}
+                    onChange={(e) => setRebalMed(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Shelter Kits</label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canManageWarehouses}
+                    value={rebalShelter}
+                    onChange={(e) => setRebalShelter(e.target.value)}
+                    className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                  />
+                </div>
+              </div>
+
+              <input
+                type="text"
+                disabled={!canManageWarehouses}
+                value={rebalReason}
+                onChange={(e) => setRebalReason(e.target.value)}
+                placeholder="Reason / Convoy Authorization Ref..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+              />
+
+              {rebalMsg && (
+                <div
+                  className={`text-xs font-bold px-3 py-2 rounded-xl ${
+                    rebalMsg.ok
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+                      : 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-300'
+                  }`}
+                >
+                  {rebalMsg.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={!canManageWarehouses}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-gadaa-green to-gadaa-purple hover:opacity-95 disabled:opacity-40 text-white text-xs font-bold shadow"
+              >
+                Execute Inter-Cluster Rebalance
+              </button>
+            </form>
+
+            <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3">
+              <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <Truck className="w-4 h-4 text-gadaa-green" />
+                Active Inter-Cluster Rebalance Corridors ({rebalanceTransfers.length})
+              </h3>
+              <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                {rebalanceTransfers.map((tr) => (
+                  <div
+                    key={tr.id}
+                    className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono font-bold text-gadaa-purple dark:text-regPurple-300">
+                        {tr.transferCode}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold uppercase">
+                        {tr.status}
+                      </span>
+                    </div>
+                    <div className="font-bold text-slate-800 dark:text-white">
+                      {tr.fromHubId} → {tr.toHubId}
+                    </div>
+                    <div className="text-slate-600 dark:text-slate-300">
+                      {tr.grainQtl.toLocaleString()} Qtl grain · {tr.medicalKits} med kits · {tr.shelterKits} shelter kits
+                    </div>
+                    <div className="text-[11px] text-slate-500">{tr.reason}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

@@ -1,14 +1,24 @@
-import { IncidentReport, InKindDonationManifest, Volunteer } from '../types';
+import {
+  IncidentReport,
+  InKindDonationManifest,
+  Volunteer,
+  BeneficiaryHousehold,
+  AidDistributionRecord,
+} from '../types';
 
 const DB_NAME = 'BusaGonofaOfflineDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_INCIDENTS = 'offline_incidents';
 const STORE_MANIFESTS = 'offline_manifests';
 const STORE_VOLUNTEERS = 'offline_volunteers';
+const STORE_BENEFICIARIES = 'offline_beneficiaries';
+const STORE_DISTRIBUTIONS = 'offline_distributions';
 
 const OFFLINE_INCIDENTS_KEY = 'bg_offline_incidents';
 const OFFLINE_MANIFESTS_KEY = 'bg_offline_manifests';
 const OFFLINE_VOLUNTEERS_KEY = 'bg_offline_volunteers';
+const OFFLINE_BENEFICIARIES_KEY = 'bg_offline_beneficiaries';
+const OFFLINE_DISTRIBUTIONS_KEY = 'bg_offline_distributions';
 
 function openDB(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
@@ -28,6 +38,12 @@ function openDB(): Promise<IDBDatabase | null> {
         }
         if (!db.objectStoreNames.contains(STORE_VOLUNTEERS)) {
           db.createObjectStore(STORE_VOLUNTEERS, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_BENEFICIARIES)) {
+          db.createObjectStore(STORE_BENEFICIARIES, { keyPath: 'id' });
+        }
+        if (!db.objectStoreNames.contains(STORE_DISTRIBUTIONS)) {
+          db.createObjectStore(STORE_DISTRIBUTIONS, { keyPath: 'id' });
         }
       };
       request.onsuccess = () => resolve(request.result);
@@ -147,4 +163,26 @@ export const getOfflineVolunteersAsync = (): Promise<Volunteer[]> =>
 
 export const clearOfflineVolunteers = (): void => {
   void idbClear(STORE_VOLUNTEERS, OFFLINE_VOLUNTEERS_KEY);
+};
+
+export const saveOfflineBeneficiary = (beneficiary: BeneficiaryHousehold): void => {
+  void idbPut(STORE_BENEFICIARIES, OFFLINE_BENEFICIARIES_KEY, { ...beneficiary, syncedFromOffline: true });
+};
+
+export const getOfflineBeneficiariesAsync = (): Promise<BeneficiaryHousehold[]> =>
+  idbGetAll<BeneficiaryHousehold>(STORE_BENEFICIARIES, OFFLINE_BENEFICIARIES_KEY);
+
+export const clearOfflineBeneficiaries = (): void => {
+  void idbClear(STORE_BENEFICIARIES, OFFLINE_BENEFICIARIES_KEY);
+};
+
+export const saveOfflineDistribution = (record: AidDistributionRecord): void => {
+  void idbPut(STORE_DISTRIBUTIONS, OFFLINE_DISTRIBUTIONS_KEY, { ...record, syncedFromOffline: true });
+};
+
+export const getOfflineDistributionsAsync = (): Promise<AidDistributionRecord[]> =>
+  idbGetAll<AidDistributionRecord>(STORE_DISTRIBUTIONS, OFFLINE_DISTRIBUTIONS_KEY);
+
+export const clearOfflineDistributions = (): void => {
+  void idbClear(STORE_DISTRIBUTIONS, OFFLINE_DISTRIBUTIONS_KEY);
 };

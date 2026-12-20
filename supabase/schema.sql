@@ -75,9 +75,24 @@ create table if not exists public.incidents (
   status text not null default 'pending' check (status in ('pending','verified','dispatched','resolved')),
   status_notes text,
   urgent_needs text[] default '{}',
+  lat double precision,
+  lng double precision,
+  assigned_hub_id text,
+  dispatched_grain_qtl integer not null default 0,
+  dispatched_water_tankers integer not null default 0,
+  dispatched_medical_kits integer not null default 0,
+  dispatched_shelter_kits integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
+alter table public.incidents add column if not exists lat double precision;
+alter table public.incidents add column if not exists lng double precision;
+alter table public.incidents add column if not exists assigned_hub_id text;
+alter table public.incidents add column if not exists dispatched_grain_qtl integer not null default 0;
+alter table public.incidents add column if not exists dispatched_water_tankers integer not null default 0;
+alter table public.incidents add column if not exists dispatched_medical_kits integer not null default 0;
+alter table public.incidents add column if not exists dispatched_shelter_kits integer not null default 0;
 
 -- 5. Gumaata Monetary Donations Ledger (With Admin Confirmation: Paid / Not Paid / Pending)
 create table if not exists public.gumaata_donations (
@@ -335,3 +350,184 @@ create policy "Staff append audit logs" on public.audit_logs
   for insert with check (
     exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
   );
+
+-- 10. Kebele Beneficiary Households (Last-Mile Accountability)
+create table if not exists public.beneficiary_households (
+  id text primary key,
+  household_code text unique not null,
+  head_of_household text not null,
+  id_number_masked text not null,
+  id_hash text not null,
+  cluster_id text not null references public.admin_clusters(id),
+  legacy_zone_id text not null,
+  woreda text not null,
+  kebele text not null,
+  gare text not null default 'Garee 01',
+  family_size integer not null check (family_size > 0),
+  vulnerability_flags text[] not null default '{}',
+  phone_masked text,
+  status text not null default 'verified' check (status in ('verified','priority','stabilized')),
+  last_aid_received_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_beneficiaries_id_hash on public.beneficiary_households(id_hash);
+
+-- 11. Last-Mile Aid Distribution Ledger
+create table if not exists public.aid_distributions (
+  id text primary key,
+  receipt_code text unique not null,
+  household_id text not null references public.beneficiary_households(id) on delete cascade,
+  household_code text not null,
+  head_of_household text not null,
+  cluster_id text not null references public.admin_clusters(id),
+  legacy_zone_id text not null,
+  woreda text not null,
+  kebele text not null,
+  hub_id text not null,
+  aid_type text not null check (aid_type in ('grain','water','cash_gumaata','shelter_nfi','medical_cmam')),
+  quantity_display text not null,
+  grain_kg numeric(12,2) default 0,
+  cash_etb numeric(14,2) default 0,
+  kits_count integer default 0,
+  distributed_by text not null,
+  incident_ticket text,
+  qr_payload text not null,
+  distributed_at timestamptz not null default now()
+);
+
+-- 12. Inter-Cluster Stock Rebalancing Transfers
+create table if not exists public.cluster_rebalance_transfers (
+  id text primary key,
+  transfer_code text unique not null,
+  from_hub_id text not null,
+  to_hub_id text not null,
+  from_cluster_id text not null references public.admin_clusters(id),
+  to_cluster_id text not null references public.admin_clusters(id),
+  grain_qtl integer not null default 0,
+  medical_kits integer not null default 0,
+  shelter_kits integer not null default 0,
+  initiated_by text not null,
+  reason text not null,
+  status text not null default 'dispatched' check (status in ('dispatched','received')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.beneficiary_households enable row level security;
+alter table public.aid_distributions enable row level security;
+alter table public.cluster_rebalance_transfers enable row level security;
+
+drop policy if exists "Authenticated staff manage beneficiary households" on public.beneficiary_households;
+create policy "Authenticated staff manage beneficiary households" on public.beneficiary_households
+  for all using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+drop policy if exists "Authenticated staff manage aid distributions" on public.aid_distributions;
+create policy "Authenticated staff manage aid distributions" on public.aid_distributions
+  for all using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+drop policy if exists "Public can verify non-PII aid distributions" on public.aid_distributions;
+create policy "Public can verify non-PII aid distributions" on public.aid_distributions
+  for select using (true);
+
+drop policy if exists "Staff read rebalance transfers" on public.cluster_rebalance_transfers;
+create policy "Staff read rebalance transfers" on public.cluster_rebalance_transfers
+  for select using (true);
+
+drop policy if exists "Executives create rebalance transfers" on public.cluster_rebalance_transfers;
+create policy "Executives create rebalance transfers" on public.cluster_rebalance_transfers
+  for insert with check (
+    exists (
+      select 1 from public.user_profiles up
+      where up.id = auth.uid() and up.is_active and up.role in ('super_admin','cluster_vp','zonal_manager')
+    )
+  );
+
+-- 13. Privacy-Hardening: PII-Masked Public Views & Restricted Raw PII Tables
+-- Restrict raw incidents & volunteers SELECT to active authenticated RBAC staff so reporter_phone/phone/email are never exposed publicly.
+drop policy if exists "Public can view non-sensitive incident status" on public.incidents;
+create policy "Authenticated staff read full incidents" on public.incidents
+  for select using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+drop policy if exists "Public can view volunteers" on public.volunteers;
+create policy "Authenticated staff read full volunteers" on public.volunteers
+  for select using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+drop policy if exists "Public can view Gumaata ledger entries" on public.gumaata_donations;
+create policy "Authenticated staff read full Gumaata ledger" on public.gumaata_donations
+  for select using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+create or replace view public.public_incidents_view as
+select
+  id,
+  ticket_number,
+  category,
+  severity,
+  cluster_id,
+  legacy_zone_id,
+  woreda,
+  kebele,
+  gare,
+  specific_location,
+  affected_people_estimated,
+  description,
+  reporter_role,
+  status,
+  status_notes,
+  urgent_needs,
+  lat,
+  lng,
+  assigned_hub_id,
+  dispatched_grain_qtl,
+  created_at,
+  updated_at
+from public.incidents;
+
+create or replace view public.public_gumaata_view as
+select
+  id,
+  transaction_hash,
+  case when is_anonymous then 'Anonymous Solidarity Donor' else donor_name end as donor_name,
+  amount_etb,
+  amount_usd,
+  currency,
+  payment_gateway,
+  cluster_id,
+  membership_tier,
+  campaign_id,
+  campaign_title,
+  is_anonymous,
+  status,
+  admin_confirmation_status,
+  qr_hash,
+  sms_receipt_code,
+  created_at
+from public.gumaata_donations;
+
+create or replace view public.public_volunteers_view as
+select
+  id,
+  cluster_id,
+  legacy_zone_id,
+  woreda,
+  age_grade_tier,
+  skills,
+  availability,
+  status,
+  hours_logged,
+  certificate_code,
+  created_at
+from public.volunteers;
+
+grant select on public.public_incidents_view to anon, authenticated;
+grant select on public.public_gumaata_view to anon, authenticated;
+grant select on public.public_volunteers_view to anon, authenticated;

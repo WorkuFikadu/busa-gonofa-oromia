@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { warehouseHubs } from '../../data/warehouseHubs';
 import { infrastructureProjects } from '../../data/infrastructureProjects';
 import { clustersData, getClusterById } from '../../data/clustersData';
 import { zonesData } from '../../data/zonesData';
-import { AssetCategory, ClusterId } from '../../types';
-import { Layers, Shield, Truck, Flame } from 'lucide-react';
+import { AssetCategory, ClusterId, IncidentReport } from '../../types';
+import { Layers, Shield, Truck, Flame, AlertTriangle } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAppState } from '../../context/AppStateContext';
+import { escapeHtml } from '../../utils/mediaAndGeo';
 
 interface GISMapProps {
   onSelectProject?: (id: string) => void;
@@ -134,6 +135,29 @@ const RISK_HEAT_COLORS: Record<string, string> = {
   normal: '#22c55e',
 };
 
+const SEVERITY_PIN_COLORS: Record<IncidentReport['severity'], string> = {
+  critical: '#dc2626',
+  high: '#ea580c',
+  medium: '#eab308',
+  low: '#3b82f6',
+};
+
+function getIncidentLatLng(inc: IncidentReport, index: number): [number, number] {
+  if (inc.coordinates && Number.isFinite(inc.coordinates.lat) && Number.isFinite(inc.coordinates.lng)) {
+    return [inc.coordinates.lat, inc.coordinates.lng];
+  }
+  const zone = zonesData.find((z) => z.legacy_zone_id === inc.legacy_zone_id || z.id === inc.zoneId);
+  if (zone) {
+    const jitterLat = ((index % 5) - 2) * 0.06;
+    const jitterLng = (((index * 3) % 5) - 2) * 0.06;
+    const lat = 10.4 - (zone.coordinates.y / 100) * 6.3 + jitterLat;
+    const lng = 34.4 + (zone.coordinates.x / 100) * 8.4 + jitterLng;
+    return [lat, lng];
+  }
+  const cl = getClusterById(inc.clusterId);
+  return [cl.coordinates.lat, cl.coordinates.lng];
+}
+
 const InteractiveGISMap: React.FC<GISMapProps> = ({
   onSelectProject,
   selectedProjectId,
@@ -141,6 +165,13 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
   filterCluster = 'all',
 }) => {
   const { getLocalized } = useLanguage();
+  const {
+    warehouseHubs,
+    incidents,
+    rebalanceTransfers,
+    setActiveTab,
+    setDeepLinkTicket,
+  } = useAppState();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const mapInstanceRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
@@ -150,6 +181,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
   const [activeLayer, setActiveLayer] = useState<'osm' | 'dark' | 'satellite'>('dark');
   const [showConvoys, setShowConvoys] = useState(true);
   const [showHeatmaps, setShowHeatmaps] = useState(true);
+  const [showIncidents, setShowIncidents] = useState(true);
 
   useEffect(() => {
     if (!mapContainerRef.current || mapInstanceRef.current) return;
@@ -332,7 +364,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
       markersLayerRef.current?.addLayer(marker);
     });
 
-    // 3. Draw Logistics Corridor Polylines with Distance & ETA
+    // 3. Draw Logistics Corridor Polylines & Inter-Cluster Rebalance Transfers
     if (showConvoys) {
       CONVOY_ROUTES.filter((r) => filterCluster === 'all' || r.clusterId === filterCluster).forEach((r) => {
         const distKm = haversineKm(r.from, r.to);
@@ -346,8 +378,105 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
         polyline.bindTooltip(`${r.name} · ${distKm} km (~${etaH}h ETA)`, { sticky: true });
         markersLayerRef.current?.addLayer(polyline);
       });
+
+      rebalanceTransfers
+        .filter((tr) => filterCluster === 'all' || tr.fromClusterId === filterCluster || tr.toClusterId === filterCluster)
+        .forEach((tr) => {
+          const from = HUB_COORDS[tr.fromHubId];
+          const to = HUB_COORDS[tr.toHubId];
+          if (!from || !to) return;
+          const line = L.polyline([from, to], {
+            color: '#a855f7',
+            weight: 3.5,
+            opacity: 0.9,
+            dashArray: '4, 6',
+          });
+          line.bindTooltip(
+            `Rebalance ${tr.transferCode}: ${tr.grainQtl.toLocaleString()} Qtl (${tr.fromHubId} → ${tr.toHubId})`,
+            { sticky: true }
+          );
+          markersLayerRef.current?.addLayer(line);
+        });
     }
-  }, [filterCat, filterCluster, selectedProjectId, activeLayer, showConvoys, showHeatmaps, getLocalized, onSelectProject]);
+
+    // 4. Plot Live Field & USSD *8181# Incidents
+    if (showIncidents) {
+      incidents
+        .filter((inc) => filterCluster === 'all' || inc.clusterId === filterCluster)
+        .forEach((inc, idx) => {
+          const coords = getIncidentLatLng(inc, idx);
+          const color = SEVERITY_PIN_COLORS[inc.severity] || '#ea580c';
+          const cluster = getClusterById(inc.clusterId);
+          const isPulse = inc.status !== 'resolved' && (inc.severity === 'critical' || inc.severity === 'high');
+          const safeTicket = escapeHtml(inc.ticketNumber);
+          const safeWoreda = escapeHtml(inc.woreda);
+          const safeKebele = escapeHtml(inc.kebele);
+          const safeDesc = escapeHtml(inc.description.slice(0, 140));
+          const safeCat = escapeHtml(inc.category.replace('_', ' '));
+          const safeStatus = escapeHtml(inc.status);
+
+          const incIcon = L.divIcon({
+            className: 'custom-incident-icon',
+            html: `
+              <div style="position:relative;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+                ${
+                  isPulse
+                    ? `<span style="position:absolute;inset:-4px;border-radius:9999px;background:${color};opacity:0.38;animation:ping 1.6s cubic-bezier(0,0,0.2,1) infinite;"></span>`
+                    : ''
+                }
+                <div style="position:relative;background:${color};border:2px solid #ffffff;width:24px;height:24px;border-radius:9999px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,0.55);color:#fff;font-size:11px;font-weight:900;">!</div>
+              </div>
+            `,
+            iconSize: [28, 28],
+            iconAnchor: [14, 14],
+          });
+
+          const marker = L.marker(coords, { icon: incIcon });
+          const popupHtml = `
+            <div style="font-family:sans-serif;min-width:220px;max-width:260px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                <span style="font-size:10px;font-weight:800;color:${color};text-transform:uppercase;">${escapeHtml(inc.severity)} · ${safeCat}</span>
+                <span style="font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:#f1f5f9;color:#334155;text-transform:uppercase;">${safeStatus}</span>
+              </div>
+              <div style="font-family:monospace;font-weight:900;font-size:12px;color:#0d6b3e;">${safeTicket}</div>
+              <div style="font-weight:700;font-size:12px;margin:2px 0;">${safeWoreda} (${safeKebele})</div>
+              <div style="font-size:10px;color:#6b21a8;font-weight:700;margin-bottom:4px;">${escapeHtml(cluster.code)} · ${escapeHtml(inc.legacy_zone_id)}</div>
+              <div style="font-size:11px;color:#334155;margin-bottom:6px;">${safeDesc}</div>
+              <div style="font-size:11px;margin-bottom:6px;"><strong>Affected:</strong> ${inc.affectedPeopleEstimated.toLocaleString()} citizens</div>
+              <button data-track-ticket="${safeTicket}" style="width:100%;background:#0d6b3e;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">
+                Track Ticket in Crisis Center →
+              </button>
+            </div>
+          `;
+          marker.bindPopup(popupHtml);
+          marker.on('popupopen', (e) => {
+            const btn = e.popup.getElement()?.querySelector('[data-track-ticket]');
+            if (btn) {
+              btn.addEventListener('click', () => {
+                setDeepLinkTicket(inc.ticketNumber);
+                setActiveTab('crisis-center');
+              });
+            }
+          });
+          markersLayerRef.current?.addLayer(marker);
+        });
+    }
+  }, [
+    filterCat,
+    filterCluster,
+    selectedProjectId,
+    activeLayer,
+    showConvoys,
+    showHeatmaps,
+    showIncidents,
+    warehouseHubs,
+    incidents,
+    rebalanceTransfers,
+    getLocalized,
+    onSelectProject,
+    setActiveTab,
+    setDeepLinkTicket,
+  ]);
 
   // 4. Animate Moving Convoy Telemetry Markers along active routes
   useEffect(() => {
@@ -390,6 +519,9 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
 
   const activeRouteCount = CONVOY_ROUTES.filter(
     (r) => filterCluster === 'all' || r.clusterId === filterCluster
+  ).length;
+  const activeIncidentCount = incidents.filter(
+    (i) => filterCluster === 'all' || i.clusterId === filterCluster
   ).length;
 
   return (
@@ -443,6 +575,16 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
             <Flame className="w-3.5 h-3.5" />
             <span>Hazard Heatmaps</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setShowIncidents((v) => !v)}
+            className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1.5 transition-colors ${
+              showIncidents ? 'bg-amber-600 text-white' : 'text-slate-400 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <AlertTriangle className="w-3.5 h-3.5" />
+            <span>Incidents ({activeIncidentCount})</span>
+          </button>
         </div>
       </div>
 
@@ -456,6 +598,10 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
           <span>Cluster Strategic Hub (6 Hubs)</span>
         </div>
         <div className="flex items-center gap-2">
+          <span className="w-3.5 h-3.5 rounded-full bg-red-600 border border-white text-[9px] font-black inline-flex items-center justify-center">!</span>
+          <span>Live Field / USSD *8181# Incident</span>
+        </div>
+        <div className="flex items-center gap-2">
           <span className="text-xs">🚛</span>
           <span>Live Animated Relief Convoy & ETA</span>
         </div>
@@ -465,7 +611,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
         </div>
         <div className="flex items-center gap-2">
           <span className="w-5 h-0.5 border-t-2 border-dashed border-gadaa-gold inline-block" />
-          <span>Inter-Cluster Logistics Corridor</span>
+          <span>Inter-Cluster Convoy / Rebalance</span>
         </div>
       </div>
     </div>

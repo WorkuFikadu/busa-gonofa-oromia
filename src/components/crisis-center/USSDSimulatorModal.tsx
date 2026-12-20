@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { X, Phone, PhoneOff, Radio } from 'lucide-react';
+import { useAppState } from '../../context/AppStateContext';
+import { ClusterId, DisasterCategory } from '../../types';
+import { clustersData } from '../../data/clustersData';
 
 interface USSDProps {
   onClose: () => void;
@@ -16,15 +19,37 @@ type USSDScreen =
   | 'sms_inbox';
 
 const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
+  const { addIncident, warehouseHubs } = useAppState();
   const [dialInput, setDialInput] = useState('*8181#');
   const [currentScreen, setCurrentScreen] = useState<USSDScreen>('dialer');
   const [selectedCat, setSelectedCat] = useState('');
+  const [selectedCatKey, setSelectedCatKey] = useState<DisasterCategory>('drought');
   const [woredaInput, setWoredaInput] = useState('');
   const [ticketNum, setTicketNum] = useState('');
   const [smsMessages, setSmsMessages] = useState<string[]>([
     '8181 Alert [Central Cluster]: Awash River flash flood advisory in effect for Bora & Dugda Aanaalee. Move to elevated ground.',
     '8181 Info [South Cluster]: Yabelo & Nageelle Mana Kuusaa grain & 28 water tankers active for Borana & East Borana.',
   ]);
+
+  const resolveClusterFromText = (text: string): { clusterId: ClusterId; legacyZone: string } => {
+    const lower = text.toLowerCase();
+    if (lower.includes('kibba-baha') || lower.includes('robe') || lower.includes('bale') || lower.includes('arsi')) {
+      return { clusterId: 'southeast_oromia', legacyZone: 'bale' };
+    }
+    if (lower.includes('kibba-dhihaa') || lower.includes('jimma') || lower.includes('bedele')) {
+      return { clusterId: 'southwest_oromia', legacyZone: 'jimma' };
+    }
+    if (lower.includes('kibba') || lower.includes('dillo') || lower.includes('yabelo') || lower.includes('borena') || lower.includes('moyale')) {
+      return { clusterId: 'south_oromia', legacyZone: 'borena' };
+    }
+    if (lower.includes('dhiha') || lower.includes('nekemte') || lower.includes('wollega') || lower.includes('gimbi')) {
+      return { clusterId: 'west_oromia', legacyZone: 'east_wollega' };
+    }
+    if (lower.includes('baha') || lower.includes('harar') || lower.includes('chiro') || lower.includes('hararghe')) {
+      return { clusterId: 'east_oromia', legacyZone: 'west_hararghe' };
+    }
+    return { clusterId: 'central_oromia', legacyZone: 'east_shewa' };
+  };
 
   const handleDial = () => {
     if (dialInput.trim() === '*8181#' || dialInput.trim() === '8181') {
@@ -49,18 +74,62 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
         alert('SMS Sent: Volunteer & Gumaata confirmation sent to your 2G handset!');
       }
     } else if (currentScreen === 'report_cat') {
-      if (num === '1') setSelectedCat('Hongee (Drought)');
-      if (num === '2') setSelectedCat('Lolaa (Flood)');
-      if (num === '3') setSelectedCat('Ibidda (Fire)');
-      setCurrentScreen('report_woreda');
+      if (num === '1') {
+        setSelectedCat('Hongee (Drought)');
+        setSelectedCatKey('drought');
+      }
+      if (num === '2') {
+        setSelectedCat('Lolaa (Flood)');
+        setSelectedCatKey('flood');
+      }
+      if (num === '3') {
+        setSelectedCat('Ibidda (Fire)');
+        setSelectedCatKey('fire');
+      }
+      if (['1', '2', '3'].includes(num)) {
+        setCurrentScreen('report_woreda');
+      }
     }
   };
 
   const submitWoreda = () => {
     const tkt = `BG-USSD-${Math.floor(1000 + Math.random() * 8999)}`;
+    const cleanWoreda = woredaInput.trim() || 'Dillo (2G USSD Node)';
+    const { clusterId, legacyZone } = resolveClusterFromText(cleanWoreda);
+    const cl = clustersData.find((c) => c.id === clusterId) || clustersData[0];
+
+    addIncident({
+      id: `inc-ussd-${Date.now()}`,
+      ticketNumber: tkt,
+      category: selectedCatKey,
+      severity: 'high',
+      clusterId,
+      legacy_zone_id: legacyZone,
+      zoneId: legacyZone,
+      woreda: cleanWoreda,
+      kebele: 'USSD *8181# Field Cell',
+      gare: 'Garee USSD',
+      specificLocation: `2G Feature Phone Report (${cl.code})`,
+      affectedPeopleEstimated: 450,
+      description: `Submitted via Toll-Free USSD *8181# (${selectedCat || selectedCatKey}) from ${cleanWoreda}.`,
+      reporterName: '2G Citizen Caller (*8181#)',
+      reporterPhone: '0911-USSD-8181',
+      reporterRole: 'citizen',
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      coordinates: { lat: cl.coordinates.lat, lng: cl.coordinates.lng },
+      urgentNeeds:
+        selectedCatKey === 'drought'
+          ? ['Water Tanker', 'Emergency Grain']
+          : selectedCatKey === 'flood'
+          ? ['Rescue & Shelter', 'ORS']
+          : ['Rapid Fire Response'],
+    });
+
     setTicketNum(tkt);
     setSmsMessages((prev) => [
-      `8181 Dispatch: Gabaasni keessan lakk. ${tkt} (${woredaInput || 'Aanaa'}) gara Wiirtuu Kilaastaraa darbeera.`,
+      `8181 Dispatch: Gabaasni keessan lakk. ${tkt} (${cleanWoreda} · ${cl.code}) gara Wiirtuu Kilaastaraa fi Command Center darbeera.`,
       ...prev,
     ]);
     setCurrentScreen('report_done');
@@ -172,13 +241,12 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
 
             {currentScreen === 'hubs' && (
               <div className="space-y-0.5 text-[10px]">
-                <div className="font-bold border-b border-slate-900/20 pb-0.5 mb-1">Mana Kuusaa 6 (Cluster Hubs):</div>
-                <div>• Shaggar & Adaamaa: 485,000 Qtl</div>
-                <div>• Roobee & Shaashamannee: 380,000 Qtl</div>
-                <div>• Naqamtee & Giimbii: 265,000 Qtl</div>
-                <div>• Yaabeelloo & Nageellee: 240,000 Qtl</div>
-                <div>• Jimmaa & Beddellee: 215,000 Qtl</div>
-                <div>• Harar & Ciroo: 210,000 Qtl</div>
+                <div className="font-bold border-b border-slate-900/20 pb-0.5 mb-1">Mana Kuusaa 6 (Live Stock):</div>
+                {warehouseHubs.map((hub) => (
+                  <div key={hub.id}>
+                    • {hub.name.om.replace('Mana Kuusaa ', '').slice(0, 22)}: {hub.grainStockQtl.toLocaleString()} Qtl
+                  </div>
+                ))}
               </div>
             )}
 

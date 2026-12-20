@@ -1,9 +1,9 @@
 import React from 'react';
 import { zonesData } from '../../data/zonesData';
-import { warehouseHubs } from '../../data/warehouseHubs';
 import { clustersData, getClusterById } from '../../data/clustersData';
 import { Printer, X, FileText, AlertTriangle, Shield, Truck, Package, Users } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAppState } from '../../context/AppStateContext';
 
 interface SitRepProps {
   onClose: () => void;
@@ -11,6 +11,7 @@ interface SitRepProps {
 
 const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
   const { language, getLocalized } = useLanguage();
+  const { incidents, monetaryDonations, warehouseHubs, distributions, beneficiaries } = useAppState();
   const currentDate = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
@@ -20,6 +21,11 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
   const totalAtRisk = zonesData.reduce((acc, z) => acc + z.populationAtRisk, 0);
   const totalConvoys = zonesData.reduce((acc, z) => acc + z.activeDispatches, 0);
   const criticalZones = zonesData.filter((z) => z.riskLevel === 'critical' || z.riskLevel === 'severe');
+  const livePaidETB = monetaryDonations
+    .filter((d) => d.status === 'settled')
+    .reduce((sum, d) => sum + d.amountETB, 0);
+  const totalLiveGrainQtl = warehouseHubs.reduce((sum, h) => sum + h.grainStockQtl, 0);
+  const activeFieldIncidents = incidents.filter((i) => i.status !== 'resolved').length;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto print:p-0 print:bg-white">
@@ -61,47 +67,58 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
             </div>
           </div>
 
-          {/* Key Executive Metrics */}
+          {/* Key Executive Metrics (Live Portal State) */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <Users className="w-5 h-5 mx-auto text-blue-600 mb-1" />
               <div className="text-xl font-black text-slate-900">{(totalAtRisk / 1000000).toFixed(2)}M</div>
-              <div className="text-[11px] text-slate-500 font-medium">Population at Risk</div>
+              <div className="text-[11px] text-slate-500 font-medium">
+                At Risk · {beneficiaries.length} HH Verified
+              </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <AlertTriangle className="w-5 h-5 mx-auto text-red-600 mb-1" />
-              <div className="text-xl font-black text-red-600">{criticalZones.length} Legacy Zones</div>
-              <div className="text-[11px] text-slate-500 font-medium">Across 6 Clusters</div>
+              <div className="text-xl font-black text-red-600">{activeFieldIncidents} Live Tickets</div>
+              <div className="text-[11px] text-slate-500 font-medium">{criticalZones.length} Critical/Severe Zones</div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <Truck className="w-5 h-5 mx-auto text-gadaa-green mb-1" />
-              <div className="text-xl font-black text-slate-900">{totalConvoys} Active</div>
-              <div className="text-[11px] text-slate-500 font-medium">Relief Convoys</div>
+              <div className="text-xl font-black text-slate-900">{totalConvoys} Convoys</div>
+              <div className="text-[11px] text-slate-500 font-medium">
+                {distributions.length} Last-Mile Receipts
+              </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <Package className="w-5 h-5 mx-auto text-gadaa-purple mb-1" />
-              <div className="text-xl font-black text-slate-900">{warehouseHubs.length} Hubs</div>
-              <div className="text-[11px] text-slate-500 font-medium">Mana Kuusaa Hubs</div>
+              <div className="text-xl font-black text-slate-900">{(totalLiveGrainQtl / 1000000).toFixed(2)}M Qtl</div>
+              <div className="text-[11px] text-slate-500 font-medium">
+                ETB {(livePaidETB / 1000000).toFixed(2)}M Confirmed
+              </div>
             </div>
           </div>
 
           {/* 6-Cluster Summary */}
           <div className="space-y-2">
             <h4 className="font-bold text-xs uppercase tracking-wider text-gadaa-purple flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-gadaa-green" /> 1. 6-Cluster Executive Situation & Sovereign Reserves
+              <FileText className="w-4 h-4 text-gadaa-green" /> 1. 6-Cluster Executive Situation & Live Reserves
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-              {clustersData.map((c) => (
-                <div key={c.id} className="bg-slate-50 border border-slate-200 rounded-lg p-2">
-                  <div className="font-black text-gadaa-green">
-                    {c.code} · {getLocalized(c.shortName)}
+              {clustersData.map((c) => {
+                const liveHub = warehouseHubs.find((h) => h.clusterId === c.id);
+                const liveQtl = liveHub ? liveHub.grainStockQtl : c.grainReserveQtl;
+                const liveInc = incidents.filter((i) => i.clusterId === c.id && i.status !== 'resolved').length;
+                return (
+                  <div key={c.id} className="bg-slate-50 border border-slate-200 rounded-lg p-2">
+                    <div className="font-black text-gadaa-green">
+                      {c.code} · {getLocalized(c.shortName)}
+                    </div>
+                    <div className="text-slate-600">Hubs: {c.primaryHubs.join(' & ')}</div>
+                    <div className="text-gadaa-purple font-bold">
+                      {(liveQtl / 1000).toFixed(0)}K Qtl · {liveInc} open tickets · {c.activeDispatches} convoys
+                    </div>
                   </div>
-                  <div className="text-slate-600">Hubs: {c.primaryHubs.join(' & ')}</div>
-                  <div className="text-gadaa-purple font-bold">
-                    Reserve: {(c.grainReserveQtl / 1000).toFixed(0)}K Qtl · {c.activeDispatches} convoys
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
 

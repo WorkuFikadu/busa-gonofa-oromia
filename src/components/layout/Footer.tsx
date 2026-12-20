@@ -18,7 +18,7 @@ import {
 
 const Footer: React.FC = () => {
   const { t, getLocalized } = useLanguage();
-  const { setActiveTab, setSelectedClusterFilter } = useAppState();
+  const { setActiveTab, setSelectedClusterFilter, openVerifyPortal } = useAppState();
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -109,6 +109,7 @@ const Footer: React.FC = () => {
               { key: 'governance', label: t.nav?.governance || '2026 Structure' },
               { key: 'asset-map', label: t.nav?.assetMap },
               { key: 'mobilization', label: t.nav?.mobilization },
+              { key: 'beneficiaries', label: t.nav?.beneficiaries || 'Beneficiaries' },
               { key: 'clearinghouse', label: t.nav?.clearinghouse },
               { key: 'crisis-center', label: t.nav?.crisisCenter },
             ].map((item) => (
@@ -123,6 +124,12 @@ const Footer: React.FC = () => {
                 {item.label}
               </button>
             ))}
+            <button
+              onClick={() => openVerifyPortal('')}
+              className="text-xs px-3 py-1.5 rounded-lg bg-gadaa-green/25 hover:bg-gadaa-green/50 border border-gadaa-green/40 text-emerald-200 hover:text-white transition-all duration-150"
+            >
+              Verify QR / Receipt
+            </button>
           </div>
         </div>
 

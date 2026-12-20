@@ -21,6 +21,7 @@ import {
   Bell,
   BellRing,
   RefreshCw,
+  QrCode,
 } from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
@@ -42,6 +43,7 @@ const NAV_ITEMS = [
   { key: 'early-warning', label: (t: any) => t.nav?.earlyWarning || 'Early Warning' },
   { key: 'asset-map', label: (t: any) => t.nav?.assetMap || 'Cluster Map' },
   { key: 'mobilization', label: (t: any) => t.nav?.mobilization || 'Gumaata' },
+  { key: 'beneficiaries', label: (t: any) => t.nav?.beneficiaries || 'Beneficiaries' },
   { key: 'volunteer', label: (t: any) => t.nav?.volunteer || 'Volunteer' },
   { key: 'clearinghouse', label: (t: any) => t.nav?.clearinghouse || 'Law & SitReps' },
   { key: 'careers', label: (t: any) => t.nav?.careers || 'Careers' },
@@ -64,6 +66,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     refreshFromCloud,
     notificationsEnabled,
     enablePushAlerts,
+    openVerifyPortal,
   } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -314,6 +317,21 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                 <span>{notificationsEnabled ? 'Alerts ON' : 'Alerts'}</span>
               </button>
 
+              {/* Public QR & Authenticity Verifier */}
+              <button
+                type="button"
+                onClick={() => openVerifyPortal('')}
+                title="Verify Gumaata Receipt, Ticket, Cargo Token, or Volunteer Certificate"
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
+                  scrolled
+                    ? 'border-gadaa-green/40 text-gadaa-green hover:bg-gadaa-green hover:text-white'
+                    : 'border-white/25 text-white/95 hover:bg-white/15'
+                }`}
+              >
+                <QrCode className="w-3 h-3 text-gadaa-gold" />
+                <span>Verify QR</span>
+              </button>
+
               <a
                 href="tel:8181"
                 className={`flex items-center gap-1.5 font-bold whitespace-nowrap flex-shrink-0 ${
@@ -553,6 +571,16 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                 <a href="tel:8181" className="flex items-center gap-2 px-2 py-1 text-gadaa-red font-black text-sm">
                   <Phone className="w-4 h-4" /> 8181 Toll-Free
                 </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    openVerifyPortal('');
+                    setMobileOpen(false);
+                  }}
+                  className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-gadaa-green/10 text-gadaa-green"
+                >
+                  <QrCode className="w-3.5 h-3.5" /> Verify QR
+                </button>
                 <button
                   onClick={handleToggleOfflineMode}
                   className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"

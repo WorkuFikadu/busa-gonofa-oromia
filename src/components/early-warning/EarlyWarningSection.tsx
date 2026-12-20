@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppState } from '../../context/AppStateContext';
 import { zonesData } from '../../data/zonesData';
 import { clustersData, getClusterById } from '../../data/clustersData';
-import { ZoneData, AlertSeverity, DisasterCategory, ClusterId } from '../../types';
+import { ZoneData, AlertSeverity, DisasterCategory, ClusterId, WeatherTelemetrySnapshot } from '../../types';
 import {
   Droplets,
   Flame,
@@ -21,9 +21,13 @@ import {
   Compass,
   Send,
   BellRing,
+  CloudRain,
+  ThermometerSun,
+  RefreshCw,
 } from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
 import SocialShareBar from '../common/SocialShareBar';
+import { fetchClusterWeatherTelemetry } from '../../services/weatherTelemetry';
 
 const SEVERITY_CONFIG: Record<
   AlertSeverity,
@@ -304,6 +308,30 @@ const EarlyWarningSection: React.FC = () => {
   const [alertSeverity, setAlertSeverity] = useState<AlertSeverity>('severe');
   const [alertChannel, setAlertChannel] = useState<'Push + SMS' | 'USSD *8181# + SMS' | 'Radio + Siren'>('Push + SMS');
   const [alertMsg, setAlertMsg] = useState('');
+  const [weatherSnapshots, setWeatherSnapshots] = useState<WeatherTelemetrySnapshot[]>([]);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+
+  const loadWeather = async (force: boolean = false) => {
+    setWeatherLoading(true);
+    const data = await fetchClusterWeatherTelemetry(force);
+    setWeatherSnapshots(data);
+    setWeatherLoading(false);
+  };
+
+  useEffect(() => {
+    void loadWeather(false);
+  }, []);
+
+  const prefillAlertFromWeather = (snap: WeatherTelemetrySnapshot) => {
+    const isFlood = snap.floodRisk !== 'normal';
+    setAlertCluster(snap.clusterId);
+    setAlertHazard(isFlood ? 'flood' : 'drought');
+    setAlertSeverity(
+      snap.floodRisk === 'severe' || snap.droughtStress === 'severe' ? 'severe' : 'watch'
+    );
+    setAlertMsg(language === 'om' ? snap.advisoryOm : snap.advisoryEn);
+    setShowDispatcher(true);
+  };
 
   const clusterScopedZones =
     selectedClusterFilter === 'all'
@@ -460,6 +488,117 @@ const EarlyWarningSection: React.FC = () => {
           </div>
         </form>
       )}
+
+      {/* Live 6-Cluster Hydro-Meteorological Telemetry (Open-Meteo + Offline Cache) */}
+      <div className="glass-card rounded-2xl border border-gadaa-green/30 p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-gadaa-green dark:text-emerald-300">
+              <CloudRain className="w-4 h-4" />
+              <span>6-Cluster Live Hydro-Meteorological Telemetry (7-Day Forecast)</span>
+              {weatherSnapshots[0] && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] ${
+                    weatherSnapshots[0].source === 'open-meteo-live'
+                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                      : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
+                  }`}
+                >
+                  {weatherSnapshots[0].source === 'open-meteo-live' ? 'Live Open-Meteo' : 'Offline Cached'}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Real-time 24h & 7-day precipitation, soil moisture, and peak heat across all 6 Cluster Hubs.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadWeather(true)}
+            disabled={weatherLoading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-purple/10 hover:bg-gadaa-purple hover:text-white text-gadaa-purple dark:text-regPurple-300 text-xs font-bold transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${weatherLoading ? 'animate-spin' : ''}`} />
+            {weatherLoading ? 'Refreshing...' : 'Refresh Telemetry'}
+          </button>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {weatherSnapshots
+            .filter((s) => selectedClusterFilter === 'all' || s.clusterId === selectedClusterFilter)
+            .map((snap) => {
+              const cl = getClusterById(snap.clusterId);
+              const elevated = snap.floodRisk !== 'normal' || snap.droughtStress !== 'normal';
+              return (
+                <div
+                  key={snap.clusterId}
+                  className={`rounded-xl border p-3.5 space-y-2 transition-all ${
+                    elevated
+                      ? 'border-amber-400/70 bg-amber-50/50 dark:bg-amber-950/20'
+                      : 'border-slate-200 dark:border-slate-700 bg-white/70 dark:bg-slate-900/50'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-black text-gadaa-purple dark:text-regPurple-300">
+                      {cl.code} · {snap.hubName}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      {snap.floodRisk !== 'normal' && (
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                          Flood {snap.floodRisk}
+                        </span>
+                      )}
+                      {snap.droughtStress !== 'normal' && (
+                        <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                          Dry {snap.droughtStress}
+                        </span>
+                      )}
+                      {!elevated && (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                          Normal
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                    <div className="bg-white dark:bg-slate-800 rounded-lg p-1.5 border border-slate-100 dark:border-slate-700">
+                      <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                        <ThermometerSun className="w-3 h-3 text-amber-500" /> Peak
+                      </div>
+                      <div className="font-black text-slate-800 dark:text-white">{snap.tempMaxC}°C</div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-800 rounded-lg p-1.5 border border-slate-100 dark:border-slate-700">
+                      <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
+                        <Droplets className="w-3 h-3 text-blue-500" /> 7d Rain
+                      </div>
+                      <div className="font-black text-blue-600 dark:text-blue-400">{snap.rain7dMm} mm</div>
+                    </div>
+                    <div className="bg-white dark:bg-slate-800 rounded-lg p-1.5 border border-slate-100 dark:border-slate-700">
+                      <div className="text-[10px] text-slate-400">Soil Moist</div>
+                      <div className="font-black text-gadaa-green">{snap.soilMoisturePct}%</div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1">
+                      {language === 'om' ? snap.advisoryOm : snap.advisoryEn}
+                    </span>
+                    {elevated && (
+                      <button
+                        type="button"
+                        onClick={() => prefillAlertFromWeather(snap)}
+                        className="flex-shrink-0 px-2 py-1 rounded-lg bg-gadaa-red text-white text-[10px] font-bold hover:bg-red-700"
+                      >
+                        Draft Alert
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+        </div>
+      </div>
 
       {/* Active Geo-Targeted Dispatch Stream */}
       <div className="grid md:grid-cols-2 gap-4">

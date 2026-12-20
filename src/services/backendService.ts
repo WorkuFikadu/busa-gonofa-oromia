@@ -5,6 +5,9 @@ import {
   Volunteer,
   EarlyWarningDispatchAlert,
   ClusterId,
+  BeneficiaryHousehold,
+  AidDistributionRecord,
+  ClusterRebalanceTransfer,
 } from '../types';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -78,6 +81,7 @@ export const backendService = {
       woreda: inc.woreda,
       kebele: inc.kebele,
       gare: inc.gare,
+      specific_location: inc.specificLocation,
       affected_people_estimated: inc.affectedPeopleEstimated,
       description: inc.description,
       reporter_name: inc.reporterName,
@@ -85,11 +89,46 @@ export const backendService = {
       reporter_role: inc.reporterRole,
       status: inc.status,
       urgent_needs: inc.urgentNeeds,
+      lat: inc.coordinates?.lat ?? null,
+      lng: inc.coordinates?.lng ?? null,
+      assigned_hub_id: inc.assignedHubId ?? null,
+      dispatched_grain_qtl: inc.dispatchedGrainQtl ?? 0,
+      dispatched_water_tankers: inc.dispatchedWaterTankers ?? 0,
+      dispatched_medical_kits: inc.dispatchedMedicalKits ?? 0,
+      dispatched_shelter_kits: inc.dispatchedShelterKits ?? 0,
     });
   },
 
-  async updateIncident(id: string, status: string, notes: string): Promise<void> {
-    await supabaseRest('incidents', 'PATCH', { status, status_notes: notes }, `?id=eq.${encodeURIComponent(id)}`);
+  async updateIncident(
+    id: string,
+    status: string,
+    notes: string,
+    dispatchMetrics?: {
+      assignedHubId?: string;
+      dispatchedGrainQtl?: number;
+      dispatchedWaterTankers?: number;
+      dispatchedMedicalKits?: number;
+      dispatchedShelterKits?: number;
+    }
+  ): Promise<void> {
+    await supabaseRest(
+      'incidents',
+      'PATCH',
+      {
+        status,
+        status_notes: notes,
+        ...(dispatchMetrics
+          ? {
+              assigned_hub_id: dispatchMetrics.assignedHubId,
+              dispatched_grain_qtl: dispatchMetrics.dispatchedGrainQtl ?? 0,
+              dispatched_water_tankers: dispatchMetrics.dispatchedWaterTankers ?? 0,
+              dispatched_medical_kits: dispatchMetrics.dispatchedMedicalKits ?? 0,
+              dispatched_shelter_kits: dispatchMetrics.dispatchedShelterKits ?? 0,
+            }
+          : {}),
+      },
+      `?id=eq.${encodeURIComponent(id)}`
+    );
   },
 
   async persistMonetaryDonation(d: MonetaryDonation): Promise<void> {
@@ -228,20 +267,91 @@ export const backendService = {
     };
   },
 
+  async persistBeneficiary(b: BeneficiaryHousehold): Promise<void> {
+    await supabaseRest('beneficiary_households', 'POST', {
+      id: b.id,
+      household_code: b.householdCode,
+      head_of_household: b.headOfHousehold,
+      id_number_masked: b.idNumberMasked,
+      id_hash: b.idHash,
+      cluster_id: b.clusterId,
+      legacy_zone_id: b.legacy_zone_id,
+      woreda: b.woreda,
+      kebele: b.kebele,
+      gare: b.gare,
+      family_size: b.familySize,
+      vulnerability_flags: b.vulnerabilityFlags,
+      phone_masked: b.phoneMasked ?? null,
+      status: b.status,
+    });
+  },
+
+  async persistDistribution(r: AidDistributionRecord): Promise<void> {
+    await supabaseRest('aid_distributions', 'POST', {
+      id: r.id,
+      receipt_code: r.receiptCode,
+      household_id: r.householdId,
+      household_code: r.householdCode,
+      head_of_household: r.headOfHousehold,
+      cluster_id: r.clusterId,
+      legacy_zone_id: r.legacy_zone_id,
+      woreda: r.woreda,
+      kebele: r.kebele,
+      hub_id: r.hubId,
+      aid_type: r.aidType,
+      quantity_display: r.quantityDisplay,
+      grain_kg: r.grainKg ?? 0,
+      cash_etb: r.cashETB ?? 0,
+      kits_count: r.kitsCount ?? 0,
+      distributed_by: r.distributedBy,
+      incident_ticket: r.incidentTicket ?? null,
+      qr_payload: r.qrPayload,
+      distributed_at: r.distributedAt,
+    });
+  },
+
+  async persistRebalanceTransfer(t: ClusterRebalanceTransfer): Promise<void> {
+    await supabaseRest('cluster_rebalance_transfers', 'POST', {
+      id: t.id,
+      transfer_code: t.transferCode,
+      from_hub_id: t.fromHubId,
+      to_hub_id: t.toHubId,
+      from_cluster_id: t.fromClusterId,
+      to_cluster_id: t.toClusterId,
+      grain_qtl: t.grainQtl,
+      medical_kits: t.medicalKits,
+      shelter_kits: t.shelterKits,
+      initiated_by: t.initiatedBy,
+      reason: t.reason,
+      status: t.status,
+    });
+  },
+
   async fetchCloudState(): Promise<{
     incidents: IncidentReport[];
     donations: MonetaryDonation[];
     manifests: InKindDonationManifest[];
     alerts: EarlyWarningDispatchAlert[];
+    distributions: AidDistributionRecord[];
+    rebalanceTransfers: ClusterRebalanceTransfer[];
   } | null> {
     if (!isSupabaseConfigured()) return null;
     try {
-      const [rawInc, rawDon, rawMan, rawAlt] = await Promise.all([
-        supabaseRest<Record<string, unknown>[]>('incidents', 'GET', undefined, '?order=created_at.desc&limit=50'),
-        supabaseRest<Record<string, unknown>[]>('gumaata_donations', 'GET', undefined, '?order=created_at.desc&limit=50'),
+      const [rawIncView, rawDonView, rawMan, rawAlt, rawDist, rawRebal] = await Promise.all([
+        supabaseRest<Record<string, unknown>[]>('public_incidents_view', 'GET', undefined, '?order=created_at.desc&limit=50'),
+        supabaseRest<Record<string, unknown>[]>('public_gumaata_view', 'GET', undefined, '?order=created_at.desc&limit=50'),
         supabaseRest<Record<string, unknown>[]>('mana_kuusaa_manifests', 'GET', undefined, '?order=created_at.desc&limit=50'),
         supabaseRest<Record<string, unknown>[]>('early_warning_alerts', 'GET', undefined, '?order=created_at.desc&limit=30'),
+        supabaseRest<Record<string, unknown>[]>('aid_distributions', 'GET', undefined, '?order=distributed_at.desc&limit=50'),
+        supabaseRest<Record<string, unknown>[]>('cluster_rebalance_transfers', 'GET', undefined, '?order=created_at.desc&limit=30'),
       ]);
+
+      const rawInc =
+        rawIncView ??
+        (await supabaseRest<Record<string, unknown>[]>('incidents', 'GET', undefined, '?order=created_at.desc&limit=50'));
+      const rawDon =
+        rawDonView ??
+        (await supabaseRest<Record<string, unknown>[]>('gumaata_donations', 'GET', undefined, '?order=created_at.desc&limit=50'));
 
       const incidents: IncidentReport[] = (rawInc || []).map((r) => ({
         id: String(r.id),
@@ -249,8 +359,8 @@ export const backendService = {
         category: (r.category as IncidentReport['category']) || 'other',
         severity: (r.severity as IncidentReport['severity']) || 'medium',
         clusterId: (r.cluster_id as ClusterId) || 'central_oromia',
-        legacy_zone_id: String(r.legacy_zone_id || 'east_shawa'),
-        zoneId: String(r.legacy_zone_id || 'east_shawa'),
+        legacy_zone_id: String(r.legacy_zone_id || 'east_shewa'),
+        zoneId: String(r.legacy_zone_id || 'east_shewa'),
         woreda: String(r.woreda || ''),
         kebele: String(r.kebele || ''),
         gare: r.gare ? String(r.gare) : undefined,
@@ -258,12 +368,16 @@ export const backendService = {
         affectedPeopleEstimated: Number(r.affected_people_estimated || 0),
         description: String(r.description || ''),
         reporterName: String(r.reporter_name || 'Field Reporter'),
-        reporterPhone: String(r.reporter_phone || ''),
+        reporterPhone: String(r.reporter_phone || 'Protected (Reg. 235)'),
         reporterRole: (r.reporter_role as IncidentReport['reporterRole']) || 'citizen',
         status: (r.status as IncidentReport['status']) || 'pending',
         statusNotes: r.status_notes ? String(r.status_notes) : undefined,
         createdAt: String(r.created_at || new Date().toISOString()),
         updatedAt: String(r.updated_at || r.created_at || new Date().toISOString()),
+        coordinates:
+          typeof r.lat === 'number' && typeof r.lng === 'number' ? { lat: r.lat, lng: r.lng } : undefined,
+        assignedHubId: r.assigned_hub_id ? String(r.assigned_hub_id) : undefined,
+        dispatchedGrainQtl: typeof r.dispatched_grain_qtl === 'number' ? r.dispatched_grain_qtl : undefined,
         urgentNeeds: Array.isArray(r.urgent_needs) ? (r.urgent_needs as string[]) : [],
       }));
 
@@ -339,7 +453,45 @@ export const backendService = {
         };
       });
 
-      return { incidents, donations, manifests, alerts };
+      const distributions: AidDistributionRecord[] = (rawDist || []).map((d) => ({
+        id: String(d.id),
+        receiptCode: String(d.receipt_code || d.id),
+        householdId: String(d.household_id || ''),
+        householdCode: String(d.household_code || ''),
+        headOfHousehold: String(d.head_of_household || 'Household'),
+        clusterId: (d.cluster_id as ClusterId) || 'south_oromia',
+        legacy_zone_id: String(d.legacy_zone_id || 'borena'),
+        woreda: String(d.woreda || ''),
+        kebele: String(d.kebele || ''),
+        hubId: String(d.hub_id || 'hub-yabelo'),
+        aidType: (d.aid_type as AidDistributionRecord['aidType']) || 'grain',
+        quantityDisplay: String(d.quantity_display || ''),
+        grainKg: Number(d.grain_kg || 0),
+        cashETB: Number(d.cash_etb || 0),
+        kitsCount: Number(d.kits_count || 0),
+        distributedBy: String(d.distributed_by || 'Kebele Committee'),
+        incidentTicket: d.incident_ticket ? String(d.incident_ticket) : undefined,
+        distributedAt: String(d.distributed_at || new Date().toISOString()),
+        qrPayload: String(d.qr_payload || ''),
+      }));
+
+      const rebalanceTransfers: ClusterRebalanceTransfer[] = (rawRebal || []).map((t) => ({
+        id: String(t.id),
+        transferCode: String(t.transfer_code || t.id),
+        fromHubId: String(t.from_hub_id),
+        toHubId: String(t.to_hub_id),
+        fromClusterId: (t.from_cluster_id as ClusterId) || 'southeast_oromia',
+        toClusterId: (t.to_cluster_id as ClusterId) || 'south_oromia',
+        grainQtl: Number(t.grain_qtl || 0),
+        medicalKits: Number(t.medical_kits || 0),
+        shelterKits: Number(t.shelter_kits || 0),
+        initiatedBy: String(t.initiated_by || 'Finfinnee HQ'),
+        reason: String(t.reason || 'Cluster rebalancing'),
+        status: (t.status as 'dispatched' | 'received') || 'dispatched',
+        timestamp: String(t.created_at || new Date().toISOString()),
+      }));
+
+      return { incidents, donations, manifests, alerts, distributions, rebalanceTransfers };
     } catch {
       return null;
     }

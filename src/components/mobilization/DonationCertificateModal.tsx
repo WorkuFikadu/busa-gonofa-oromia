@@ -1,8 +1,9 @@
 import React from 'react';
 import { MonetaryDonation } from '../../types';
 import { getClusterById } from '../../data/clustersData';
-import { Shield, Printer, X, Award, CheckCircle2, Smartphone, Clock, XCircle } from 'lucide-react';
+import { Shield, Printer, X, Award, CheckCircle2, Smartphone, Clock, XCircle, QrCode } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAppState } from '../../context/AppStateContext';
 import RealQRCode from '../common/RealQRCode';
 
 interface CertificateProps {
@@ -12,6 +13,7 @@ interface CertificateProps {
 
 const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClose }) => {
   const { language, getLocalized } = useLanguage();
+  const { openVerifyPortal } = useAppState();
   const cluster = getClusterById(donation.clusterId);
 
   const handlePrint = () => {
@@ -132,6 +134,16 @@ const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClos
         </div>
 
         <div className="flex items-center justify-end gap-3 mt-6 print:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openVerifyPortal(donation.smsReceiptCode || donation.transactionHash || donation.id);
+            }}
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gadaa-purple text-gadaa-purple font-bold text-sm hover:bg-gadaa-purple/10 transition-colors"
+          >
+            <QrCode className="w-4 h-4" /> Verify QR
+          </button>
           <button
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors"

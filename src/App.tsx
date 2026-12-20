@@ -7,6 +7,7 @@ import Footer from './components/layout/Footer';
 import HeroSection from './components/home/HeroSection';
 import ProgramsSection from './components/programs/ProgramsSection';
 import AnimatedCulturalBackdrop from './components/common/AnimatedCulturalBackdrop';
+import VerificationPortalModal from './components/common/VerificationPortalModal';
 import OromoCultureSection from './components/culture/OromoCultureSection';
 import {
   ClusterOverviewStrip,
@@ -17,6 +18,7 @@ const GovernanceStructureSection = lazy(() => import('./components/governance/Go
 const EarlyWarningSection = lazy(() => import('./components/early-warning/EarlyWarningSection'));
 const AssetMapSection = lazy(() => import('./components/asset-map/AssetMapSection'));
 const MobilizationSection = lazy(() => import('./components/mobilization/MobilizationSection'));
+const BeneficiaryLedgerSection = lazy(() => import('./components/beneficiaries/BeneficiaryLedgerSection'));
 const ClearinghouseSection = lazy(() => import('./components/clearinghouse/ClearinghouseSection'));
 const CrisisCenterSection = lazy(() => import('./components/crisis-center/CrisisCenterSection'));
 const RBACSection = lazy(() => import('./components/admin/RBACSection'));
@@ -137,6 +139,7 @@ const AppInner: React.FC = () => {
           {activeTab === 'early-warning' && <EarlyWarningSection />}
           {activeTab === 'asset-map' && <AssetMapSection />}
           {activeTab === 'mobilization' && <MobilizationSection />}
+          {activeTab === 'beneficiaries' && <BeneficiaryLedgerSection />}
           {activeTab === 'volunteer' && <VolunteerSection />}
           {activeTab === 'clearinghouse' && <ClearinghouseSection key="docs" initialView="documents" />}
           {activeTab === 'careers' && <ClearinghouseSection key="careers" initialView="careers" />}
@@ -152,6 +155,7 @@ const AppInner: React.FC = () => {
       </main>
 
       {!isAdminRoute && <Footer />}
+      <VerificationPortalModal />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppState } from '../../context/AppStateContext';
 import { zonesData } from '../../data/zonesData';
@@ -20,14 +20,17 @@ import {
   Database,
   RefreshCw,
   Sparkles,
-  Truck,
-  Package,
   ShieldCheck,
+  MapPin,
+  Camera,
+  X,
+  QrCode,
 } from 'lucide-react';
 import USSDSimulatorModal from './USSDSimulatorModal';
 import RealQRCode from '../common/RealQRCode';
 import SocialShareBar from '../common/SocialShareBar';
 import { analyzeHazardWithCopilot, TriageRecommendation } from '../../services/triageCopilot';
+import { captureCurrentGps, compressImageToDataUrl } from '../../utils/mediaAndGeo';
 
 const generateId = () => Math.random().toString(36).slice(2, 11).toUpperCase();
 const generateTicket = () => `BG-2026-${Math.floor(1000 + Math.random() * 8999)}`;
@@ -85,6 +88,10 @@ const CrisisCenterSection: React.FC = () => {
     setIsOfflineSimulated,
     offlinePendingCount,
     syncOfflineQueue,
+    deepLinkTicket,
+    setDeepLinkTicket,
+    openVerifyPortal,
+    warehouseHubs,
   } = useAppState();
   const [tab, setTab] = useState<'report' | 'track'>('report');
   const [trackCode, setTrackCode] = useState('');
@@ -95,6 +102,9 @@ const CrisisCenterSection: React.FC = () => {
   const [showUSSD, setShowUSSD] = useState(false);
   const [triageLoading, setTriageLoading] = useState(false);
   const [triageResult, setTriageResult] = useState<TriageRecommendation | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<{ loading: boolean; error?: string }>({ loading: false });
+  const [photoPreview, setPhotoPreview] = useState<{ dataUrl: string; sizeKb: number } | null>(null);
+  const [photoError, setPhotoError] = useState('');
 
   const [form, setForm] = useState({
     category: 'drought' as DisasterCategory,
@@ -111,10 +121,46 @@ const CrisisCenterSection: React.FC = () => {
     reporterPhone: '',
     reporterRole: 'citizen' as IncidentReport['reporterRole'],
     urgentNeedsInput: '',
+    coordinates: undefined as { lat: number; lng: number } | undefined,
   });
+
+  useEffect(() => {
+    if (!deepLinkTicket) return;
+    const found = incidents.find((i) => i.ticketNumber.toUpperCase() === deepLinkTicket.toUpperCase());
+    setTab('track');
+    setTrackCode(deepLinkTicket);
+    if (found) {
+      setTrackedIncident(found);
+      setTrackError(false);
+    }
+    setDeepLinkTicket('');
+  }, [deepLinkTicket, incidents, setDeepLinkTicket]);
 
   const clusterZones = zonesData.filter((z) => z.clusterId === form.clusterId);
   const isActuallyOffline = isOfflineSimulated || (typeof navigator !== 'undefined' && !navigator.onLine);
+
+  const handleCaptureGps = async () => {
+    setGpsStatus({ loading: true });
+    try {
+      const coords = await captureCurrentGps();
+      setForm((prev) => ({ ...prev, coordinates: coords }));
+      setGpsStatus({ loading: false });
+    } catch (err) {
+      setGpsStatus({ loading: false, error: err instanceof Error ? err.message : 'GPS failed' });
+    }
+  };
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPhotoError('');
+    try {
+      const compressed = await compressImageToDataUrl(file, 720, 0.72);
+      setPhotoPreview(compressed);
+    } catch (err) {
+      setPhotoError(err instanceof Error ? err.message : 'Could not process photo');
+    }
+  };
 
   const handleClusterChange = (cid: ClusterId) => {
     const firstZone = zonesData.find((z) => z.clusterId === cid);
@@ -133,6 +179,7 @@ const CrisisCenterSection: React.FC = () => {
       affectedPeople: Number(form.affectedPeopleEstimated) || 0,
       clusterId: form.clusterId,
       woreda: form.woreda,
+      availableHubs: warehouseHubs,
     });
     setTriageResult(result);
     setTriageLoading(false);
@@ -171,6 +218,8 @@ const CrisisCenterSection: React.FC = () => {
       status: 'pending',
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
+      photoUrl: photoPreview?.dataUrl,
+      coordinates: form.coordinates,
       urgentNeeds: form.urgentNeedsInput
         .split(',')
         .map((s) => s.trim())
@@ -180,6 +229,7 @@ const CrisisCenterSection: React.FC = () => {
     addIncident(incident);
     setQueuedNotice(isActuallyOffline);
     setSubmitted(incident);
+    setPhotoPreview(null);
   };
 
   const handleTrack = () => {
@@ -414,6 +464,81 @@ const CrisisCenterSection: React.FC = () => {
                 />
               </div>
 
+              {/* GPS Pin & Compressed Rural Photo Evidence */}
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-gadaa-green" /> Field GPS Coordinates
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleCaptureGps()}
+                      disabled={gpsStatus.loading}
+                      className="px-2.5 py-1 rounded-lg bg-gadaa-green hover:bg-gadaa-greenDark text-white text-[11px] font-bold disabled:opacity-50"
+                    >
+                      {gpsStatus.loading ? 'Locating...' : form.coordinates ? 'Refresh GPS' : 'Capture GPS Pin'}
+                    </button>
+                  </div>
+                  {form.coordinates ? (
+                    <div className="flex items-center justify-between text-[11px] font-mono bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-300 px-2.5 py-1.5 rounded-lg">
+                      <span>
+                        {form.coordinates.lat}, {form.coordinates.lng}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setForm((prev) => ({ ...prev, coordinates: undefined }))}
+                        className="text-slate-500 hover:text-red-600"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      {gpsStatus.error || 'Optional: attach exact lat/lng pin to appear directly on the 6-Cluster GIS Map.'}
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <Camera className="w-3.5 h-3.5 text-gadaa-purple" /> Field Photo (2G Compressed)
+                    </span>
+                    <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-gadaa-purple hover:bg-purple-800 text-white text-[11px] font-bold">
+                      {photoPreview ? 'Replace' : 'Attach Photo'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        onChange={(e) => void handlePhotoUpload(e)}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  {photoPreview ? (
+                    <div className="flex items-center gap-2.5 bg-white dark:bg-slate-900 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+                      <img src={photoPreview.dataUrl} alt="Field evidence" className="w-10 h-10 object-cover rounded" />
+                      <div className="flex-1 text-[11px]">
+                        <div className="font-bold text-emerald-700 dark:text-emerald-300">Compressed ({photoPreview.sizeKb} KB)</div>
+                        <div className="text-slate-400">Offline IndexedDB ready</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setPhotoPreview(null)}
+                        className="p-1 text-slate-400 hover:text-red-600"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-slate-500">
+                      {photoError || 'Auto-compressed to ~50 KB WebP/JPEG for rural offline caching.'}
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <input
                 type="number"
                 value={form.affectedPeopleEstimated}
@@ -582,16 +707,26 @@ const CrisisCenterSection: React.FC = () => {
                   darkColor="#08482a"
                 />
               </div>
-              <button
-                onClick={() => {
-                  setSubmitted(null);
-                  setTab('track');
-                  setTrackCode(submitted.ticketNumber);
-                }}
-                className="w-full border-2 border-gadaa-green text-gadaa-green py-3 rounded-xl font-bold text-sm hover:bg-gadaa-green/5 transition-colors"
-              >
-                Track This Report
-              </button>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => {
+                    setSubmitted(null);
+                    setTab('track');
+                    setTrackCode(submitted.ticketNumber);
+                    setTrackedIncident(submitted);
+                  }}
+                  className="flex-1 border-2 border-gadaa-green text-gadaa-green py-3 rounded-xl font-bold text-sm hover:bg-gadaa-green/5 transition-colors"
+                >
+                  Track This Report
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openVerifyPortal(submitted.ticketNumber)}
+                  className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gadaa-purple text-white font-bold text-sm hover:bg-purple-800 transition-colors"
+                >
+                  <QrCode className="w-4 h-4" /> Verify QR
+                </button>
+              </div>
             </div>
           ))}
 
@@ -694,6 +829,24 @@ const CrisisCenterSection: React.FC = () => {
                         </div>
                       ))}
                     </div>
+
+                    {trackedIncident.photoUrl && (
+                      <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900">
+                        <img
+                          src={trackedIncident.photoUrl}
+                          alt={`Field evidence for ${trackedIncident.ticketNumber}`}
+                          className="w-full max-h-56 object-cover"
+                        />
+                        <div className="px-3 py-1.5 text-[11px] text-slate-500 flex items-center justify-between">
+                          <span>Compressed Field Evidence Photo</span>
+                          {trackedIncident.coordinates && (
+                            <span className="font-mono">
+                              GPS: {trackedIncident.coordinates.lat}, {trackedIncident.coordinates.lng}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )}
 
                     {trackedIncident.statusNotes && (
                       <div className="bg-gadaa-green/5 dark:bg-gadaa-green/10 border border-gadaa-green/20 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300">

@@ -1,5 +1,5 @@
-import { DisasterCategory, ClusterId, IncidentReport } from '../types';
-import { warehouseHubs } from '../data/warehouseHubs';
+import { DisasterCategory, ClusterId, IncidentReport, WarehouseHub } from '../types';
+import { warehouseHubs as DEFAULT_WAREHOUSE_HUBS } from '../data/warehouseHubs';
 
 export interface TriageRecommendation {
   detectedCategory: DisasterCategory;
@@ -16,6 +16,7 @@ export interface TriageRecommendation {
     shelterKits: number;
     fodderBales: number;
   };
+  stockWarning?: string;
   suggestedNeeds: string[];
   rationale: {
     om: string;
@@ -60,9 +61,11 @@ export function runLocalTriageCopilot(input: {
   affectedPeople?: number;
   clusterId: ClusterId;
   woreda?: string;
+  availableHubs?: WarehouseHub[];
 }): TriageRecommendation {
   const text = `${input.description} ${input.woreda || ''}`.toLowerCase();
   const affected = Math.max(0, Number(input.affectedPeople || 0));
+  const hubsPool = input.availableHubs && input.availableHubs.length > 0 ? input.availableHubs : DEFAULT_WAREHOUSE_HUBS;
 
   // Detect best matching disaster category from trilingual text
   let detectedCategory: DisasterCategory = input.category || 'other';
@@ -92,22 +95,40 @@ export function runLocalTriageCopilot(input: {
   const recommendedSeverity: IncidentReport['severity'] =
     riskScore >= 78 ? 'critical' : riskScore >= 56 ? 'high' : riskScore >= 36 ? 'medium' : 'low';
 
-  const hub = warehouseHubs.find((h) => h.clusterId === input.clusterId) || warehouseHubs[0];
+  let hub = hubsPool.find((h) => h.clusterId === input.clusterId) || hubsPool[0];
   const baseScale = Math.max(1, Math.ceil((affected || 600) / 500));
 
-  const grainQuintals =
+  let grainQuintals =
     detectedCategory === 'livestock_disease' ? baseScale * 15 : baseScale * (recommendedSeverity === 'critical' ? 65 : 40);
   const waterTankers =
     detectedCategory === 'drought' ? Math.max(2, Math.ceil(baseScale * 0.8)) : detectedCategory === 'flood' ? 1 : 0;
-  const medicalKits = Math.max(4, baseScale * (criticalHits > 0 ? 12 : 6));
-  const shelterKits =
+  let medicalKits = Math.max(4, baseScale * (criticalHits > 0 ? 12 : 6));
+  let shelterKits =
     detectedCategory === 'flood' || detectedCategory === 'displacement' || detectedCategory === 'fire' || detectedCategory === 'landslide'
       ? Math.max(15, baseScale * 35)
       : Math.max(5, baseScale * 8);
   const fodderBales =
     detectedCategory === 'drought' || detectedCategory === 'livestock_disease' ? Math.max(40, baseScale * 80) : 0;
 
-  const etaHours = recommendedSeverity === 'critical' ? 4 : recommendedSeverity === 'high' ? 8 : 14;
+  let stockWarning: string | undefined;
+  let etaHours = recommendedSeverity === 'critical' ? 4 : recommendedSeverity === 'high' ? 8 : 14;
+
+  // Check real stateful hub reserves; reroute or warn if hub stock is constrained
+  if (hub.grainStockQtl < grainQuintals || hub.medicalKitsCount < medicalKits || hub.shelterKitsCount < shelterKits) {
+    const fallback = [...hubsPool]
+      .filter((h) => h.id !== hub.id && h.grainStockQtl >= grainQuintals && h.medicalKitsCount >= medicalKits)
+      .sort((a, b) => b.grainStockQtl - a.grainStockQtl)[0];
+    if (fallback) {
+      stockWarning = `Primary hub ${hub.name.en.split('—')[0].trim()} low on requested stock; rerouted to ${fallback.name.en}.`;
+      hub = fallback;
+      etaHours += 4;
+    } else {
+      grainQuintals = Math.min(grainQuintals, hub.grainStockQtl);
+      medicalKits = Math.min(medicalKits, hub.medicalKitsCount);
+      shelterKits = Math.min(shelterKits, hub.shelterKitsCount);
+      stockWarning = `Hub reserve capped dispatch to remaining stock (${hub.grainStockQtl.toLocaleString()} Qtl). Trigger Inter-Cluster Rebalance.`;
+    }
+  }
 
   const needsSet = new Set<string>();
   if (waterTankers > 0) needsSet.add('Emergency Water Tankers');
@@ -124,6 +145,7 @@ export function runLocalTriageCopilot(input: {
     assignedHubName: hub.name.en,
     assignedHubId: hub.id,
     etaHours,
+    stockWarning,
     dispatchPlan: {
       grainQuintals,
       waterTankers,
@@ -153,6 +175,7 @@ export async function analyzeHazardWithCopilot(input: {
   affectedPeople?: number;
   clusterId: ClusterId;
   woreda?: string;
+  availableHubs?: WarehouseHub[];
 }): Promise<TriageRecommendation> {
   const localResult = runLocalTriageCopilot(input);
   try {

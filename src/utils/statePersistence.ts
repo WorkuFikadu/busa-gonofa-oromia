@@ -5,6 +5,10 @@ export interface PersistedPortalState {
   volunteers?: unknown[];
   earlyWarningAlerts?: unknown[];
   auditLog?: unknown[];
+  warehouseHubs?: unknown[];
+  beneficiaries?: unknown[];
+  distributions?: unknown[];
+  rebalanceTransfers?: unknown[];
   tickerActive?: boolean;
   tickerMessage?: string;
   updatedAt?: string;

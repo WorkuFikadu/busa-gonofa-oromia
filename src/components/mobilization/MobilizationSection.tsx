@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppState } from '../../context/AppStateContext';
-import { warehouseHubs } from '../../data/warehouseHubs';
 import { clustersData, getClusterById } from '../../data/clustersData';
 import { zonesData } from '../../data/zonesData';
 import { MonetaryDonation, InKindDonationManifest, PropertyType, ClusterId } from '../../types';
@@ -1274,7 +1273,7 @@ const MonetaryPipeline: React.FC = () => {
 // ======== IN-KIND PIPELINE (MANA KUUSAA MIDHAANII) ========
 const InKindPipeline: React.FC = () => {
   const { getLocalized } = useLanguage();
-  const { addInKindManifest } = useAppState();
+  const { addInKindManifest, warehouseHubs } = useAppState();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [propertyType, setPropertyType] = useState<PropertyType>('grain');
   const [itemDescription, setItemDescription] = useState('');

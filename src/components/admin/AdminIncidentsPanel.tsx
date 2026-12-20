@@ -32,7 +32,7 @@ const SEVERITY_BADGE_MAP: Record<IncidentReport['severity'], string> = {
 };
 
 const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter }) => {
-  const { incidents, updateIncidentStatus, currentUser } = useAppState();
+  const { incidents, updateIncidentStatus, dispatchIncidentResources, warehouseHubs, currentUser } = useAppState();
   const { getLocalized } = useLanguage();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -197,6 +197,7 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
                   affectedPeople: inc.affectedPeopleEstimated,
                   clusterId: inc.clusterId,
                   woreda: inc.woreda,
+                  availableHubs: warehouseHubs,
                 });
                 return (
                   <tr key={inc.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
@@ -241,10 +242,27 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
                       <div className="text-[11px] text-slate-500 whitespace-nowrap">
                         {copilot.dispatchPlan.grainQuintals} Qtl · {copilot.dispatchPlan.waterTankers} Tankers
                       </div>
+                      {copilot.stockWarning && (
+                        <div className="text-[10px] text-amber-600 font-semibold max-w-[190px] truncate" title={copilot.stockWarning}>
+                          ⚠ {copilot.stockWarning}
+                        </div>
+                      )}
                       {canDispatch && inc.status !== 'dispatched' && inc.status !== 'resolved' && (
                         <button
                           type="button"
-                          onClick={() => updateIncidentStatus(inc.id, 'dispatched', copilot.rationale.en)}
+                          onClick={() =>
+                            dispatchIncidentResources(
+                              inc.id,
+                              {
+                                hubId: copilot.assignedHubId,
+                                grainQuintals: copilot.dispatchPlan.grainQuintals,
+                                waterTankers: copilot.dispatchPlan.waterTankers,
+                                medicalKits: copilot.dispatchPlan.medicalKits,
+                                shelterKits: copilot.dispatchPlan.shelterKits,
+                              },
+                              copilot.rationale.en
+                            )
+                          }
                           className="mt-1 px-2.5 py-0.5 rounded-lg bg-gadaa-green text-white text-[10px] font-bold hover:bg-gadaa-greenDark transition-colors"
                         >
                           AI Dispatch ({copilot.etaHours}h)
@@ -356,13 +374,31 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
               </div>
               <div className="bg-slate-50 dark:bg-slate-800/70 rounded-xl p-3">
                 <div className="text-slate-400 flex items-center gap-1">
-                  <MapPin className="w-3.5 h-3.5" /> Specific Site
+                  <MapPin className="w-3.5 h-3.5" /> Specific Site & GPS
                 </div>
                 <div className="font-semibold text-slate-800 dark:text-slate-200 mt-1">
-                  {selectedIncident.specificLocation}
+                  {selectedIncident.specificLocation || selectedIncident.woreda}
                 </div>
+                {selectedIncident.coordinates && (
+                  <div className="text-[11px] font-mono text-gadaa-green mt-0.5">
+                    GPS: {selectedIncident.coordinates.lat}, {selectedIncident.coordinates.lng}
+                  </div>
+                )}
               </div>
             </div>
+
+            {selectedIncident.photoUrl && (
+              <div className="rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
+                <img
+                  src={selectedIncident.photoUrl}
+                  alt={`Field evidence for ${selectedIncident.ticketNumber}`}
+                  className="w-full max-h-56 object-cover"
+                />
+                <div className="px-3 py-1.5 text-[11px] text-slate-500">
+                  Attached Field Evidence Photo (2G Compressed)
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Field Description</h4>

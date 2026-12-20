@@ -284,6 +284,12 @@ export interface IncidentReport {
   createdAt: string;
   updatedAt: string;
   photoUrl?: string;
+  coordinates?: { lat: number; lng: number };
+  assignedHubId?: string;
+  dispatchedGrainQtl?: number;
+  dispatchedWaterTankers?: number;
+  dispatchedMedicalKits?: number;
+  dispatchedShelterKits?: number;
   urgentNeeds: string[];
   syncedFromOffline?: boolean;
 }
@@ -355,4 +361,96 @@ export interface EarlyWarningDispatchAlert {
   message: LocalizedText;
   timestamp: string;
   recipientsReached: number;
+}
+
+export type VulnerabilityFlag =
+  | 'pregnant_lactating'
+  | 'elderly'
+  | 'child_headed'
+  | 'idp_displaced'
+  | 'pastoralist_loss'
+  | 'disability';
+
+export interface BeneficiaryHousehold {
+  id: string;
+  householdCode: string;
+  headOfHousehold: string;
+  idNumberMasked: string;
+  idHash: string;
+  clusterId: ClusterId;
+  legacy_zone_id: string;
+  woreda: string;
+  kebele: string;
+  gare: string;
+  familySize: number;
+  vulnerabilityFlags: VulnerabilityFlag[];
+  phoneMasked?: string;
+  registeredAt: string;
+  lastAidReceivedAt?: string;
+  status: 'verified' | 'priority' | 'stabilized';
+  syncedFromOffline?: boolean;
+}
+
+export type AidDistributionType =
+  | 'grain'
+  | 'water'
+  | 'cash_gumaata'
+  | 'shelter_nfi'
+  | 'medical_cmam';
+
+export interface AidDistributionRecord {
+  id: string;
+  receiptCode: string;
+  householdId: string;
+  householdCode: string;
+  headOfHousehold: string;
+  clusterId: ClusterId;
+  legacy_zone_id: string;
+  woreda: string;
+  kebele: string;
+  hubId: string;
+  aidType: AidDistributionType;
+  quantityDisplay: string;
+  grainKg?: number;
+  cashETB?: number;
+  kitsCount?: number;
+  distributedBy: string;
+  incidentTicket?: string;
+  distributedAt: string;
+  qrPayload: string;
+  syncedFromOffline?: boolean;
+}
+
+export interface ClusterRebalanceTransfer {
+  id: string;
+  transferCode: string;
+  fromHubId: string;
+  toHubId: string;
+  fromClusterId: ClusterId;
+  toClusterId: ClusterId;
+  grainQtl: number;
+  medicalKits: number;
+  shelterKits: number;
+  initiatedBy: string;
+  reason: string;
+  status: 'dispatched' | 'received';
+  timestamp: string;
+}
+
+export interface WeatherTelemetrySnapshot {
+  clusterId: ClusterId;
+  hubName: string;
+  lat: number;
+  lng: number;
+  tempMaxC: number;
+  rain24hMm: number;
+  rain7dMm: number;
+  soilMoisturePct: number;
+  windKmh: number;
+  floodRisk: 'normal' | 'watch' | 'severe';
+  droughtStress: 'normal' | 'watch' | 'severe';
+  advisoryEn: string;
+  advisoryOm: string;
+  fetchedAt: string;
+  source: 'open-meteo-live' | 'cached-offline';
 }

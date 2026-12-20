@@ -10,16 +10,26 @@ import {
   ClusterId,
   EarlyWarningDispatchAlert,
   VolunteerHourEntry,
+  WarehouseHub,
+  BeneficiaryHousehold,
+  AidDistributionRecord,
+  ClusterRebalanceTransfer,
 } from '../types';
 import {
   getOfflineIncidentsAsync,
   getOfflineManifestsAsync,
   getOfflineVolunteersAsync,
+  getOfflineBeneficiariesAsync,
+  getOfflineDistributionsAsync,
   clearOfflineIncidents,
   clearOfflineManifests,
   clearOfflineVolunteers,
+  clearOfflineBeneficiaries,
+  clearOfflineDistributions,
   saveOfflineIncident,
   saveOfflineManifest,
+  saveOfflineBeneficiary,
+  saveOfflineDistribution,
 } from '../utils/offlineQueue';
 import {
   loadPersistedState,
@@ -27,11 +37,40 @@ import {
   clearPersistedState,
 } from '../utils/statePersistence';
 import { backendService, isSupabaseConfigured } from '../services/backendService';
+import { warehouseHubs as INITIAL_WAREHOUSE_HUBS } from '../data/warehouseHubs';
+
+export interface DispatchResourcesPlan {
+  hubId: string;
+  grainQuintals: number;
+  waterTankers: number;
+  medicalKits: number;
+  shelterKits: number;
+}
 
 interface AppStateContextType {
   incidents: IncidentReport[];
   addIncident: (incident: IncidentReport) => void;
   updateIncidentStatus: (id: string, status: IncidentReport['status'], notes: string) => void;
+  dispatchIncidentResources: (id: string, plan: DispatchResourcesPlan, notes: string) => void;
+
+  warehouseHubs: WarehouseHub[];
+  rebalanceTransfers: ClusterRebalanceTransfer[];
+  executeClusterRebalance: (params: {
+    fromHubId: string;
+    toHubId: string;
+    grainQtl: number;
+    medicalKits: number;
+    shelterKits: number;
+    reason: string;
+  }) => { ok: boolean; error?: string };
+
+  beneficiaries: BeneficiaryHousehold[];
+  distributions: AidDistributionRecord[];
+  registerBeneficiary: (household: BeneficiaryHousehold) => { ok: boolean; error?: string };
+  recordAidDistribution: (
+    record: AidDistributionRecord,
+    allowOverride?: boolean
+  ) => { ok: boolean; error?: string };
 
   monetaryDonations: MonetaryDonation[];
   addMonetaryDonation: (donation: MonetaryDonation) => void;
@@ -81,6 +120,13 @@ interface AppStateContextType {
   logout: () => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
+
+  verifyModalOpen: boolean;
+  verifyInitialCode: string;
+  openVerifyPortal: (code?: string) => void;
+  closeVerifyPortal: () => void;
+  deepLinkTicket: string;
+  setDeepLinkTicket: (code: string) => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -487,8 +533,143 @@ const SEED_AUDIT: AuditLogEntry[] = [
   },
 ];
 
+const SEED_BENEFICIARIES: BeneficiaryHousehold[] = [
+  {
+    id: 'hh-001',
+    householdCode: 'BG-HH-BOR-1042',
+    headOfHousehold: 'Galma Guyo Sora',
+    idNumberMasked: 'FAYDA-****-8821',
+    idHash: 'idhash-8821-bor',
+    clusterId: 'south_oromia',
+    legacy_zone_id: 'borena',
+    woreda: 'Dillo',
+    kebele: 'Toma Gayo',
+    gare: 'Garee 02',
+    familySize: 7,
+    vulnerabilityFlags: ['pastoralist_loss', 'pregnant_lactating'],
+    phoneMasked: '0911-***-567',
+    registeredAt: '2026-11-18T08:00:00Z',
+    lastAidReceivedAt: '2026-11-24T10:30:00Z',
+    status: 'priority',
+  },
+  {
+    id: 'hh-002',
+    householdCode: 'BG-HH-ESH-2091',
+    headOfHousehold: 'Ayantu Taddesse',
+    idNumberMasked: 'KEB-****-4410',
+    idHash: 'idhash-4410-esh',
+    clusterId: 'central_oromia',
+    legacy_zone_id: 'east_shewa',
+    woreda: 'Bora',
+    kebele: 'Araya Metta',
+    gare: 'Garee 04',
+    familySize: 5,
+    vulnerabilityFlags: ['idp_displaced', 'elderly'],
+    phoneMasked: '0922-***-678',
+    registeredAt: '2026-11-22T09:15:00Z',
+    lastAidReceivedAt: '2026-11-25T14:15:00Z',
+    status: 'verified',
+  },
+  {
+    id: 'hh-003',
+    householdCode: 'BG-HH-EWL-3318',
+    headOfHousehold: 'Chala Bekele Wirtu',
+    idNumberMasked: 'FAYDA-****-1920',
+    idHash: 'idhash-1920-ewl',
+    clusterId: 'west_oromia',
+    legacy_zone_id: 'east_wollega',
+    woreda: 'Sibu Sire',
+    kebele: 'Holomo Guda',
+    gare: 'Garee 01',
+    familySize: 6,
+    vulnerabilityFlags: ['idp_displaced', 'child_headed'],
+    phoneMasked: '0933-***-789',
+    registeredAt: '2026-11-24T06:40:00Z',
+    status: 'priority',
+  },
+];
+
+const SEED_DISTRIBUTIONS: AidDistributionRecord[] = [
+  {
+    id: 'dist-001',
+    receiptCode: 'BG-DIST-2026-7104',
+    householdId: 'hh-001',
+    householdCode: 'BG-HH-BOR-1042',
+    headOfHousehold: 'Galma Guyo Sora',
+    clusterId: 'south_oromia',
+    legacy_zone_id: 'borena',
+    woreda: 'Dillo',
+    kebele: 'Toma Gayo',
+    hubId: 'hub-yabelo',
+    aidType: 'grain',
+    quantityDisplay: '150 Kg Fortified Wheat & Beans',
+    grainKg: 150,
+    distributedBy: 'Dillo Kebele Gadisa Committee',
+    incidentTicket: 'BG-2026-4421',
+    distributedAt: '2026-11-24T10:30:00Z',
+    qrPayload: 'BG-DIST|BG-DIST-2026-7104|BG-HH-BOR-1042|150KG',
+  },
+  {
+    id: 'dist-002',
+    receiptCode: 'BG-DIST-2026-7189',
+    householdId: 'hh-002',
+    householdCode: 'BG-HH-ESH-2091',
+    headOfHousehold: 'Ayantu Taddesse',
+    clusterId: 'central_oromia',
+    legacy_zone_id: 'east_shewa',
+    woreda: 'Bora',
+    kebele: 'Araya Metta',
+    hubId: 'hub-adama',
+    aidType: 'cash_gumaata',
+    quantityDisplay: 'ETB 4,500 Flood Displacement Cash Grant',
+    cashETB: 4500,
+    distributedBy: 'Central Cluster Finance & Kebele Officer',
+    incidentTicket: 'BG-2026-7734',
+    distributedAt: '2026-11-25T14:15:00Z',
+    qrPayload: 'BG-DIST|BG-DIST-2026-7189|BG-HH-ESH-2091|ETB4500',
+  },
+];
+
+const SEED_REBALANCES: ClusterRebalanceTransfer[] = [
+  {
+    id: 'reb-001',
+    transferCode: 'BG-REB-2026-091',
+    fromHubId: 'hub-robe',
+    toHubId: 'hub-yabelo',
+    fromClusterId: 'southeast_oromia',
+    toClusterId: 'south_oromia',
+    grainQtl: 12000,
+    medicalKits: 400,
+    shelterKits: 250,
+    initiatedBy: 'Finfinnee Executive HQ (Inter-Cluster Logistics)',
+    reason: 'Surplus Bale harvest transfer to bolster Borana drought water & nutrition corridor',
+    status: 'dispatched',
+    timestamp: '2026-11-26T13:15:00Z',
+  },
+];
+
+const VALID_TABS = new Set([
+  'home',
+  'culture',
+  'governance',
+  'early-warning',
+  'asset-map',
+  'mobilization',
+  'beneficiaries',
+  'volunteer',
+  'clearinghouse',
+  'careers',
+  'crisis-center',
+  'programs',
+  'rbac-admin',
+]);
+
 export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [incidents, setIncidents] = useState<IncidentReport[]>(SEED_INCIDENTS);
+  const [warehouseHubs, setWarehouseHubs] = useState<WarehouseHub[]>(INITIAL_WAREHOUSE_HUBS);
+  const [beneficiaries, setBeneficiaries] = useState<BeneficiaryHousehold[]>(SEED_BENEFICIARIES);
+  const [distributions, setDistributions] = useState<AidDistributionRecord[]>(SEED_DISTRIBUTIONS);
+  const [rebalanceTransfers, setRebalanceTransfers] = useState<ClusterRebalanceTransfer[]>(SEED_REBALANCES);
   const [monetaryDonations, setMonetaryDonations] = useState<MonetaryDonation[]>(SEED_DONATIONS);
   const [inKindManifests, setInKindManifests] = useState<InKindDonationManifest[]>(SEED_MANIFESTS);
   const [volunteers, setVolunteers] = useState<Volunteer[]>(SEED_VOLUNTEERS);
@@ -496,7 +677,26 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [auditLog, setAuditLog] = useState<AuditLogEntry[]>(SEED_AUDIT);
   const [tickerActive, setTickerActive] = useState(true);
   const [tickerMessage, setTickerMessage] = useState('');
-  const [activeTab, setActiveTab] = useState('home');
+  const [activeTab, setActiveTabState] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'home';
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (tabParam && VALID_TABS.has(tabParam)) return tabParam;
+    if (params.get('ticket')) return 'crisis-center';
+    return 'home';
+  });
+  const [verifyModalOpen, setVerifyModalOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return Boolean(new URLSearchParams(window.location.search).get('verify'));
+  });
+  const [verifyInitialCode, setVerifyInitialCode] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('verify') || '';
+  });
+  const [deepLinkTicket, setDeepLinkTicket] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return new URLSearchParams(window.location.search).get('ticket') || '';
+  });
   const [selectedClusterFilter, setSelectedClusterFilter] = useState<ClusterId | 'all'>('all');
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
   const [offlinePendingCount, setOfflinePendingCount] = useState(0);
@@ -520,13 +720,58 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   });
   const hydratedRef = useRef(false);
 
+  const syncUrlParams = useCallback((nextTab: string, verifyCode?: string | null) => {
+    if (typeof window === 'undefined') return;
+    try {
+      const url = new URL(window.location.href);
+      if (nextTab && nextTab !== 'home') {
+        url.searchParams.set('tab', nextTab);
+      } else {
+        url.searchParams.delete('tab');
+      }
+      if (verifyCode === null) {
+        url.searchParams.delete('verify');
+      } else if (typeof verifyCode === 'string' && verifyCode.trim()) {
+        url.searchParams.set('verify', verifyCode.trim());
+      }
+      window.history.replaceState({}, '', url.toString());
+    } catch {
+      // Ignore history API restrictions
+    }
+  }, []);
+
+  const setActiveTab = useCallback(
+    (tab: string) => {
+      const normalized = VALID_TABS.has(tab) ? tab : 'home';
+      setActiveTabState(normalized);
+      syncUrlParams(normalized);
+    },
+    [syncUrlParams]
+  );
+
+  const openVerifyPortal = useCallback(
+    (code: string = '') => {
+      setVerifyInitialCode(code);
+      setVerifyModalOpen(true);
+      syncUrlParams(activeTab, code || null);
+    },
+    [activeTab, syncUrlParams]
+  );
+
+  const closeVerifyPortal = useCallback(() => {
+    setVerifyModalOpen(false);
+    syncUrlParams(activeTab, null);
+  }, [activeTab, syncUrlParams]);
+
   const refreshOfflineCount = useCallback(async () => {
-    const [inc, man, vol] = await Promise.all([
+    const [inc, man, vol, ben, dist] = await Promise.all([
       getOfflineIncidentsAsync(),
       getOfflineManifestsAsync(),
       getOfflineVolunteersAsync(),
+      getOfflineBeneficiariesAsync(),
+      getOfflineDistributionsAsync(),
     ]);
-    setOfflinePendingCount(inc.length + man.length + vol.length);
+    setOfflinePendingCount(inc.length + man.length + vol.length + ben.length + dist.length);
   }, []);
 
   const refreshFromCloud = useCallback(async (): Promise<number> => {
@@ -569,6 +814,22 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setEarlyWarningAlerts((prev) => {
         const ids = new Set(prev.map((p) => p.id));
         const incoming = cloud.alerts.filter((a) => !ids.has(a.id));
+        mergedCount += incoming.length;
+        return [...incoming, ...prev];
+      });
+    }
+    if (cloud.distributions.length > 0) {
+      setDistributions((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        const incoming = cloud.distributions.filter((d) => !ids.has(d.id));
+        mergedCount += incoming.length;
+        return [...incoming, ...prev];
+      });
+    }
+    if (cloud.rebalanceTransfers.length > 0) {
+      setRebalanceTransfers((prev) => {
+        const ids = new Set(prev.map((p) => p.id));
+        const incoming = cloud.rebalanceTransfers.filter((t) => !ids.has(t.id));
         mergedCount += incoming.length;
         return [...incoming, ...prev];
       });
@@ -640,6 +901,18 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (Array.isArray(persisted.auditLog) && persisted.auditLog.length > 0) {
           setAuditLog(persisted.auditLog as AuditLogEntry[]);
         }
+        if (Array.isArray(persisted.warehouseHubs) && persisted.warehouseHubs.length > 0) {
+          setWarehouseHubs(persisted.warehouseHubs as WarehouseHub[]);
+        }
+        if (Array.isArray(persisted.beneficiaries) && persisted.beneficiaries.length > 0) {
+          setBeneficiaries(persisted.beneficiaries as BeneficiaryHousehold[]);
+        }
+        if (Array.isArray(persisted.distributions) && persisted.distributions.length > 0) {
+          setDistributions(persisted.distributions as AidDistributionRecord[]);
+        }
+        if (Array.isArray(persisted.rebalanceTransfers) && persisted.rebalanceTransfers.length > 0) {
+          setRebalanceTransfers(persisted.rebalanceTransfers as ClusterRebalanceTransfer[]);
+        }
         if (typeof persisted.tickerActive === 'boolean') {
           setTickerActive(persisted.tickerActive);
         }
@@ -668,6 +941,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       volunteers,
       earlyWarningAlerts,
       auditLog,
+      warehouseHubs,
+      beneficiaries,
+      distributions,
+      rebalanceTransfers,
       tickerActive,
       tickerMessage,
     });
@@ -678,6 +955,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     volunteers,
     earlyWarningAlerts,
     auditLog,
+    warehouseHubs,
+    beneficiaries,
+    distributions,
+    rebalanceTransfers,
     tickerActive,
     tickerMessage,
   ]);
@@ -759,6 +1040,259 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       );
     },
     [incidents, logAction]
+  );
+
+  const dispatchIncidentResources = useCallback(
+    (id: string, plan: DispatchResourcesPlan, notes: string) => {
+      const inc = incidents.find((i) => i.id === id);
+      setIncidents((prev) =>
+        prev.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status: 'dispatched',
+                statusNotes: notes,
+                assignedHubId: plan.hubId,
+                dispatchedGrainQtl: plan.grainQuintals,
+                dispatchedWaterTankers: plan.waterTankers,
+                dispatchedMedicalKits: plan.medicalKits,
+                dispatchedShelterKits: plan.shelterKits,
+                updatedAt: new Date().toISOString(),
+              }
+            : item
+        )
+      );
+
+      setWarehouseHubs((prev) =>
+        prev.map((hub) => {
+          if (hub.id !== plan.hubId) return hub;
+          const nextGrain = Math.max(0, hub.grainStockQtl - plan.grainQuintals);
+          const nextMed = Math.max(0, hub.medicalKitsCount - plan.medicalKits);
+          const nextShelter = Math.max(0, hub.shelterKitsCount - plan.shelterKits);
+          const deductedTons = Math.round(plan.grainQuintals * 0.1 + (plan.medicalKits + plan.shelterKits) * 0.02);
+          return {
+            ...hub,
+            grainStockQtl: nextGrain,
+            medicalKitsCount: nextMed,
+            shelterKitsCount: nextShelter,
+            currentStockTons: Math.max(0, hub.currentStockTons - deductedTons),
+            kebeleDistributionCount: hub.kebeleDistributionCount + 1,
+          };
+        })
+      );
+
+      void backendService.updateIncident(id, 'dispatched', notes, {
+        assignedHubId: plan.hubId,
+        dispatchedGrainQtl: plan.grainQuintals,
+        dispatchedWaterTankers: plan.waterTankers,
+        dispatchedMedicalKits: plan.medicalKits,
+        dispatchedShelterKits: plan.shelterKits,
+      });
+
+      logAction(
+        'INCIDENT_RESOURCES_DISPATCHED',
+        'Mana Kuusaa Dispatch',
+        `Dispatched ${plan.grainQuintals} Qtl grain, ${plan.waterTankers} water tankers, ${plan.medicalKits} med kits & ${plan.shelterKits} shelter kits from ${plan.hubId} for ${inc?.ticketNumber || id}`,
+        'SUCCESS',
+        inc?.clusterId
+      );
+    },
+    [incidents, logAction]
+  );
+
+  const executeClusterRebalance = useCallback(
+    (params: {
+      fromHubId: string;
+      toHubId: string;
+      grainQtl: number;
+      medicalKits: number;
+      shelterKits: number;
+      reason: string;
+    }): { ok: boolean; error?: string } => {
+      if (params.fromHubId === params.toHubId) {
+        return { ok: false, error: 'Source and destination hubs must differ.' };
+      }
+      const fromHub = warehouseHubs.find((h) => h.id === params.fromHubId);
+      const toHub = warehouseHubs.find((h) => h.id === params.toHubId);
+      if (!fromHub || !toHub) {
+        return { ok: false, error: 'Invalid warehouse hub selected.' };
+      }
+      if (params.grainQtl < 0 || params.medicalKits < 0 || params.shelterKits < 0) {
+        return { ok: false, error: 'Transfer quantities must be positive.' };
+      }
+      if (params.grainQtl === 0 && params.medicalKits === 0 && params.shelterKits === 0) {
+        return { ok: false, error: 'Specify at least one commodity to transfer.' };
+      }
+      if (
+        params.grainQtl > fromHub.grainStockQtl ||
+        params.medicalKits > fromHub.medicalKitsCount ||
+        params.shelterKits > fromHub.shelterKitsCount
+      ) {
+        return { ok: false, error: `Insufficient reserve in ${fromHub.name.en} for this transfer.` };
+      }
+
+      const transferTons = Math.round(params.grainQtl * 0.1 + (params.medicalKits + params.shelterKits) * 0.02);
+      setWarehouseHubs((prev) =>
+        prev.map((h) => {
+          if (h.id === fromHub.id) {
+            return {
+              ...h,
+              grainStockQtl: h.grainStockQtl - params.grainQtl,
+              medicalKitsCount: h.medicalKitsCount - params.medicalKits,
+              shelterKitsCount: h.shelterKitsCount - params.shelterKits,
+              currentStockTons: Math.max(0, h.currentStockTons - transferTons),
+            };
+          }
+          if (h.id === toHub.id) {
+            return {
+              ...h,
+              grainStockQtl: h.grainStockQtl + params.grainQtl,
+              medicalKitsCount: h.medicalKitsCount + params.medicalKits,
+              shelterKitsCount: h.shelterKitsCount + params.shelterKits,
+              currentStockTons: Math.min(h.capacityTons, h.currentStockTons + transferTons),
+            };
+          }
+          return h;
+        })
+      );
+
+      const transfer: ClusterRebalanceTransfer = {
+        id: `reb-${generateId()}`,
+        transferCode: `BG-REB-2026-${Math.floor(100 + Math.random() * 899)}`,
+        fromHubId: fromHub.id,
+        toHubId: toHub.id,
+        fromClusterId: fromHub.clusterId,
+        toClusterId: toHub.clusterId,
+        grainQtl: params.grainQtl,
+        medicalKits: params.medicalKits,
+        shelterKits: params.shelterKits,
+        initiatedBy: currentUser?.fullName || 'Finfinnee Inter-Cluster Desk',
+        reason: params.reason.trim() || 'Inter-cluster surplus-to-deficit reserve rebalance',
+        status: 'dispatched',
+        timestamp: new Date().toISOString(),
+      };
+      setRebalanceTransfers((prev) => [transfer, ...prev]);
+      void backendService.persistRebalanceTransfer(transfer);
+      logAction(
+        'CLUSTER_STOCK_REBALANCED',
+        'Inter-Cluster Logistics',
+        `${transfer.transferCode}: Moved ${params.grainQtl.toLocaleString()} Qtl grain, ${params.medicalKits} med & ${params.shelterKits} shelter kits from ${fromHub.clusterId} → ${toHub.clusterId}`,
+        'WARNING',
+        toHub.clusterId
+      );
+      return { ok: true };
+    },
+    [currentUser, logAction, warehouseHubs]
+  );
+
+  const registerBeneficiary = useCallback(
+    (household: BeneficiaryHousehold): { ok: boolean; error?: string } => {
+      const duplicate = beneficiaries.find(
+        (b) => b.idHash === household.idHash || b.householdCode === household.householdCode
+      );
+      if (duplicate) {
+        return {
+          ok: false,
+          error: `Duplicate household ID detected (${duplicate.householdCode} in ${duplicate.woreda}).`,
+        };
+      }
+      const actuallyOffline = isOfflineSimulated || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (actuallyOffline) {
+        saveOfflineBeneficiary(household);
+        setOfflinePendingCount((c) => c + 1);
+        logAction(
+          'OFFLINE_BENEFICIARY_QUEUED',
+          'Kebele Beneficiary Registry',
+          `Queued household ${household.householdCode} (${household.kebele}) in IndexedDB`,
+          'WARNING',
+          household.clusterId
+        );
+        return { ok: true };
+      }
+      setBeneficiaries((prev) => [household, ...prev]);
+      void backendService.persistBeneficiary(household);
+      logAction(
+        'BENEFICIARY_REGISTERED',
+        'Kebele Beneficiary Registry',
+        `Registered household ${household.householdCode} (size ${household.familySize}) in ${household.woreda} / ${household.kebele}`,
+        'SUCCESS',
+        household.clusterId
+      );
+      return { ok: true };
+    },
+    [beneficiaries, isOfflineSimulated, logAction]
+  );
+
+  const recordAidDistribution = useCallback(
+    (record: AidDistributionRecord, allowOverride: boolean = false): { ok: boolean; error?: string } => {
+      const fourteenDaysMs = 14 * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+      const recentSameAid = distributions.find(
+        (d) =>
+          d.householdId === record.householdId &&
+          d.aidType === record.aidType &&
+          nowMs - new Date(d.distributedAt).getTime() < fourteenDaysMs
+      );
+      if (recentSameAid && !allowOverride) {
+        return {
+          ok: false,
+          error: `Duplicate-claim guard: ${record.householdCode} already received ${record.aidType.replace('_', ' ')} on ${new Date(
+            recentSameAid.distributedAt
+          ).toLocaleDateString()} (${recentSameAid.receiptCode}). Enable supervisor override if emergency double-ration is authorized.`,
+        };
+      }
+
+      const actuallyOffline = isOfflineSimulated || (typeof navigator !== 'undefined' && !navigator.onLine);
+      if (actuallyOffline) {
+        saveOfflineDistribution(record);
+        setOfflinePendingCount((c) => c + 1);
+        logAction(
+          'OFFLINE_DISTRIBUTION_QUEUED',
+          'Last-Mile Aid Ledger',
+          `Queued distribution ${record.receiptCode} for ${record.householdCode} in IndexedDB`,
+          'WARNING',
+          record.clusterId
+        );
+        return { ok: true };
+      }
+
+      setDistributions((prev) => [record, ...prev]);
+      setBeneficiaries((prev) =>
+        prev.map((b) =>
+          b.id === record.householdId
+            ? { ...b, lastAidReceivedAt: record.distributedAt, status: 'stabilized' }
+            : b
+        )
+      );
+
+      // Update stateful hub reserves
+      setWarehouseHubs((prev) =>
+        prev.map((hub) => {
+          if (hub.id !== record.hubId) return hub;
+          const deductedQtl = record.aidType === 'grain' && record.grainKg ? Math.round(record.grainKg / 100) : 0;
+          const deductedMed = record.aidType === 'medical_cmam' ? record.kitsCount || 1 : 0;
+          const deductedShelter = record.aidType === 'shelter_nfi' ? record.kitsCount || 1 : 0;
+          return {
+            ...hub,
+            grainStockQtl: Math.max(0, hub.grainStockQtl - deductedQtl),
+            medicalKitsCount: Math.max(0, hub.medicalKitsCount - deductedMed),
+            shelterKitsCount: Math.max(0, hub.shelterKitsCount - deductedShelter),
+            kebeleDistributionCount: hub.kebeleDistributionCount + 1,
+          };
+        })
+      );
+
+      void backendService.persistDistribution(record);
+      logAction(
+        'AID_DISTRIBUTED_TO_HOUSEHOLD',
+        'Last-Mile Aid Ledger',
+        `${record.receiptCode}: ${record.quantityDisplay} delivered to ${record.headOfHousehold} (${record.householdCode}, ${record.kebele})`,
+        'SUCCESS',
+        record.clusterId
+      );
+      return { ok: true };
+    },
+    [distributions, isOfflineSimulated, logAction]
   );
 
   const addMonetaryDonation = useCallback(
@@ -864,6 +1398,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     status: InKindDonationManifest['status'],
     officerName: string = 'System'
   ) => {
+    const target = inKindManifests.find((m) => m.id === id);
     setInKindManifests((prev) =>
       prev.map((m) =>
         m.id === id
@@ -876,7 +1411,55 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           : m
       )
     );
-    logAction('MANIFEST_UPDATE', 'Mana Kuusaa Pipeline', `Manifest ${id} status changed to ${status} by ${officerName}`);
+
+    if (target && status === 'verified_ingested' && target.status !== 'verified_ingested') {
+      const addedTons = Math.max(1, Math.round(target.estimatedWeightKg / 1000));
+      const addedQtl = target.propertyType === 'grain' ? Math.max(1, Math.round(target.estimatedWeightKg / 100)) : 0;
+      const addedLivestock = target.propertyType === 'livestock' ? Math.max(1, parseInt(target.quantityUnits, 10) || 10) : 0;
+      const addedMed = target.propertyType === 'medical_nutrition' ? Math.max(1, parseInt(target.quantityUnits, 10) || 20) : 0;
+      const addedShelter =
+        target.propertyType === 'building_equipment' || target.propertyType === 'water_storage'
+          ? Math.max(1, parseInt(target.quantityUnits, 10) || 10)
+          : 0;
+
+      setWarehouseHubs((prev) =>
+        prev.map((hub) =>
+          hub.id === target.allocatedWarehouseId
+            ? {
+                ...hub,
+                currentStockTons: Math.min(hub.capacityTons, hub.currentStockTons + addedTons),
+                grainStockQtl: hub.grainStockQtl + addedQtl,
+                livestockHoldingHead: hub.livestockHoldingHead + addedLivestock,
+                medicalKitsCount: hub.medicalKitsCount + addedMed,
+                shelterKitsCount: hub.shelterKitsCount + addedShelter,
+              }
+            : hub
+        )
+      );
+    } else if (target && status === 'distributed' && target.status !== 'distributed') {
+      const removedTons = Math.max(1, Math.round(target.estimatedWeightKg / 1000));
+      const removedQtl = target.propertyType === 'grain' ? Math.max(1, Math.round(target.estimatedWeightKg / 100)) : 0;
+      setWarehouseHubs((prev) =>
+        prev.map((hub) =>
+          hub.id === target.allocatedWarehouseId
+            ? {
+                ...hub,
+                currentStockTons: Math.max(0, hub.currentStockTons - removedTons),
+                grainStockQtl: Math.max(0, hub.grainStockQtl - removedQtl),
+                kebeleDistributionCount: hub.kebeleDistributionCount + 1,
+              }
+            : hub
+        )
+      );
+    }
+
+    logAction(
+      'MANIFEST_UPDATE',
+      'Mana Kuusaa Pipeline',
+      `Manifest ${target?.trackingCode || id} status changed to ${status} by ${officerName}`,
+      'SUCCESS',
+      target?.clusterId
+    );
   };
 
   const addVolunteer = (volunteer: Volunteer) => {
@@ -942,12 +1525,20 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const syncOfflineQueue = useCallback(async (): Promise<number> => {
-    const [queuedIncidents, queuedManifests, queuedVolunteers] = await Promise.all([
-      getOfflineIncidentsAsync(),
-      getOfflineManifestsAsync(),
-      getOfflineVolunteersAsync(),
-    ]);
-    const total = queuedIncidents.length + queuedManifests.length + queuedVolunteers.length;
+    const [queuedIncidents, queuedManifests, queuedVolunteers, queuedBeneficiaries, queuedDistributions] =
+      await Promise.all([
+        getOfflineIncidentsAsync(),
+        getOfflineManifestsAsync(),
+        getOfflineVolunteersAsync(),
+        getOfflineBeneficiariesAsync(),
+        getOfflineDistributionsAsync(),
+      ]);
+    const total =
+      queuedIncidents.length +
+      queuedManifests.length +
+      queuedVolunteers.length +
+      queuedBeneficiaries.length +
+      queuedDistributions.length;
     if (total === 0) return 0;
 
     if (queuedIncidents.length > 0) {
@@ -967,6 +1558,18 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       queuedVolunteers.forEach((v) => void backendService.persistVolunteer(v));
       clearOfflineVolunteers();
     }
+    if (queuedBeneficiaries.length > 0) {
+      const synced = queuedBeneficiaries.map((b) => ({ ...b, syncedFromOffline: true }));
+      setBeneficiaries((prev) => [...synced, ...prev]);
+      synced.forEach((b) => void backendService.persistBeneficiary(b));
+      clearOfflineBeneficiaries();
+    }
+    if (queuedDistributions.length > 0) {
+      const synced = queuedDistributions.map((d) => ({ ...d, syncedFromOffline: true }));
+      setDistributions((prev) => [...synced, ...prev]);
+      synced.forEach((d) => void backendService.persistDistribution(d));
+      clearOfflineDistributions();
+    }
     setOfflinePendingCount(0);
     setIsOfflineSimulated(false);
     logAction('INDEXEDDB_SYNC_COMPLETE', 'Offline PWA Sync', `Synchronized ${total} rural Kebele records from IndexedDB`);
@@ -978,7 +1581,13 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     clearOfflineIncidents();
     clearOfflineManifests();
     clearOfflineVolunteers();
+    clearOfflineBeneficiaries();
+    clearOfflineDistributions();
     setIncidents(SEED_INCIDENTS);
+    setWarehouseHubs(INITIAL_WAREHOUSE_HUBS);
+    setBeneficiaries(SEED_BENEFICIARIES);
+    setDistributions(SEED_DISTRIBUTIONS);
+    setRebalanceTransfers(SEED_REBALANCES);
     setMonetaryDonations(SEED_DONATIONS);
     setInKindManifests(SEED_MANIFESTS);
     setVolunteers(SEED_VOLUNTEERS);
@@ -1098,6 +1707,14 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         incidents,
         addIncident,
         updateIncidentStatus,
+        dispatchIncidentResources,
+        warehouseHubs,
+        rebalanceTransfers,
+        executeClusterRebalance,
+        beneficiaries,
+        distributions,
+        registerBeneficiary,
+        recordAidDistribution,
         monetaryDonations,
         addMonetaryDonation,
         confirmMonetaryDonation,
@@ -1128,6 +1745,12 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         enablePushAlerts,
         selectedClusterFilter,
         setSelectedClusterFilter,
+        verifyModalOpen,
+        verifyInitialCode,
+        openVerifyPortal,
+        closeVerifyPortal,
+        deepLinkTicket,
+        setDeepLinkTicket,
       }}
     >
       {children}

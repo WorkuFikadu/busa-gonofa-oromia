@@ -39,6 +39,7 @@ const VolunteerCertificateModal: React.FC<{ volunteer: Volunteer; onClose: () =>
   onClose,
 }) => {
   const { getLocalized } = useLanguage();
+  const { openVerifyPortal } = useAppState();
   const cluster = getClusterById(volunteer.clusterId);
 
   return (
@@ -93,6 +94,16 @@ const VolunteerCertificateModal: React.FC<{ volunteer: Volunteer; onClose: () =>
         </div>
 
         <div className="flex justify-end gap-3 mt-5 print:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              openVerifyPortal(volunteer.certificateCode);
+            }}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-gadaa-purple text-gadaa-purple text-sm font-bold hover:bg-gadaa-purple/10"
+          >
+            <QrCode className="w-4 h-4" /> Verify QR
+          </button>
           <button onClick={onClose} className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold">
             Close
           </button>
