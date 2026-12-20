@@ -8,6 +8,7 @@ import HeroSection from './components/home/HeroSection';
 import ProgramsSection from './components/programs/ProgramsSection';
 import AnimatedCulturalBackdrop from './components/common/AnimatedCulturalBackdrop';
 import VerificationPortalModal from './components/common/VerificationPortalModal';
+import BusaGonofaAIAssistant from './components/common/BusaGonofaAIAssistant';
 import OromoCultureSection from './components/culture/OromoCultureSection';
 import {
   ClusterOverviewStrip,
@@ -156,6 +157,7 @@ const AppInner: React.FC = () => {
 
       {!isAdminRoute && <Footer />}
       <VerificationPortalModal />
+      <BusaGonofaAIAssistant />
     </div>
   );
 };

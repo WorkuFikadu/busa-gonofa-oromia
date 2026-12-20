@@ -212,6 +212,12 @@ interface AppStateContextType {
   closeVerifyPortal: () => void;
   deepLinkTicket: string;
   setDeepLinkTicket: (code: string) => void;
+
+  aiAssistantOpen: boolean;
+  aiInitialPrompt: string;
+  openAIAssistant: (initialPrompt?: string) => void;
+  closeAIAssistant: () => void;
+  clearAiInitialPrompt: () => void;
 }
 
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
@@ -927,6 +933,8 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (typeof window === 'undefined') return '';
     return new URLSearchParams(window.location.search).get('ticket') || '';
   });
+  const [aiAssistantOpen, setAiAssistantOpen] = useState(false);
+  const [aiInitialPrompt, setAiInitialPrompt] = useState('');
   const [selectedClusterFilter, setSelectedClusterFilter] = useState<ClusterId | 'all'>('all');
   const [isOfflineSimulated, setIsOfflineSimulated] = useState(false);
   const [offlinePendingCount, setOfflinePendingCount] = useState(0);
@@ -992,6 +1000,20 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setVerifyModalOpen(false);
     syncUrlParams(activeTab, null);
   }, [activeTab, syncUrlParams]);
+
+  const openAIAssistant = useCallback((initialPrompt: string = '') => {
+    setAiInitialPrompt(initialPrompt);
+    setAiAssistantOpen(true);
+  }, []);
+
+  const closeAIAssistant = useCallback(() => {
+    setAiAssistantOpen(false);
+    setAiInitialPrompt('');
+  }, []);
+
+  const clearAiInitialPrompt = useCallback(() => {
+    setAiInitialPrompt('');
+  }, []);
 
   const refreshOfflineCount = useCallback(async () => {
     const [inc, man, vol, ben, dist] = await Promise.all([
@@ -2504,6 +2526,11 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         closeVerifyPortal,
         deepLinkTicket,
         setDeepLinkTicket,
+        aiAssistantOpen,
+        aiInitialPrompt,
+        openAIAssistant,
+        closeAIAssistant,
+        clearAiInitialPrompt,
       }}
     >
       {children}

@@ -19,6 +19,7 @@ import {
   Pause,
   Play,
   Image as ImageIcon,
+  Bot,
 } from 'lucide-react';
 
 const COUNTER_DATA = [
@@ -94,7 +95,7 @@ const HERO_BACKGROUNDS = [
 
 const HeroSection: React.FC = () => {
   const { t, language } = useLanguage();
-  const { setActiveTab } = useAppState();
+  const { setActiveTab, openAIAssistant } = useAppState();
   const [hoveredStat, setHoveredStat] = useState<number | null>(null);
   const [activeBgIndex, setActiveBgIndex] = useState(0);
   const [isAutoPlaying, setIsAutoPlaying] = useState(true);
@@ -224,6 +225,14 @@ const HeroSection: React.FC = () => {
             >
               <MapPin className="w-5 h-5 text-gadaa-gold" />
               {t.hero?.btnAssetMap}
+            </button>
+            <button
+              type="button"
+              onClick={() => openAIAssistant()}
+              className="w-full sm:w-auto flex items-center justify-center gap-2.5 bg-gradient-to-r from-gadaa-purple to-purple-700 hover:from-purple-700 hover:to-gadaa-purple border border-purple-300/40 text-white px-6 py-3.5 rounded-xl font-bold text-sm shadow-lg transition-all hover:scale-[1.03] active:scale-95"
+            >
+              <Bot className="w-5 h-5 text-gadaa-gold" />
+              {language === 'om' ? 'Busa AI Gaafadhu' : language === 'am' ? 'ቡሳ AI ይጠይቁ' : 'Ask Busa AI'}
             </button>
           </div>
 

@@ -22,6 +22,7 @@ import {
   BellRing,
   RefreshCw,
   QrCode,
+  Bot,
 } from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
@@ -67,6 +68,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     notificationsEnabled,
     enablePushAlerts,
     openVerifyPortal,
+    openAIAssistant,
   } = useAppState();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
@@ -330,6 +332,21 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
               >
                 <QrCode className="w-3 h-3 text-gadaa-gold" />
                 <span>Verify QR</span>
+              </button>
+
+              {/* Busa Gonofaa Trained AI Guide */}
+              <button
+                type="button"
+                onClick={() => openAIAssistant()}
+                title="Ask Busa AI any question about Busa Gonofaa Oromia"
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
+                  scrolled
+                    ? 'border-gadaa-purple/40 text-gadaa-purple hover:bg-gadaa-purple hover:text-white'
+                    : 'border-purple-300/40 bg-gadaa-purple/40 text-white hover:bg-gadaa-purple'
+                }`}
+              >
+                <Bot className="w-3 h-3 text-gadaa-gold" />
+                <span>Busa AI</span>
               </button>
 
               <a
