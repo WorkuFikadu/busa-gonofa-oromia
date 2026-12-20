@@ -3,6 +3,7 @@ import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { clustersData, getClusterById } from '../../data/clustersData';
 import { backendService } from '../../services/backendService';
+import { hashPassphraseSync } from '../../utils/mediaAndGeo';
 import { RBACRole, ClusterId } from '../../types';
 import {
   Lock,
@@ -91,15 +92,15 @@ const ROLE_CLEARANCES: Record<
   { label: string; labelOm: string; labelAm: string; capabilities: string[]; clearanceCode: string }
 > = {
   super_admin: {
-    label: 'Super Admin (Finfinnee Executive Office)',
-    labelOm: 'Bulchaa Olaanaa (Waajjira Muummee Finfinnee)',
-    labelAm: 'ከፍተኛ አስተዳዳሪ (የፊንፊኔ ዋና ጽ/ቤት)',
-    clearanceCode: 'TIER-1 REGIONAL COMMAND',
+    label: 'System Administrator (Super Admin · Full Control)',
+    labelOm: 'Bulchaa Sirnaa Olaanaa (Super Admin)',
+    labelAm: 'ሲስተም አስተዳዳሪ (ሙሉ ቁጥጥር)',
+    clearanceCode: 'TIER-1 SYSTEM ADMIN',
     capabilities: [
-      'All 6 Cluster Operations',
-      'Global Geo-Alert Broadcast',
-      'RBAC & Policy Governance',
-      'Full Ledger Export',
+      'Full System Control (All 6 Clusters)',
+      'Add, Edit & Remove Staff Users',
+      'Payments, Convoys & Hub Rebalance',
+      'Global Alerts & Full Ledger Export',
     ],
   },
   cluster_vp: {
@@ -151,7 +152,7 @@ const ROLE_CLEARANCES: Record<
 };
 
 const LoginSection: React.FC = () => {
-  const { login, setActiveTab, logAction } = useAppState();
+  const { login, setActiveTab, logAction, staffAccounts } = useAppState();
   const { language, setLanguage, getLocalized } = useLanguage();
 
   const [username, setUsername] = useState('admin');
@@ -204,6 +205,7 @@ const LoginSection: React.FC = () => {
     }
 
     const normalizedUser = username.trim().toLowerCase();
+    const matchedAccount = staffAccounts.find((a) => a.username.toLowerCase() === normalizedUser);
     const matchedPreset = STAFF_PRESETS.find(
       (p) => p.username.toLowerCase() === normalizedUser && p.password === password
     );
@@ -231,41 +233,98 @@ const LoginSection: React.FC = () => {
       );
     };
 
+    if (matchedAccount && !matchedAccount.isActive) {
+      recordFailure('This staff account has been suspended by the System Administrator.');
+      return;
+    }
+
+    const accountPassMatches = matchedAccount
+      ? matchedAccount.passphraseHash === hashPassphraseSync(password)
+      : false;
+    const effectiveRole = matchedAccount
+      ? matchedAccount.isProtectedRoot
+        ? role
+        : matchedAccount.role
+      : role;
+    const effectiveCluster = matchedAccount
+      ? matchedAccount.isProtectedRoot
+        ? clusterId
+        : matchedAccount.assignedClusterId
+      : clusterId;
+
     setIsAuthenticating(true);
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password, role, clusterId }),
+        body: JSON.stringify({
+          username: username.trim(),
+          password,
+          role: effectiveRole,
+          clusterId: effectiveCluster,
+        }),
       });
 
       if (res.status !== 404) {
-        const data = (await res.json()) as { authenticated?: boolean; token?: string; error?: string };
-        if (!res.ok || !data.authenticated) {
-          recordFailure(data.error);
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+          mode?: string;
+          token?: string;
+          error?: string;
+        };
+
+        if (res.ok && data.authenticated) {
+          if (matchedAccount && !accountPassMatches && data.mode !== 'production-env') {
+            recordFailure();
+            setIsAuthenticating(false);
+            return;
+          }
+          if (data.token) {
+            try {
+              sessionStorage.setItem('bg_auth_token_v1', data.token);
+            } catch {
+              // Ignore storage error
+            }
+          }
+          const displayFullName =
+            matchedAccount?.fullName ||
+            (matchedPreset && matchedPreset.role === effectiveRole
+              ? matchedPreset.fullName
+              : effectiveRole === 'cluster_vp'
+              ? getClusterById(effectiveCluster).chiefAdministrator
+              : undefined);
+          setFailedAttempts(0);
+          login(username.trim(), effectiveRole, effectiveCluster, displayFullName);
           setIsAuthenticating(false);
           return;
         }
-        if (data.token) {
-          try {
-            sessionStorage.setItem('bg_auth_token_v1', data.token);
-          } catch {
-            // Ignore storage error
-          }
+
+        // Custom or passphrase-updated staff account managed by System Administrator
+        if (matchedAccount && accountPassMatches) {
+          setFailedAttempts(0);
+          login(matchedAccount.username, effectiveRole, effectiveCluster, matchedAccount.fullName);
+          setIsAuthenticating(false);
+          return;
         }
-        const displayFullName =
-          matchedPreset && matchedPreset.role === role
-            ? matchedPreset.fullName
-            : role === 'cluster_vp'
-            ? selectedCluster.chiefAdministrator
-            : undefined;
-        setFailedAttempts(0);
-        login(username.trim(), role, clusterId, displayFullName);
+
+        recordFailure(data.error);
         setIsAuthenticating(false);
         return;
       }
     } catch {
-      // Offline / local Vite dev server without /api/auth/login: fall back to preset verification
+      // Offline / local Vite dev server without /api/auth/login: fall back to account hash verification
+    }
+
+    if (matchedAccount) {
+      if (!accountPassMatches) {
+        recordFailure();
+        setIsAuthenticating(false);
+        return;
+      }
+      setFailedAttempts(0);
+      login(matchedAccount.username, effectiveRole, effectiveCluster, matchedAccount.fullName);
+      setIsAuthenticating(false);
+      return;
     }
 
     const isUniversalDemo = normalizedUser === 'admin' && password === 'admin123';
@@ -367,35 +426,67 @@ const LoginSection: React.FC = () => {
                   </span>
                   <span className="text-[10px] text-slate-400">1-Click Fill</span>
                 </div>
-                <div className="space-y-2">
-                  {STAFF_PRESETS.map((preset) => {
-                    const isSelected = selectedPresetId === preset.id && username === preset.username;
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyPreset(preset)}
-                        className={`w-full text-left p-2.5 rounded-xl border transition-all duration-150 flex items-center justify-between gap-2 ${
-                          isSelected
-                            ? 'bg-white/15 border-gadaa-gold shadow-md'
-                            : 'bg-white/[0.04] hover:bg-white/10 border-white/10'
-                        }`}
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold text-white truncate">{preset.fullName}</span>
-                            <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${preset.badgeColor}`}>
-                              {preset.role.replace('_', ' ').toUpperCase()}
-                            </span>
+                <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                  {staffAccounts
+                    .filter((a) => a.isActive)
+                    .map((acc) => {
+                      const presetMatch = STAFF_PRESETS.find(
+                        (p) => p.username.toLowerCase() === acc.username.toLowerCase()
+                      );
+                      const isSelected = username.toLowerCase() === acc.username.toLowerCase();
+                      const roleColors: Record<RBACRole, string> = {
+                        super_admin: 'bg-red-500/20 text-red-200 border-red-400/40',
+                        cluster_vp: 'bg-purple-500/20 text-purple-200 border-purple-400/40',
+                        gadisa_auditor: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
+                        zonal_manager: 'bg-blue-500/20 text-blue-200 border-blue-400/40',
+                        woreda_operator: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
+                      };
+                      return (
+                        <button
+                          key={acc.id}
+                          type="button"
+                          onClick={() => {
+                            const hasDefaultPass =
+                              presetMatch && acc.passphraseHash === hashPassphraseSync(presetMatch.password);
+                            if (presetMatch && hasDefaultPass) {
+                              applyPreset({
+                                ...presetMatch,
+                                role: acc.role,
+                                clusterId: acc.assignedClusterId,
+                                fullName: acc.fullName,
+                              });
+                            } else {
+                              setSelectedPresetId(acc.id);
+                              setUsername(acc.username);
+                              setPassword('');
+                              setRole(acc.role);
+                              setClusterId(acc.assignedClusterId);
+                              setErrorMsg(null);
+                            }
+                          }}
+                          className={`w-full text-left p-2.5 rounded-xl border transition-all duration-150 flex items-center justify-between gap-2 ${
+                            isSelected
+                              ? 'bg-white/15 border-gadaa-gold shadow-md'
+                              : 'bg-white/[0.04] hover:bg-white/10 border-white/10'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-bold text-white truncate">{acc.fullName}</span>
+                              <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${roleColors[acc.role]}`}>
+                                {acc.role === 'super_admin' ? 'SYSTEM ADMIN' : acc.role.replace('_', ' ').toUpperCase()}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-300/80 truncate mt-0.5">
+                              {presetMatch?.title || `${getClusterById(acc.assignedClusterId).code} · Managed by System Admin`}
+                            </div>
                           </div>
-                          <div className="text-[11px] text-slate-300/80 truncate mt-0.5">{preset.title}</div>
-                        </div>
-                        <code className="text-[10px] font-mono bg-black/30 text-emerald-300 px-2 py-0.5 rounded flex-shrink-0">
-                          {preset.username}
-                        </code>
-                      </button>
-                    );
-                  })}
+                          <code className="text-[10px] font-mono bg-black/30 text-emerald-300 px-2 py-0.5 rounded flex-shrink-0">
+                            {acc.username}
+                          </code>
+                        </button>
+                      );
+                    })}
                 </div>
               </div>
             </div>

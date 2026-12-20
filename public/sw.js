@@ -1,4 +1,4 @@
-const CACHE_NAME = 'busa-gonofa-cache-v10';
+const CACHE_NAME = 'busa-gonofa-cache-v11';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

@@ -14,6 +14,7 @@ import {
   BeneficiaryHousehold,
   AidDistributionRecord,
   ClusterRebalanceTransfer,
+  StaffAccount,
 } from '../types';
 import {
   getOfflineIncidentsAsync,
@@ -38,6 +39,7 @@ import {
 } from '../utils/statePersistence';
 import { backendService, isSupabaseConfigured } from '../services/backendService';
 import { warehouseHubs as INITIAL_WAREHOUSE_HUBS } from '../data/warehouseHubs';
+import { hashPassphraseSync } from '../utils/mediaAndGeo';
 
 export interface DispatchResourcesPlan {
   hubId: string;
@@ -116,6 +118,28 @@ interface AppStateContextType {
   setSelectedClusterFilter: (cluster: ClusterId | 'all') => void;
 
   currentUser: RBACUser | null;
+  staffAccounts: StaffAccount[];
+  addStaffUser: (input: {
+    username: string;
+    fullName: string;
+    role: RBACRole;
+    assignedClusterId: ClusterId;
+    assignedWoreda?: string;
+    badgeId?: string;
+    passphrase: string;
+  }) => { ok: boolean; error?: string; user?: StaffAccount };
+  updateStaffUser: (
+    id: string,
+    updates: {
+      fullName?: string;
+      role?: RBACRole;
+      assignedClusterId?: ClusterId;
+      assignedWoreda?: string;
+      isActive?: boolean;
+      passphrase?: string;
+    }
+  ) => { ok: boolean; error?: string };
+  removeStaffUser: (id: string) => { ok: boolean; error?: string };
   login: (username: string, role?: RBACRole, clusterId?: ClusterId, customFullName?: string) => void;
   logout: () => void;
   activeTab: string;
@@ -648,6 +672,71 @@ const SEED_REBALANCES: ClusterRebalanceTransfer[] = [
   },
 ];
 
+const SEED_STAFF_ACCOUNTS: StaffAccount[] = [
+  {
+    id: 'usr-seed-admin',
+    username: 'admin',
+    fullName: 'Caaltuu Gammachiis (System Administrator)',
+    role: 'super_admin',
+    assignedClusterId: 'central_oromia',
+    badgeId: 'BG-2026-SYS',
+    passphraseHash: hashPassphraseSync('admin123'),
+    isActive: true,
+    isProtectedRoot: true,
+    createdAt: '2026-09-15T08:00:00Z',
+    createdBy: 'Proclamation 244/2014 Charter',
+  },
+  {
+    id: 'usr-seed-vp-south',
+    username: 'vp.south',
+    fullName: 'Obbo Boru Guyo',
+    role: 'cluster_vp',
+    assignedClusterId: 'south_oromia',
+    badgeId: 'BG-2026-CLU',
+    passphraseHash: hashPassphraseSync('cluster2026'),
+    isActive: true,
+    createdAt: '2026-09-20T08:00:00Z',
+    createdBy: 'admin',
+  },
+  {
+    id: 'usr-seed-gadisa',
+    username: 'gadisa.audit',
+    fullName: 'Dr. Jemal Hussein',
+    role: 'gadisa_auditor',
+    assignedClusterId: 'southeast_oromia',
+    badgeId: 'BG-2026-GAD',
+    passphraseHash: hashPassphraseSync('gadisa2026'),
+    isActive: true,
+    createdAt: '2026-09-22T08:00:00Z',
+    createdBy: 'admin',
+  },
+  {
+    id: 'usr-seed-zone',
+    username: 'zone.adama',
+    fullName: 'Adama Sub-Center Desk',
+    role: 'zonal_manager',
+    assignedClusterId: 'central_oromia',
+    badgeId: 'BG-2026-ZON',
+    passphraseHash: hashPassphraseSync('zone2026'),
+    isActive: true,
+    createdAt: '2026-10-01T08:00:00Z',
+    createdBy: 'admin',
+  },
+  {
+    id: 'usr-seed-woreda',
+    username: 'aanaa.dillo',
+    fullName: 'Dillo Kebele Field Operator',
+    role: 'woreda_operator',
+    assignedClusterId: 'south_oromia',
+    assignedWoreda: 'Dillo',
+    badgeId: 'BG-2026-WOR',
+    passphraseHash: hashPassphraseSync('field2026'),
+    isActive: true,
+    createdAt: '2026-10-05T08:00:00Z',
+    createdBy: 'admin',
+  },
+];
+
 const VALID_TABS = new Set([
   'home',
   'culture',
@@ -670,6 +759,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryHousehold[]>(SEED_BENEFICIARIES);
   const [distributions, setDistributions] = useState<AidDistributionRecord[]>(SEED_DISTRIBUTIONS);
   const [rebalanceTransfers, setRebalanceTransfers] = useState<ClusterRebalanceTransfer[]>(SEED_REBALANCES);
+  const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>(SEED_STAFF_ACCOUNTS);
   const [monetaryDonations, setMonetaryDonations] = useState<MonetaryDonation[]>(SEED_DONATIONS);
   const [inKindManifests, setInKindManifests] = useState<InKindDonationManifest[]>(SEED_MANIFESTS);
   const [volunteers, setVolunteers] = useState<Volunteer[]>(SEED_VOLUNTEERS);
@@ -913,6 +1003,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (Array.isArray(persisted.rebalanceTransfers) && persisted.rebalanceTransfers.length > 0) {
           setRebalanceTransfers(persisted.rebalanceTransfers as ClusterRebalanceTransfer[]);
         }
+        if (Array.isArray(persisted.staffAccounts) && persisted.staffAccounts.length > 0) {
+          setStaffAccounts(persisted.staffAccounts as StaffAccount[]);
+        }
         if (typeof persisted.tickerActive === 'boolean') {
           setTickerActive(persisted.tickerActive);
         }
@@ -945,6 +1038,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       beneficiaries,
       distributions,
       rebalanceTransfers,
+      staffAccounts,
       tickerActive,
       tickerMessage,
     });
@@ -959,6 +1053,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     beneficiaries,
     distributions,
     rebalanceTransfers,
+    staffAccounts,
     tickerActive,
     tickerMessage,
   ]);
@@ -1588,6 +1683,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setBeneficiaries(SEED_BENEFICIARIES);
     setDistributions(SEED_DISTRIBUTIONS);
     setRebalanceTransfers(SEED_REBALANCES);
+    setStaffAccounts(SEED_STAFF_ACCOUNTS);
     setMonetaryDonations(SEED_DONATIONS);
     setInKindManifests(SEED_MANIFESTS);
     setVolunteers(SEED_VOLUNTEERS);
@@ -1598,28 +1694,181 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setOfflinePendingCount(0);
   }, []);
 
+  const addStaffUser = useCallback(
+    (input: {
+      username: string;
+      fullName: string;
+      role: RBACRole;
+      assignedClusterId: ClusterId;
+      assignedWoreda?: string;
+      badgeId?: string;
+      passphrase: string;
+    }): { ok: boolean; error?: string; user?: StaffAccount } => {
+      if (currentUser?.role !== 'super_admin') {
+        return { ok: false, error: 'Only System Administrator can create staff accounts.' };
+      }
+      const cleanUsername = input.username.trim().toLowerCase().replace(/\s+/g, '.');
+      const cleanName = input.fullName.trim();
+      if (!cleanUsername || !cleanName || input.passphrase.length < 4) {
+        return { ok: false, error: 'Username, full name, and passphrase (min 4 chars) are required.' };
+      }
+      if (staffAccounts.some((a) => a.username.toLowerCase() === cleanUsername)) {
+        return { ok: false, error: `Username "${cleanUsername}" already exists.` };
+      }
+      const badge =
+        input.badgeId?.trim().toUpperCase() ||
+        `BG-2026-${input.role.slice(0, 3).toUpperCase()}-${Math.floor(100 + Math.random() * 899)}`;
+      if (staffAccounts.some((a) => a.badgeId.toUpperCase() === badge)) {
+        return { ok: false, error: `Badge ID "${badge}" is already assigned.` };
+      }
+
+      const newUser: StaffAccount = {
+        id: `usr-${generateId()}`,
+        username: cleanUsername,
+        fullName: cleanName,
+        role: input.role,
+        assignedClusterId: input.assignedClusterId,
+        assignedWoreda: input.assignedWoreda?.trim() || undefined,
+        badgeId: badge,
+        passphraseHash: hashPassphraseSync(input.passphrase),
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        createdBy: currentUser.username,
+      };
+      setStaffAccounts((prev) => [newUser, ...prev]);
+      logAction(
+        'STAFF_USER_ADDED',
+        'System Administration',
+        `System Admin created user "${newUser.username}" (${newUser.fullName}) as ${newUser.role} [${newUser.assignedClusterId}]`,
+        'SUCCESS',
+        newUser.assignedClusterId
+      );
+      return { ok: true, user: newUser };
+    },
+    [currentUser, logAction, staffAccounts]
+  );
+
+  const updateStaffUser = useCallback(
+    (
+      id: string,
+      updates: {
+        fullName?: string;
+        role?: RBACRole;
+        assignedClusterId?: ClusterId;
+        assignedWoreda?: string;
+        isActive?: boolean;
+        passphrase?: string;
+      }
+    ): { ok: boolean; error?: string } => {
+      if (currentUser?.role !== 'super_admin') {
+        return { ok: false, error: 'Only System Administrator can modify staff accounts.' };
+      }
+      const target = staffAccounts.find((a) => a.id === id);
+      if (!target) return { ok: false, error: 'Staff account not found.' };
+
+      const activeAdminsAfter = staffAccounts.filter((a) => {
+        const nextRole = a.id === id && updates.role ? updates.role : a.role;
+        const nextActive = a.id === id && typeof updates.isActive === 'boolean' ? updates.isActive : a.isActive;
+        return nextRole === 'super_admin' && nextActive;
+      });
+      if (activeAdminsAfter.length === 0) {
+        return { ok: false, error: 'Cannot remove or suspend the last active System Administrator.' };
+      }
+
+      setStaffAccounts((prev) =>
+        prev.map((a) =>
+          a.id === id
+            ? {
+                ...a,
+                fullName: updates.fullName?.trim() || a.fullName,
+                role: updates.role || a.role,
+                assignedClusterId: updates.assignedClusterId || a.assignedClusterId,
+                assignedWoreda:
+                  updates.assignedWoreda !== undefined ? updates.assignedWoreda.trim() || undefined : a.assignedWoreda,
+                isActive: typeof updates.isActive === 'boolean' ? updates.isActive : a.isActive,
+                passphraseHash:
+                  updates.passphrase && updates.passphrase.length >= 4
+                    ? hashPassphraseSync(updates.passphrase)
+                    : a.passphraseHash,
+              }
+            : a
+        )
+      );
+
+      logAction(
+        'STAFF_USER_UPDATED',
+        'System Administration',
+        `System Admin updated "${target.username}" (${updates.role || target.role}, active=${
+          typeof updates.isActive === 'boolean' ? updates.isActive : target.isActive
+        }${updates.passphrase ? ', passphrase reset' : ''})`,
+        'WARNING',
+        updates.assignedClusterId || target.assignedClusterId
+      );
+      return { ok: true };
+    },
+    [currentUser, logAction, staffAccounts]
+  );
+
+  const removeStaffUser = useCallback(
+    (id: string): { ok: boolean; error?: string } => {
+      if (currentUser?.role !== 'super_admin') {
+        return { ok: false, error: 'Only System Administrator can remove users.' };
+      }
+      const target = staffAccounts.find((a) => a.id === id);
+      if (!target) return { ok: false, error: 'Staff account not found.' };
+      if (target.isProtectedRoot || target.username.toLowerCase() === currentUser.username.toLowerCase()) {
+        return { ok: false, error: 'Cannot remove the protected root or currently active System Administrator account.' };
+      }
+      const remainingAdmins = staffAccounts.filter(
+        (a) => a.id !== id && a.role === 'super_admin' && a.isActive
+      );
+      if (target.role === 'super_admin' && remainingAdmins.length === 0) {
+        return { ok: false, error: 'At least one active System Administrator must remain.' };
+      }
+
+      setStaffAccounts((prev) => prev.filter((a) => a.id !== id));
+      logAction(
+        'STAFF_USER_REMOVED',
+        'System Administration',
+        `System Admin removed user "${target.username}" (${target.fullName}, ${target.role})`,
+        'CRITICAL',
+        target.assignedClusterId
+      );
+      return { ok: true };
+    },
+    [currentUser, logAction, staffAccounts]
+  );
+
   const login = (
     username: string,
     role: RBACRole = 'super_admin',
     clusterId?: ClusterId,
     customFullName?: string
   ) => {
+    const matched = staffAccounts.find((a) => a.username.toLowerCase() === username.trim().toLowerCase());
     const roleNames: Record<RBACRole, string> = {
-      super_admin: 'Caaltuu Gammachiis (Finfinnee HQ)',
+      super_admin: 'Caaltuu Gammachiis (System Administrator)',
       cluster_vp: 'Cluster Chief Administrator (Deputy President)',
       gadisa_auditor: 'Gaaddisa Oversight Council Auditor',
       zonal_manager: 'Sub-Center / Legacy Zone Desk',
       woreda_operator: 'Aanaa & Kebele Field Node',
     };
     const user: RBACUser = {
-      id: `usr-${Date.now()}`,
+      id: matched?.id || `usr-${Date.now()}`,
       username,
-      fullName: customFullName?.trim() ? customFullName.trim() : roleNames[role],
+      fullName: customFullName?.trim()
+        ? customFullName.trim()
+        : matched?.fullName || roleNames[role],
       role,
-      assignedClusterId: clusterId || 'central_oromia',
-      badgeId: `BG-2026-${role.slice(0, 3).toUpperCase()}`,
+      assignedClusterId: clusterId || matched?.assignedClusterId || 'central_oromia',
+      assignedWoreda: matched?.assignedWoreda,
+      badgeId: matched?.badgeId || `BG-2026-${role.slice(0, 3).toUpperCase()}`,
     };
     setCurrentUser(user);
+    if (matched) {
+      const nowIso = new Date().toISOString();
+      setStaffAccounts((prev) => prev.map((a) => (a.id === matched.id ? { ...a, lastLoginAt: nowIso } : a)));
+    }
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(user));
     } catch {
@@ -1702,6 +1951,10 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         activeTab,
         setActiveTab,
         currentUser,
+        staffAccounts,
+        addStaffUser,
+        updateStaffUser,
+        removeStaffUser,
         login,
         logout,
         incidents,

@@ -10,6 +10,7 @@ import {
   EarlyWarningDispatchAlert,
   RBACRole,
   AuditLogEntry,
+  StaffAccount,
 } from '../../types';
 import {
   ROLE_CONFIG,
@@ -40,6 +41,11 @@ import {
   Bell,
   FileSpreadsheet,
   UserCheck,
+  UserPlus,
+  Trash2,
+  KeyRound,
+  ShieldAlert,
+  Power,
   Check,
   Minus,
 } from 'lucide-react';
@@ -777,12 +783,64 @@ export const AdminAlertsPanel: React.FC = () => {
 /* 4. Users, Roles & Access Control Matrix Panel                              */
 /* -------------------------------------------------------------------------- */
 export const AdminGovernancePanel: React.FC = () => {
-  const { currentUser, login, logAction } = useAppState();
+  const {
+    currentUser,
+    staffAccounts,
+    addStaffUser,
+    updateStaffUser,
+    removeStaffUser,
+    login,
+    logAction,
+    logout,
+  } = useAppState();
   const { language, getLocalized } = useLanguage();
   const [switchRole, setSwitchRole] = useState<RBACRole>(currentUser?.role || 'super_admin');
   const [switchCluster, setSwitchCluster] = useState<ClusterId>(currentUser?.assignedClusterId || 'central_oromia');
 
+  const [userSearch, setUserSearch] = useState('');
+  const [newFullName, setNewFullName] = useState('');
+  const [newUsername, setNewUsername] = useState('');
+  const [newPassphrase, setNewPassphrase] = useState('');
+  const [newRole, setNewRole] = useState<RBACRole>('cluster_vp');
+  const [newCluster, setNewCluster] = useState<ClusterId>('central_oromia');
+  const [newWoreda, setNewWoreda] = useState('');
+  const [newBadgeId, setNewBadgeId] = useState('');
+  const [userActionMsg, setUserActionMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [resetTarget, setResetTarget] = useState<StaffAccount | null>(null);
+  const [resetPassValue, setResetPassValue] = useState('');
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
   const canManageRBAC = hasPermission(currentUser?.role, 'manage_rbac');
+  const canManageUsers = hasPermission(currentUser?.role, 'manage_users');
+
+  const showNotice = (ok: boolean, text: string) => {
+    setUserActionMsg({ ok, text });
+    window.setTimeout(() => setUserActionMsg(null), 5000);
+  };
+
+  const filteredStaff = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return staffAccounts.filter((acc) => {
+      if (!q) return true;
+      return (
+        acc.fullName.toLowerCase().includes(q) ||
+        acc.username.toLowerCase().includes(q) ||
+        acc.badgeId.toLowerCase().includes(q) ||
+        acc.role.toLowerCase().includes(q) ||
+        (acc.assignedWoreda || '').toLowerCase().includes(q)
+      );
+    });
+  }, [staffAccounts, userSearch]);
+
+  const userStats = useMemo(
+    () => ({
+      total: staffAccounts.length,
+      admins: staffAccounts.filter((a) => a.role === 'super_admin' && a.isActive).length,
+      active: staffAccounts.filter((a) => a.isActive).length,
+      suspended: staffAccounts.filter((a) => !a.isActive).length,
+    }),
+    [staffAccounts]
+  );
 
   const handleApplyContext = () => {
     if (!currentUser || !canManageRBAC) return;
@@ -796,8 +854,92 @@ export const AdminGovernancePanel: React.FC = () => {
     );
   };
 
+  const handleCreateUser = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canManageUsers) return;
+    const res = addStaffUser({
+      username: newUsername,
+      fullName: newFullName,
+      role: newRole,
+      assignedClusterId: newCluster,
+      assignedWoreda: newWoreda,
+      badgeId: newBadgeId,
+      passphrase: newPassphrase,
+    });
+    if (!res.ok) {
+      showNotice(false, res.error || 'Could not create user.');
+      return;
+    }
+    showNotice(true, `Created staff account "${res.user?.username}" (${ROLE_CONFIG[newRole].shortLabel}).`);
+    setNewFullName('');
+    setNewUsername('');
+    setNewPassphrase('');
+    setNewWoreda('');
+    setNewBadgeId('');
+  };
+
+  const handleResetPassSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget || !canManageUsers) return;
+    if (resetPassValue.length < 4) {
+      showNotice(false, 'New passphrase must be at least 4 characters.');
+      return;
+    }
+    const res = updateStaffUser(resetTarget.id, { passphrase: resetPassValue });
+    if (!res.ok) {
+      showNotice(false, res.error || 'Could not reset passphrase.');
+      return;
+    }
+    showNotice(true, `Passphrase updated for "${resetTarget.username}".`);
+    setResetTarget(null);
+    setResetPassValue('');
+  };
+
   return (
     <div className="space-y-6">
+      {/* System Administrator Full-Control Banner OR Non-Admin Escalation Notice */}
+      {canManageUsers ? (
+        <div className="rounded-2xl border-2 border-gadaa-green/40 bg-gradient-to-r from-emerald-50 via-white to-purple-50 dark:from-emerald-950/30 dark:via-slate-900 dark:to-purple-950/30 p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-gadaa-green to-gadaa-purple text-white flex items-center justify-center flex-shrink-0 shadow">
+              <Shield className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="text-xs font-black uppercase tracking-wider text-gadaa-green dark:text-emerald-300">
+                System Administrator · Full System Control Active
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                You hold full Tier-1 authority across all 6 Clusters: add or remove staff users, assign roles, reset passphrases, confirm payments, dispatch convoys, rebalance hubs, broadcast alerts, and export ledgers.
+              </p>
+            </div>
+          </div>
+          <span className="text-[11px] font-black px-3 py-1 rounded-full bg-gadaa-red text-white">
+            ALL MODULES UNLOCKED
+          </span>
+        </div>
+      ) : (
+        <div className="rounded-2xl border-2 border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
+            <ShieldAlert className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div>
+              <div className="font-black">System Administrator Required to Add / Edit / Remove Users</div>
+              <div className="mt-0.5">
+                You are currently signed in as <strong>{currentUser?.fullName}</strong> (
+                {ROLE_CONFIG[currentUser?.role || 'woreda_operator'].shortLabel}). Log out and sign in as{' '}
+                <code className="font-mono font-bold">admin</code> (System Administrator) to manage staff accounts and full-system controls.
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={logout}
+            className="px-3.5 py-2 rounded-xl bg-gadaa-red hover:bg-red-700 text-white font-bold shadow"
+          >
+            Log Out & Switch to System Admin
+          </button>
+        </div>
+      )}
+
       {/* Active Session & Role Simulator */}
       {currentUser && (
         <div className="glass-card rounded-2xl border border-gadaa-purple/30 p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -853,6 +995,385 @@ export const AdminGovernancePanel: React.FC = () => {
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* User KPI Strip */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {[
+          { label: 'Total Staff Accounts', value: userStats.total, color: 'text-gadaa-purple dark:text-regPurple-300' },
+          { label: 'System Administrators', value: userStats.admins, color: 'text-gadaa-red' },
+          { label: 'Active Accounts', value: userStats.active, color: 'text-gadaa-green' },
+          { label: 'Suspended Accounts', value: userStats.suspended, color: 'text-amber-600' },
+        ].map((item) => (
+          <div key={item.label} className="glass-card rounded-xl border border-slate-200 dark:border-slate-700 p-4">
+            <div className={`text-2xl font-black ${item.color}`}>{item.value}</div>
+            <div className="text-xs font-semibold text-slate-500 mt-0.5">{item.label}</div>
+          </div>
+        ))}
+      </div>
+
+      {userActionMsg && (
+        <div
+          className={`rounded-2xl border px-4 py-3 text-xs font-bold flex items-center gap-2 ${
+            userActionMsg.ok
+              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 text-emerald-800 dark:text-emerald-200'
+              : 'bg-red-50 dark:bg-red-950/40 border-red-300 text-red-700 dark:text-red-300'
+          }`}
+        >
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <span>{userActionMsg.text}</span>
+        </div>
+      )}
+
+      {/* System Administrator: Add User Form */}
+      {canManageUsers && (
+        <form
+          onSubmit={handleCreateUser}
+          className="glass-card rounded-2xl border-2 border-gadaa-green/35 p-5 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-gadaa-green" />
+              Add New Staff / System User
+            </h3>
+            <span className="text-[11px] text-slate-500">Immediately usable on Staff Sign-In Portal</span>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Full Name *</label>
+              <input
+                required
+                type="text"
+                value={newFullName}
+                onChange={(e) => setNewFullName(e.target.value)}
+                placeholder="e.g. Obbo Tadesse Tolasa"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Username *</label>
+              <input
+                required
+                type="text"
+                value={newUsername}
+                onChange={(e) => setNewUsername(e.target.value)}
+                placeholder="e.g. tadesse.t"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Access Passphrase *</label>
+              <input
+                required
+                type="password"
+                minLength={4}
+                value={newPassphrase}
+                onChange={(e) => setNewPassphrase(e.target.value)}
+                placeholder="Min 4 characters"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Badge ID (Optional)</label>
+              <input
+                type="text"
+                value={newBadgeId}
+                onChange={(e) => setNewBadgeId(e.target.value)}
+                placeholder="Auto if blank"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Governance Role *</label>
+              <select
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as RBACRole)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+              >
+                {(Object.keys(ROLE_CONFIG) as RBACRole[]).map((r) => (
+                  <option key={r} value={r}>
+                    {ROLE_CONFIG[r].shortLabel} ({ROLE_CONFIG[r].tier})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Cluster Scope *</label>
+              <select
+                value={newCluster}
+                onChange={(e) => setNewCluster(e.target.value as ClusterId)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+              >
+                {clustersData.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {getLocalized(c.shortName)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Aanaa / Woreda</label>
+              <input
+                type="text"
+                value={newWoreda}
+                onChange={(e) => setNewWoreda(e.target.value)}
+                placeholder="Optional (e.g. Adama)"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div className="flex items-end">
+              <button
+                type="submit"
+                className="w-full py-2 rounded-xl bg-gradient-to-r from-gadaa-green to-gadaa-purple hover:opacity-95 text-white font-bold shadow flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Add Staff User
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
+
+      {/* Managed Staff User Directory (Add / Edit / Suspend / Remove) */}
+      <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+        <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+            <Users className="w-4 h-4 text-gadaa-purple" />
+            Managed Staff Directory ({filteredStaff.length} / {staffAccounts.length})
+          </h3>
+          <div className="relative min-w-[220px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              placeholder="Search user, badge, role..."
+              className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 uppercase">
+              <tr>
+                {['Staff User & Badge', 'Role Clearance', 'Cluster Scope', 'Status', 'System Admin Actions'].map((h) => (
+                  <th key={h} className="text-left px-4 py-3 font-bold whitespace-nowrap">
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              {filteredStaff.map((acc) => {
+                const isSelf = acc.username.toLowerCase() === currentUser?.username.toLowerCase();
+                return (
+                  <tr key={acc.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                    <td className="px-4 py-3">
+                      <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span>{acc.fullName}</span>
+                        {acc.isProtectedRoot && (
+                          <span className="text-[9px] font-black px-1.5 py-0.5 rounded bg-red-100 text-red-700">
+                            ROOT
+                          </span>
+                        )}
+                      </div>
+                      <div className="font-mono text-[11px] text-slate-500">
+                        @{acc.username} · {acc.badgeId}
+                        {acc.assignedWoreda ? ` · ${acc.assignedWoreda}` : ''}
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      {canManageUsers && !acc.isProtectedRoot ? (
+                        <select
+                          value={acc.role}
+                          onChange={(e) => {
+                            const res = updateStaffUser(acc.id, { role: e.target.value as RBACRole });
+                            if (!res.ok) showNotice(false, res.error || 'Role update blocked');
+                            else showNotice(true, `Updated role for @${acc.username}.`);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-bold text-xs"
+                        >
+                          {(Object.keys(ROLE_CONFIG) as RBACRole[]).map((r) => (
+                            <option key={r} value={r}>
+                              {ROLE_CONFIG[r].shortLabel}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${ROLE_CONFIG[acc.role].badgeClass}`}>
+                          {ROLE_CONFIG[acc.role].shortLabel}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {canManageUsers ? (
+                        <select
+                          value={acc.assignedClusterId}
+                          onChange={(e) => {
+                            const res = updateStaffUser(acc.id, { assignedClusterId: e.target.value as ClusterId });
+                            if (!res.ok) showNotice(false, res.error || 'Cluster update failed');
+                            else showNotice(true, `Updated cluster for @${acc.username}.`);
+                          }}
+                          className="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-semibold text-xs"
+                        >
+                          {clustersData.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.code} · {getLocalized(c.shortName)}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="font-bold text-gadaa-purple dark:text-regPurple-300">
+                          {getClusterById(acc.assignedClusterId).code}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          acc.isActive
+                            ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                            : 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                        }`}
+                      >
+                        {acc.isActive ? 'Active' : 'Suspended'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      {canManageUsers ? (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setResetTarget(acc);
+                              setResetPassValue('');
+                            }}
+                            title="Reset Passphrase"
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-gadaa-purple hover:text-white font-bold transition-colors"
+                          >
+                            <KeyRound className="w-3 h-3" /> Key
+                          </button>
+
+                          {!acc.isProtectedRoot && !isSelf && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const res = updateStaffUser(acc.id, { isActive: !acc.isActive });
+                                  if (!res.ok) showNotice(false, res.error || 'Status update blocked');
+                                  else
+                                    showNotice(
+                                      true,
+                                      `${acc.isActive ? 'Suspended' : 'Activated'} @${acc.username}.`
+                                    );
+                                }}
+                                title={acc.isActive ? 'Suspend Account' : 'Activate Account'}
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg font-bold transition-colors ${
+                                  acc.isActive
+                                    ? 'bg-amber-100 text-amber-800 hover:bg-amber-500 hover:text-white'
+                                    : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-600 hover:text-white'
+                                }`}
+                              >
+                                <Power className="w-3 h-3" /> {acc.isActive ? 'Suspend' : 'Activate'}
+                              </button>
+
+                              {confirmDeleteId === acc.id ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const res = removeStaffUser(acc.id);
+                                    setConfirmDeleteId(null);
+                                    if (!res.ok) showNotice(false, res.error || 'Delete blocked');
+                                    else showNotice(true, `Removed user @${acc.username}.`);
+                                  }}
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-600 text-white font-black"
+                                >
+                                  Confirm Remove
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteId(acc.id)}
+                                  title="Remove User"
+                                  className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-50 text-red-700 hover:bg-red-600 hover:text-white font-bold transition-colors"
+                                >
+                                  <Trash2 className="w-3 h-3" /> Remove
+                                </button>
+                              )}
+                            </>
+                          )}
+
+                          {acc.isActive && !isSelf && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                login(acc.username, acc.role, acc.assignedClusterId, acc.fullName);
+                                showNotice(true, `Switched active session to @${acc.username}.`);
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-gadaa-green/10 text-gadaa-green hover:bg-gadaa-green hover:text-white font-bold transition-colors"
+                            >
+                              Switch
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-slate-400">System Admin Only</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Passphrase Reset Modal */}
+      {resetTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
+          onClick={() => setResetTarget(null)}
+        >
+          <form
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleResetPassSubmit}
+            className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-700 max-w-sm w-full p-5 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h4 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <KeyRound className="w-4 h-4 text-gadaa-purple" /> Reset Passphrase (@{resetTarget.username})
+              </h4>
+              <button type="button" onClick={() => setResetTarget(null)} className="text-slate-400 hover:text-slate-700">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <input
+              required
+              minLength={4}
+              type="password"
+              value={resetPassValue}
+              onChange={(e) => setResetPassValue(e.target.value)}
+              placeholder="Enter new passphrase (min 4 chars)"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setResetTarget(null)}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-gadaa-purple text-white text-xs font-bold"
+              >
+                Save Passphrase
+              </button>
+            </div>
+          </form>
         </div>
       )}
 

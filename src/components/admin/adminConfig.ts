@@ -9,6 +9,7 @@ export type AdminPermission =
   | 'gadisa_signoff'
   | 'export_ledger'
   | 'manage_rbac'
+  | 'manage_users'
   | 'reset_system';
 
 export interface RoleMetadata {
@@ -25,14 +26,14 @@ export interface RoleMetadata {
 
 export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
   super_admin: {
-    label: 'Super-Admin (Finfinnee Executive HQ)',
-    labelOm: 'Waajjira Muummee Finfinnee',
-    shortLabel: 'Super Admin',
-    tier: 'Tier 1 · Regional',
+    label: 'System Administrator (Super Admin · Full Control)',
+    labelOm: 'Bulchaa Sirnaa Olaanaa (Super Admin)',
+    shortLabel: 'System Admin',
+    tier: 'Tier 1 · Full Control',
     color: 'text-gadaa-red dark:text-red-400',
     bg: 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-900/50',
     badgeClass: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300',
-    scope: 'Regional — Directly accountable to President of Oromia across all 6 Clusters',
+    scope: 'Unrestricted Regional System Administrator — controls all 6 Clusters, users, payments, warehouses, alerts & system policies',
     permissions: [
       'dispatch_incidents',
       'confirm_payments',
@@ -42,6 +43,7 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
       'gadisa_signoff',
       'export_ledger',
       'manage_rbac',
+      'manage_users',
       'reset_system',
     ],
   },
@@ -107,6 +109,7 @@ export const PERMISSION_LABELS: { key: AdminPermission; label: string; descripti
   { key: 'gadisa_signoff', label: 'Gaaddisa Audit Sign-Off', description: 'Certify quarterly financial audits' },
   { key: 'export_ledger', label: 'Ledger & Audit Export', description: 'Download JSON/CSV audit trails' },
   { key: 'manage_rbac', label: 'RBAC & Role Switching', description: 'Inspect & govern operator clearance' },
+  { key: 'manage_users', label: 'Add, Edit & Remove Users', description: 'Full System Administrator user lifecycle control' },
   { key: 'reset_system', label: 'System State Reset', description: 'Reset local sandbox data to defaults' },
 ];
 

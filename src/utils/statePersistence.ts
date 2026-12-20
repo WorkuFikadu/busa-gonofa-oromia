@@ -9,6 +9,7 @@ export interface PersistedPortalState {
   beneficiaries?: unknown[];
   distributions?: unknown[];
   rebalanceTransfers?: unknown[];
+  staffAccounts?: unknown[];
   tickerActive?: boolean;
   tickerMessage?: string;
   updatedAt?: string;

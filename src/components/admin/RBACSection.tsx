@@ -108,6 +108,7 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
     distributions,
     rebalanceTransfers,
     volunteers,
+    staffAccounts,
     currentUser,
     logout,
     setActiveTab,
@@ -306,7 +307,12 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
     {
       groupLabel: 'System Administration',
       items: [
-        { id: 'rbac', label: 'Users, Roles & RBAC', icon: Users },
+        {
+          id: 'rbac',
+          label: 'Users, Roles & RBAC',
+          icon: Users,
+          badge: staffAccounts.length,
+        },
         { id: 'audit', label: 'Audit & Diagnostics', icon: Terminal },
       ],
     },

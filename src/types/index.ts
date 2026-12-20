@@ -247,6 +247,22 @@ export interface RBACUser {
   badgeId: string;
 }
 
+export interface StaffAccount {
+  id: string;
+  username: string;
+  fullName: string;
+  role: RBACRole;
+  assignedClusterId: ClusterId;
+  assignedWoreda?: string;
+  badgeId: string;
+  passphraseHash: string;
+  isActive: boolean;
+  isProtectedRoot?: boolean;
+  createdAt: string;
+  createdBy: string;
+  lastLoginAt?: string;
+}
+
 export interface AuditLogEntry {
   id: string;
   timestamp: string;
