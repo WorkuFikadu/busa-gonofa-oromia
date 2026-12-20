@@ -383,6 +383,43 @@ export const AdminGadisaPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = 
 /* -------------------------------------------------------------------------- */
 /* 3. Early Warning & Geo-Alert Broadcast Engine                              */
 /* -------------------------------------------------------------------------- */
+const ALERT_TEMPLATES: {
+  id: string;
+  label: string;
+  hazard: DisasterCategory;
+  severity: AlertSeverity;
+  text: string;
+}[] = [
+  {
+    id: 'drought',
+    label: 'Drought Water Dispatch',
+    hazard: 'drought',
+    severity: 'critical',
+    text: 'Akeekkachiisa Hongee: Booteen bishaanii fi nyaanni beeyladaa Wiirtuu Kilaastaraa irraa gara aanaalee miidhamaniitti ergameera.',
+  },
+  {
+    id: 'flood',
+    label: 'Awash Flood Warning',
+    hazard: 'flood',
+    severity: 'severe',
+    text: 'Akeekkachiisa Lolaa: Roobni cimaan waan jiruuf jiraattonni qarqara lagaa gara lafa olka’aatti akka siqan ni hubachiisna.',
+  },
+  {
+    id: 'pest',
+    label: 'Crop Pest / Locust',
+    hazard: 'crop_pest',
+    severity: 'watch',
+    text: 'Akeekkachiisa Ilbiisaa: Qonnaan bultoonni fi gareewwan tola-ooltotaa ooyiruu midhaanii hordofanii gabaasa *8181# irratti haa dabarsan.',
+  },
+  {
+    id: 'idp',
+    label: 'IDP Shelter Convoy',
+    hazard: 'displacement',
+    severity: 'severe',
+    text: 'Birmannaa Hatattamaa: Midhaanii fi meeshaaleen mana jireenyaa Mana Kuusaa irraa gara gandoota buqqaatotaatti bobba’eera.',
+  },
+];
+
 export const AdminAlertsPanel: React.FC = () => {
   const {
     tickerActive,
@@ -396,25 +433,35 @@ export const AdminAlertsPanel: React.FC = () => {
   } = useAppState();
   const { t, getLocalized } = useLanguage();
 
-  const [tickerDraft, setTickerDraft] = useState('');
+  const [tickerDraft, setTickerDraft] = useState(tickerMessage || '');
   const [targetCluster, setTargetCluster] = useState<ClusterId>(currentUser?.assignedClusterId || 'south_oromia');
   const [aanaaleeInput, setAanaaleeInput] = useState('Dillo, Moyale, Yabelo');
   const [hazardType, setHazardType] = useState<DisasterCategory>('drought');
   const [severity, setSeverity] = useState<AlertSeverity>('severe');
   const [channel, setChannel] = useState<EarlyWarningDispatchAlert['channel']>('USSD *8181# + SMS');
-  const [alertTextEn, setAlertTextEn] = useState('');
+  const [alertTextMain, setAlertTextMain] = useState('');
+  const [alertTextOm, setAlertTextOm] = useState('');
+  const [alertTextAm, setAlertTextAm] = useState('');
+  const [showMultilingual, setShowMultilingual] = useState(false);
   const [recipientsEst, setRecipientsEst] = useState('45000');
+  const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   const canBroadcast = hasPermission(currentUser?.role, 'broadcast_alerts');
 
+  const notifySaved = (msg: string) => {
+    setStatusNotice(msg);
+    window.setTimeout(() => setStatusNotice(null), 5000);
+  };
+
   const handleDispatchAlert = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canBroadcast || !alertTextEn.trim()) return;
+    if (!canBroadcast || !alertTextMain.trim()) return;
     const targets = aanaaleeInput
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
 
+    const primary = alertTextMain.trim();
     dispatchEarlyWarningAlert({
       clusterId: targetCluster,
       targetAanaalee: targets.length > 0 ? targets : ['Cluster Hub'],
@@ -422,17 +469,38 @@ export const AdminAlertsPanel: React.FC = () => {
       severity,
       channel,
       message: {
-        en: alertTextEn.trim(),
-        om: alertTextEn.trim(),
-        am: alertTextEn.trim(),
+        en: primary,
+        om: alertTextOm.trim() || primary,
+        am: alertTextAm.trim() || primary,
       },
       recipientsReached: Math.max(500, Number(recipientsEst) || 25000),
     });
-    setAlertTextEn('');
+    setAlertTextMain('');
+    setAlertTextOm('');
+    setAlertTextAm('');
+    notifySaved(`Geo-targeted ${severity.toUpperCase()} ${hazardType.replace('_', ' ')} alert dispatched via ${channel}.`);
   };
 
   return (
     <div className="space-y-6">
+      {!canBroadcast && (
+        <div className="rounded-2xl border-2 border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
+          <div className="flex items-center gap-2 font-bold">
+            <Lock className="w-4 h-4 text-amber-600 flex-shrink-0" />
+            <span>
+              Read-Only Mode ({ROLE_CONFIG[currentUser?.role || 'woreda_operator'].shortLabel}): Regional alert broadcasting requires Super Admin, Cluster VP, Gaaddisa Auditor, or Sub-Center Desk clearance.
+            </span>
+          </div>
+        </div>
+      )}
+
+      {statusNotice && (
+        <div className="rounded-2xl border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-4 py-3 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2 shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+          <span>{statusNotice}</span>
+        </div>
+      )}
+
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Portal Marquee Ticker Control */}
         <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-4">
@@ -453,6 +521,7 @@ export const AdminAlertsPanel: React.FC = () => {
                     'Emergency Ticker',
                     `Ticker ${e.target.checked ? 'activated' : 'deactivated'}`
                   );
+                  notifySaved(`Portal emergency ticker ${e.target.checked ? 'activated' : 'paused'}.`);
                 }}
                 className="sr-only peer"
               />
@@ -461,8 +530,23 @@ export const AdminAlertsPanel: React.FC = () => {
           </div>
 
           {tickerMessage && (
-            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-3 text-xs text-red-700 dark:text-red-300">
-              <strong>Active Custom Broadcast:</strong> {tickerMessage}
+            <div className="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-xl p-3 text-xs text-red-700 dark:text-red-300 flex items-start justify-between gap-2">
+              <div>
+                <strong>Active Custom Broadcast:</strong> {tickerMessage}
+              </div>
+              {canBroadcast && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTickerMessage('');
+                    setTickerDraft('');
+                    notifySaved('Restored default regional emergency ticker.');
+                  }}
+                  className="text-[11px] font-bold underline flex-shrink-0 hover:text-red-900"
+                >
+                  Reset
+                </button>
+              )}
             </div>
           )}
 
@@ -470,9 +554,9 @@ export const AdminAlertsPanel: React.FC = () => {
             disabled={!canBroadcast}
             value={tickerDraft}
             onChange={(e) => setTickerDraft(e.target.value)}
-            placeholder="Enter new Regional / Cluster emergency marquee message..."
+            placeholder="Write Regional / Cluster emergency marquee message to show at top of portal..."
             rows={4}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm resize-none"
+            className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-gadaa-red/40 disabled:opacity-50"
           />
 
           <button
@@ -481,9 +565,9 @@ export const AdminAlertsPanel: React.FC = () => {
             onClick={() => {
               setTickerMessage(tickerDraft.trim());
               logAction('TICKER_UPDATED', 'Emergency Ticker', `Broadcasted: "${tickerDraft.slice(0, 60)}"`);
-              setTickerDraft('');
+              notifySaved('Updated portal header emergency ticker live.');
             }}
-            className="w-full bg-gadaa-red hover:bg-red-700 disabled:opacity-40 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow"
+            className="w-full bg-gadaa-red hover:bg-red-700 disabled:opacity-40 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition-colors"
           >
             <Megaphone className="w-4 h-4" /> Broadcast Updated Alert to Portal Header
           </button>
@@ -494,10 +578,38 @@ export const AdminAlertsPanel: React.FC = () => {
           onSubmit={handleDispatchAlert}
           className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3.5"
         >
-          <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
-            <Radio className="w-5 h-5 text-gadaa-purple" />
-            Targeted Cluster & Aanaa Geo-Alert Dispatch
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2 text-sm">
+              <Radio className="w-5 h-5 text-gadaa-purple" />
+              Targeted Cluster & Aanaa Geo-Alert Dispatch
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowMultilingual((v) => !v)}
+              className="text-[11px] font-bold text-gadaa-purple dark:text-regPurple-300 hover:underline"
+            >
+              {showMultilingual ? 'Single Message' : '+ Custom OM / AM'}
+            </button>
+          </div>
+
+          {/* Quick Hazard Templates */}
+          <div className="flex flex-wrap gap-1.5">
+            {ALERT_TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                disabled={!canBroadcast}
+                onClick={() => {
+                  setHazardType(tpl.hazard);
+                  setSeverity(tpl.severity);
+                  setAlertTextMain(tpl.text);
+                }}
+                className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-gadaa-purple hover:text-white text-slate-700 dark:text-slate-300 disabled:opacity-40 transition-colors"
+              >
+                + {tpl.label}
+              </button>
+            ))}
+          </div>
 
           <div className="grid sm:grid-cols-2 gap-3 text-xs">
             <div>
@@ -585,18 +697,39 @@ export const AdminAlertsPanel: React.FC = () => {
 
           <textarea
             disabled={!canBroadcast}
-            rows={2}
-            value={alertTextEn}
-            onChange={(e) => setAlertTextEn(e.target.value)}
+            rows={3}
+            value={alertTextMain}
+            onChange={(e) => setAlertTextMain(e.target.value)}
             placeholder="Write actionable hazard guidance & evacuation/water convoy instructions..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs resize-none"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white text-xs resize-none focus:outline-none focus:ring-2 focus:ring-gadaa-purple/40 disabled:opacity-50"
             required
           />
 
+          {showMultilingual && (
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              <textarea
+                disabled={!canBroadcast}
+                rows={2}
+                value={alertTextOm}
+                onChange={(e) => setAlertTextOm(e.target.value)}
+                placeholder="Afaan Oromoo (optional override)..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs resize-none"
+              />
+              <textarea
+                disabled={!canBroadcast}
+                rows={2}
+                value={alertTextAm}
+                onChange={(e) => setAlertTextAm(e.target.value)}
+                placeholder="Amharic / አማርኛ (optional override)..."
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs resize-none"
+              />
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={!canBroadcast || !alertTextEn.trim()}
-            className="w-full bg-gradient-to-r from-gadaa-purple to-indigo-700 hover:opacity-95 disabled:opacity-40 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow"
+            disabled={!canBroadcast || !alertTextMain.trim()}
+            className="w-full bg-gradient-to-r from-gadaa-purple to-indigo-700 hover:opacity-95 disabled:opacity-40 text-white py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow transition-opacity"
           >
             <Send className="w-3.5 h-3.5" /> Dispatch Geo-Targeted Early Warning
           </button>

@@ -335,7 +335,7 @@ create policy "Cluster executives dispatch early warnings" on public.early_warni
       select 1 from public.user_profiles up
       where up.id = auth.uid()
         and up.is_active
-        and up.role in ('super_admin','cluster_vp')
+        and up.role in ('super_admin','cluster_vp','gadisa_auditor','zonal_manager')
     )
   );
 

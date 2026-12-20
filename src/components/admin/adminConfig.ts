@@ -71,8 +71,8 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
     color: 'text-emerald-700 dark:text-emerald-300',
     bg: 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-900/50',
     badgeClass: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300',
-    scope: 'Quarterly Mobilization, Mana Kuusaa & Financial Audit Compliance',
-    permissions: ['confirm_payments', 'gadisa_signoff', 'export_ledger'],
+    scope: 'Quarterly Mobilization, Mana Kuusaa, Early Warning & Financial Audit Compliance',
+    permissions: ['confirm_payments', 'broadcast_alerts', 'gadisa_signoff', 'export_ledger'],
   },
   zonal_manager: {
     label: 'Sub-Center / Legacy Zone Desk',
@@ -82,8 +82,8 @@ export const ROLE_CONFIG: Record<RBACRole, RoleMetadata> = {
     color: 'text-blue-700 dark:text-blue-300',
     bg: 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/50',
     badgeClass: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
-    scope: 'Sub-Center scoped — legacy_zone_id GIS & warehouse intake verification',
-    permissions: ['dispatch_incidents', 'confirm_payments', 'manage_warehouses', 'manage_volunteers'],
+    scope: 'Sub-Center scoped — legacy_zone_id GIS, alerts & warehouse intake verification',
+    permissions: ['dispatch_incidents', 'confirm_payments', 'manage_warehouses', 'manage_volunteers', 'broadcast_alerts'],
   },
   woreda_operator: {
     label: 'Aanaa / Kebele Offline Field Node',
