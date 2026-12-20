@@ -13,6 +13,10 @@ import {
 } from './adminConfig';
 import AdminIncidentsPanel from './AdminIncidentsPanel';
 import AdminLogisticsPanel from './AdminLogisticsPanel';
+import AdminTacticalMapPanel from './AdminTacticalMapPanel';
+import AdminFleetBudgetPanel from './AdminFleetBudgetPanel';
+import CommandPaletteModal from './CommandPaletteModal';
+import SitRepModal from '../clearinghouse/SitRepModal';
 import BeneficiaryLedgerSection from '../beneficiaries/BeneficiaryLedgerSection';
 import {
   AdminVolunteersPanel,
@@ -52,6 +56,10 @@ import {
   Coins,
   HeartHandshake,
   FileSpreadsheet,
+  MapPin,
+  Truck,
+  Wallet,
+  Search,
 } from 'lucide-react';
 import {
   BarChart,
@@ -69,7 +77,10 @@ import {
 
 type AdminPanelId =
   | 'dashboard'
+  | 'tactical-map'
   | 'incidents'
+  | 'fleet'
+  | 'budget'
   | 'payments'
   | 'warehouses'
   | 'beneficiaries'
@@ -108,6 +119,8 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
     distributions,
     rebalanceTransfers,
     volunteers,
+    convoyMissions,
+    budgetAllocations,
     staffAccounts,
     currentUser,
     logout,
@@ -124,6 +137,9 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
   const [clusterScope, setClusterScope] = useState<ClusterId | 'all'>('all');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const [sitRepOpen, setSitRepOpen] = useState(false);
+  const [inspectTicket, setInspectTicket] = useState<string | null>(null);
   const [backendStatus, setBackendStatus] = useState<{
     mode: 'supabase' | 'local-indexeddb';
     serverReachable: boolean;
@@ -134,6 +150,22 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
       setBackendStatus({ mode: res.mode, serverReachable: res.serverReachable });
     });
   }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const handleInspectIncidentFromCommand = (ticketNumber: string) => {
+    setInspectTicket(ticketNumber);
+    setActivePanel('incidents');
+  };
 
   const scopedIncidents = useMemo(
     () => (clusterScope === 'all' ? incidents : incidents.filter((i) => i.clusterId === clusterScope)),
@@ -153,6 +185,12 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
   const pendingIncidents = scopedIncidents.filter((i) => i.status === 'pending').length;
   const pendingPayments = scopedDonations.filter((d) => d.status === 'pending').length;
   const pendingVolunteers = volunteers.filter((v) => v.status === 'pending').length;
+  const activeConvoys = convoyMissions.filter(
+    (c) => (clusterScope === 'all' || c.clusterId === clusterScope) && c.checkpointStatus !== 'delivered'
+  ).length;
+  const pendingBudgets = budgetAllocations.filter(
+    (b) => (clusterScope === 'all' || b.clusterId === clusterScope) && b.status === 'pending_gadisa'
+  ).length;
   const totalFunds = scopedDonations
     .filter((d) => d.status === 'settled')
     .reduce((s, d) => s + d.amountETB, 0);
@@ -270,11 +308,24 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
       groupLabel: 'Command & Operations',
       items: [
         { id: 'dashboard', label: '6-Cluster Overview', icon: BarChart3 },
+        { id: 'tactical-map', label: 'Tactical GIS War Room', icon: MapPin },
         {
           id: 'incidents',
           label: 'Incident Triage',
           icon: AlertTriangle,
           badge: pendingIncidents > 0 ? pendingIncidents : undefined,
+        },
+        {
+          id: 'fleet',
+          label: 'Fleet & Convoys',
+          icon: Truck,
+          badge: activeConvoys > 0 ? activeConvoys : undefined,
+        },
+        {
+          id: 'budget',
+          label: 'Cluster Budget Ledger',
+          icon: Wallet,
+          badge: pendingBudgets > 0 ? pendingBudgets : undefined,
         },
         {
           id: 'payments',
@@ -435,6 +486,28 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-300 transition-colors"
+              title="Open Global Command Search (Ctrl+K)"
+            >
+              <Search className="w-3.5 h-3.5 text-gadaa-purple" />
+              <span>Command</span>
+              <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                Ctrl+K
+              </kbd>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSitRepOpen(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gadaa-purple hover:bg-purple-800 text-white text-xs font-bold shadow-sm transition-colors"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Print SitRep</span>
+            </button>
+
             {/* Global Cluster Scope Filter */}
             <div className="hidden sm:flex items-center gap-1.5">
               <Compass className="w-3.5 h-3.5 text-gadaa-purple" />
@@ -505,6 +578,18 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
                       className="flex items-center gap-2 bg-gadaa-green hover:bg-gadaa-greenDark text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow transition-colors"
                     >
                       <PlusCircle className="w-4 h-4" /> New Field Report
+                    </button>
+                    <button
+                      onClick={() => setActivePanel('tactical-map')}
+                      className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm hover:border-gadaa-green/50"
+                    >
+                      <MapPin className="w-4 h-4 text-gadaa-green" /> Tactical GIS War Room
+                    </button>
+                    <button
+                      onClick={() => setActivePanel('fleet')}
+                      className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-4 py-2.5 rounded-xl text-xs font-bold shadow-sm hover:border-gadaa-purple/50"
+                    >
+                      <Truck className="w-4 h-4 text-gadaa-purple" /> Fleet &amp; Convoys
                     </button>
                     <button
                       onClick={() => setActivePanel('ticker')}
@@ -799,7 +884,27 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
               </div>
             )}
 
-            {activePanel === 'incidents' && <AdminIncidentsPanel clusterFilter={clusterScope} />}
+            {activePanel === 'tactical-map' && (
+              <AdminTacticalMapPanel
+                clusterFilter={clusterScope}
+                onInspectIncident={handleInspectIncidentFromCommand}
+                onOpenFleet={() => setActivePanel('fleet')}
+              />
+            )}
+            {activePanel === 'incidents' && (
+              <AdminIncidentsPanel
+                clusterFilter={clusterScope}
+                initialInspectTicket={inspectTicket}
+                onClearInspectTicket={() => setInspectTicket(null)}
+                onOpenSitRep={() => setSitRepOpen(true)}
+              />
+            )}
+            {activePanel === 'fleet' && (
+              <AdminFleetBudgetPanel clusterFilter={clusterScope} mode="fleet" />
+            )}
+            {activePanel === 'budget' && (
+              <AdminFleetBudgetPanel clusterFilter={clusterScope} mode="budget" />
+            )}
             {(activePanel === 'warehouses' || activePanel === 'payments') && (
               <AdminLogisticsPanel
                 clusterFilter={clusterScope}
@@ -817,6 +922,20 @@ const RBACSection: React.FC<RBACSectionProps> = ({ darkMode, toggleDarkMode }) =
           </div>
         </div>
       </div>
+
+      {/* Global Ctrl+K Command Palette */}
+      <CommandPaletteModal
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        onNavigatePanel={(panelId) => setActivePanel(panelId as AdminPanelId)}
+        onInspectIncident={handleInspectIncidentFromCommand}
+        onOpenSitRep={() => setSitRepOpen(true)}
+        onSyncOffline={() => void syncOfflineQueue()}
+        onExportGadisaCsv={handleExportClusterCSV}
+      />
+
+      {/* Live Cluster SitRep Modal */}
+      {sitRepOpen && <SitRepModal onClose={() => setSitRepOpen(false)} />}
 
       {/* Reset Confirmation Modal */}
       {confirmResetOpen && (

@@ -15,6 +15,7 @@ interface GISMapProps {
   selectedProjectId?: string | null;
   filterCat?: AssetCategory | 'all';
   filterCluster?: ClusterId | 'all';
+  onInspectIncident?: (ticketNumber: string) => void;
 }
 
 const TILE_LAYERS = {
@@ -163,6 +164,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
   selectedProjectId,
   filterCat = 'all',
   filterCluster = 'all',
+  onInspectIncident,
 }) => {
   const { getLocalized } = useLanguage();
   const {
@@ -444,7 +446,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
               <div style="font-size:11px;color:#334155;margin-bottom:6px;">${safeDesc}</div>
               <div style="font-size:11px;margin-bottom:6px;"><strong>Affected:</strong> ${inc.affectedPeopleEstimated.toLocaleString()} citizens</div>
               <button data-track-ticket="${safeTicket}" style="width:100%;background:#0d6b3e;color:#fff;border:none;border-radius:6px;padding:6px 8px;font-size:11px;font-weight:700;cursor:pointer;">
-                Track Ticket in Crisis Center →
+                ${onInspectIncident ? 'Inspect & Dispatch in Command →' : 'Track Ticket in Crisis Center →'}
               </button>
             </div>
           `;
@@ -453,8 +455,12 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
             const btn = e.popup.getElement()?.querySelector('[data-track-ticket]');
             if (btn) {
               btn.addEventListener('click', () => {
-                setDeepLinkTicket(inc.ticketNumber);
-                setActiveTab('crisis-center');
+                if (onInspectIncident) {
+                  onInspectIncident(inc.ticketNumber);
+                } else {
+                  setDeepLinkTicket(inc.ticketNumber);
+                  setActiveTab('crisis-center');
+                }
               });
             }
           });
@@ -474,6 +480,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
     rebalanceTransfers,
     getLocalized,
     onSelectProject,
+    onInspectIncident,
     setActiveTab,
     setDeepLinkTicket,
   ]);

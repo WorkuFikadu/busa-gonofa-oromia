@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { clustersData, getClusterById } from '../../data/clustersData';
@@ -18,10 +18,43 @@ import {
   ShieldAlert,
   WifiOff,
   Save,
+  Clock,
+  FileDown,
+  FileText,
 } from 'lucide-react';
 
 interface AdminIncidentsPanelProps {
   clusterFilter: ClusterId | 'all';
+  initialInspectTicket?: string | null;
+  onClearInspectTicket?: () => void;
+  onOpenSitRep?: () => void;
+}
+
+const SLA_THRESHOLD_HOURS: Record<IncidentReport['severity'], number> = {
+  critical: 4,
+  high: 12,
+  medium: 24,
+  low: 48,
+};
+
+function getSlaInfo(inc: IncidentReport, nowMs: number) {
+  const createdMs = new Date(inc.createdAt).getTime();
+  const elapsedMs = Math.max(0, nowMs - (Number.isNaN(createdMs) ? nowMs : createdMs));
+  const totalMinutes = Math.floor(elapsedMs / 60000);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const mins = totalMinutes % 60;
+  const elapsedLabel = days > 0 ? `${days}d ${hours}h` : hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  const targetHours = SLA_THRESHOLD_HOURS[inc.severity];
+  const isOpen = inc.status === 'pending' || inc.status === 'verified';
+  const breached = isOpen && totalMinutes / 60 > targetHours;
+  return { elapsedLabel, targetHours, breached, isOpen };
+}
+
+function escapeCsvCell(val: string | number | undefined): string {
+  const raw = String(val ?? '');
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 const SEVERITY_BADGE_MAP: Record<IncidentReport['severity'], string> = {
@@ -31,8 +64,21 @@ const SEVERITY_BADGE_MAP: Record<IncidentReport['severity'], string> = {
   critical: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300',
 };
 
-const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter }) => {
-  const { incidents, updateIncidentStatus, dispatchIncidentResources, warehouseHubs, currentUser } = useAppState();
+const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({
+  clusterFilter,
+  initialInspectTicket,
+  onClearInspectTicket,
+  onOpenSitRep,
+}) => {
+  const {
+    incidents,
+    updateIncidentStatus,
+    bulkUpdateIncidentStatus,
+    dispatchIncidentResources,
+    warehouseHubs,
+    volunteers,
+    currentUser,
+  } = useAppState();
   const { getLocalized } = useLanguage();
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -41,8 +87,24 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
   const [selectedIncident, setSelectedIncident] = useState<IncidentReport | null>(null);
   const [notesDraft, setNotesDraft] = useState('');
   const [statusDraft, setStatusDraft] = useState<IncidentStatus>('pending');
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  // Convoy & escort fields inside inspection/dispatch drawer
+  const [dispatchHubId, setDispatchHubId] = useState('');
+  const [dispatchGrain, setDispatchGrain] = useState(0);
+  const [dispatchTankers, setDispatchTankers] = useState(0);
+  const [vehiclePlate, setVehiclePlate] = useState('');
+  const [driverName, setDriverName] = useState('');
+  const [driverPhone, setDriverPhone] = useState('');
+  const [escortVolunteerIds, setEscortVolunteerIds] = useState<string[]>([]);
 
   const canDispatch = hasPermission(currentUser?.role, 'dispatch_incidents');
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const activeCluster = clusterFilter !== 'all' ? clusterFilter : localClusterFilter;
 
@@ -72,10 +134,39 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
   }, [incidents, activeCluster]);
 
   const openInspector = (inc: IncidentReport) => {
+    const copilot = runLocalTriageCopilot({
+      description: inc.description,
+      category: inc.category,
+      affectedPeople: inc.affectedPeopleEstimated,
+      clusterId: inc.clusterId,
+      woreda: inc.woreda,
+      availableHubs: warehouseHubs,
+    });
     setSelectedIncident(inc);
-    setNotesDraft(inc.statusNotes || '');
+    setNotesDraft(inc.statusNotes || copilot.rationale.en);
     setStatusDraft(inc.status);
+    setDispatchHubId(inc.assignedHubId || copilot.assignedHubId);
+    setDispatchGrain(inc.dispatchedGrainQtl ?? copilot.dispatchPlan.grainQuintals);
+    setDispatchTankers(inc.dispatchedWaterTankers ?? copilot.dispatchPlan.waterTankers);
+    setVehiclePlate('OR-3-BG-4821');
+    setDriverName('Tolossa Gemechu');
+    setDriverPhone('+251-911-442-810');
+    setEscortVolunteerIds(
+      volunteers.filter((v) => v.assignedIncidentTicket === inc.ticketNumber).map((v) => v.id)
+    );
   };
+
+  useEffect(() => {
+    if (!initialInspectTicket) return;
+    const match = incidents.find(
+      (i) => i.ticketNumber.toLowerCase() === initialInspectTicket.toLowerCase()
+    );
+    if (match) {
+      openInspector(match);
+    }
+    onClearInspectTicket?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialInspectTicket, incidents]);
 
   const handleSaveInspection = (targetStatus?: IncidentStatus, overrideNote?: string) => {
     if (!selectedIncident || !canDispatch) return;
@@ -83,6 +174,94 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
     const finalNote = (overrideNote ?? notesDraft).trim() || `Updated by ${currentUser?.fullName || 'Command Admin'}`;
     updateIncidentStatus(selectedIncident.id, nextStatus, finalNote);
     setSelectedIncident(null);
+  };
+
+  const handleConvoyDispatch = () => {
+    if (!selectedIncident || !canDispatch) return;
+    const copilot = runLocalTriageCopilot({
+      description: selectedIncident.description,
+      category: selectedIncident.category,
+      affectedPeople: selectedIncident.affectedPeopleEstimated,
+      clusterId: selectedIncident.clusterId,
+      woreda: selectedIncident.woreda,
+      availableHubs: warehouseHubs,
+    });
+    dispatchIncidentResources(
+      selectedIncident.id,
+      {
+        hubId: dispatchHubId || copilot.assignedHubId,
+        grainQuintals: Math.max(0, dispatchGrain),
+        waterTankers: Math.max(0, dispatchTankers),
+        medicalKits: copilot.dispatchPlan.medicalKits,
+        shelterKits: copilot.dispatchPlan.shelterKits,
+        vehiclePlate: vehiclePlate.trim() || 'OR-3-BG-0001',
+        driverName: driverName.trim() || 'Assigned Hub Driver',
+        driverPhone: driverPhone.trim() || '+251-900-000-000',
+        assignedVolunteerIds: escortVolunteerIds,
+        etaHours: copilot.etaHours,
+      },
+      notesDraft.trim() || copilot.rationale.en
+    );
+    setSelectedIncident(null);
+  };
+
+  const toggleSelectAll = () => {
+    if (selectedIds.length === filteredIncidents.length && filteredIncidents.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(filteredIncidents.map((i) => i.id));
+    }
+  };
+
+  const toggleSelectOne = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const handleExportSelectedCsv = () => {
+    const targetRows =
+      selectedIds.length > 0
+        ? filteredIncidents.filter((i) => selectedIds.includes(i.id))
+        : filteredIncidents;
+    const headers = [
+      'Ticket',
+      'Cluster',
+      'Legacy Zone',
+      'Aanaa',
+      'Kebele',
+      'Category',
+      'Severity',
+      'Affected People',
+      'Status',
+      'Created At',
+    ];
+    const lines = [
+      headers.map(escapeCsvCell).join(','),
+      ...targetRows.map((inc) =>
+        [
+          inc.ticketNumber,
+          inc.clusterId,
+          inc.legacy_zone_id,
+          inc.woreda,
+          inc.kebele,
+          inc.category,
+          inc.severity,
+          inc.affectedPeopleEstimated,
+          inc.status,
+          inc.createdAt,
+        ]
+          .map(escapeCsvCell)
+          .join(',')
+      ),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `busa-gonofa-incidents-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -152,6 +331,25 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
             <option value="resolved">Resolved</option>
           </select>
 
+          {onOpenSitRep && (
+            <button
+              type="button"
+              onClick={onOpenSitRep}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gadaa-purple text-white hover:bg-purple-800 text-xs font-bold shadow-sm"
+            >
+              <FileText className="w-3.5 h-3.5" /> Print SitRep
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={handleExportSelectedCsv}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold"
+          >
+            <FileDown className="w-3.5 h-3.5 text-gadaa-green" />
+            {selectedIds.length > 0 ? `Export (${selectedIds.length}) CSV` : 'Export CSV'}
+          </button>
+
           {!canDispatch && (
             <span className="text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
               Read-Only Clearance ({currentUser?.role})
@@ -160,13 +358,63 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
         </div>
       </div>
 
+      {/* Bulk Triage Bar */}
+      {selectedIds.length > 0 && (
+        <div className="rounded-2xl border border-gadaa-purple/30 bg-purple-50/80 dark:bg-purple-950/30 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs font-extrabold text-gadaa-purple dark:text-purple-300">
+            {selectedIds.length} incident ticket(s) selected for batch operations
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {canDispatch && (
+              <button
+                type="button"
+                onClick={() => {
+                  bulkUpdateIncidentStatus(
+                    selectedIds,
+                    'verified',
+                    `Batch verified by ${currentUser?.fullName || 'Command Admin'}`
+                  );
+                  setSelectedIds([]);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" /> Bulk Mark Verified
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleExportSelectedCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark text-white text-xs font-bold"
+            >
+              <FileDown className="w-3.5 h-3.5" /> Export Selected CSV
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-800"
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Incidents Table */}
       <div className="glass-card overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-700">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 dark:bg-slate-800/80 text-xs uppercase text-slate-600 dark:text-slate-400">
             <tr>
+              <th className="px-4 py-3 text-left w-8">
+                <input
+                  type="checkbox"
+                  aria-label="Select all filtered incidents"
+                  checked={filteredIncidents.length > 0 && selectedIds.length === filteredIncidents.length}
+                  onChange={toggleSelectAll}
+                  className="rounded border-slate-300 text-gadaa-purple focus:ring-gadaa-purple"
+                />
+              </th>
               {[
-                'Ticket',
+                'Ticket & SLA',
                 'Cluster / Legacy Zone',
                 'Aanaa & Kebele',
                 'Category & Severity',
@@ -184,13 +432,14 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
             {filteredIncidents.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-6 py-10 text-center text-xs text-slate-500">
+                <td colSpan={9} className="px-6 py-10 text-center text-xs text-slate-500">
                   No field incidents match the current filter criteria.
                 </td>
               </tr>
             ) : (
               filteredIncidents.map((inc) => {
                 const cl = getClusterById(inc.clusterId);
+                const sla = getSlaInfo(inc, nowMs);
                 const copilot = runLocalTriageCopilot({
                   description: inc.description,
                   category: inc.category,
@@ -201,8 +450,31 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
                 });
                 return (
                   <tr key={inc.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <td className="px-4 py-3">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ticket ${inc.ticketNumber}`}
+                        checked={selectedIds.includes(inc.id)}
+                        onChange={() => toggleSelectOne(inc.id)}
+                        className="rounded border-slate-300 text-gadaa-purple focus:ring-gadaa-purple"
+                      />
+                    </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <div className="font-mono font-bold text-gadaa-green text-xs">{inc.ticketNumber}</div>
+                      <div className="flex items-center gap-1 mt-1">
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                            sla.breached
+                              ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
+                              : sla.isOpen
+                              ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300'
+                              : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                          }`}
+                        >
+                          <Clock className="w-2.5 h-2.5" />
+                          {sla.elapsedLabel} {sla.breached ? '• SLA BREACH' : ''}
+                        </span>
+                      </div>
                       {inc.syncedFromOffline && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-600 mt-0.5">
                           <WifiOff className="w-3 h-3" /> Offline Sync
@@ -417,7 +689,146 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
               </div>
             </div>
 
-            <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+            <div className="space-y-4 pt-2 border-t border-slate-100 dark:border-slate-800">
+              {/* Convoy & Volunteer Escort Assignment */}
+              <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/50 dark:bg-emerald-950/20 p-3.5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-gadaa-green flex items-center gap-1.5">
+                    <Truck className="w-4 h-4" /> Convoy &amp; Volunteer Escort Dispatch
+                  </h4>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Creates tracked fleet mission &amp; deducts stock
+                  </span>
+                </div>
+
+                <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Dispatch From Hub
+                    </label>
+                    <select
+                      disabled={!canDispatch}
+                      value={dispatchHubId}
+                      onChange={(e) => setDispatchHubId(e.target.value)}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
+                    >
+                      {warehouseHubs.map((hub) => (
+                        <option key={hub.id} value={hub.id}>
+                          {getLocalized(hub.name)} ({hub.grainStockQtl} Qtl)
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Grain Relief (Qtl)
+                    </label>
+                    <input
+                      disabled={!canDispatch}
+                      type="number"
+                      min={0}
+                      value={dispatchGrain}
+                      onChange={(e) => setDispatchGrain(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Water Tankers
+                    </label>
+                    <input
+                      disabled={!canDispatch}
+                      type="number"
+                      min={0}
+                      value={dispatchTankers}
+                      onChange={(e) => setDispatchTankers(Number(e.target.value))}
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-3 gap-2.5 text-xs">
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Vehicle Plate
+                    </label>
+                    <input
+                      disabled={!canDispatch}
+                      type="text"
+                      value={vehiclePlate}
+                      onChange={(e) => setVehiclePlate(e.target.value)}
+                      placeholder="OR-3-BG-4821"
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Convoy Lead Driver
+                    </label>
+                    <input
+                      disabled={!canDispatch}
+                      type="text"
+                      value={driverName}
+                      onChange={(e) => setDriverName(e.target.value)}
+                      placeholder="Driver full name"
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                      Driver Phone
+                    </label>
+                    <input
+                      disabled={!canDispatch}
+                      type="text"
+                      value={driverPhone}
+                      onChange={(e) => setDriverPhone(e.target.value)}
+                      placeholder="+251-9..."
+                      className="w-full px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                    Assign Approved Volunteer Escorts ({escortVolunteerIds.length} selected)
+                  </label>
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                    {volunteers
+                      .filter(
+                        (v) =>
+                          v.status !== 'pending' &&
+                          (v.clusterId === selectedIncident.clusterId || v.status === 'deployed')
+                      )
+                      .map((v) => {
+                        const checked = escortVolunteerIds.includes(v.id);
+                        return (
+                          <button
+                            key={v.id}
+                            type="button"
+                            disabled={!canDispatch}
+                            onClick={() =>
+                              setEscortVolunteerIds((prev) =>
+                                prev.includes(v.id)
+                                  ? prev.filter((id) => id !== v.id)
+                                  : [...prev, v.id]
+                              )
+                            }
+                            className={`text-[11px] font-bold px-2.5 py-1 rounded-full border transition-colors ${
+                              checked
+                                ? 'bg-gadaa-green text-white border-gadaa-green'
+                                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+                            }`}
+                          >
+                            {checked ? '✓ ' : '+ '}
+                            {v.fullName} ({v.skills[0] || v.ageGradeTier})
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              </div>
+
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
@@ -448,10 +859,10 @@ const AdminIncidentsPanel: React.FC<AdminIncidentsPanelProps> = ({ clusterFilter
                   <button
                     type="button"
                     disabled={!canDispatch}
-                    onClick={() => handleSaveInspection('dispatched')}
+                    onClick={handleConvoyDispatch}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark disabled:opacity-40 text-white text-xs font-bold"
                   >
-                    <Truck className="w-3.5 h-3.5" /> Dispatch
+                    <Truck className="w-3.5 h-3.5" /> Dispatch Convoy
                   </button>
                 </div>
               </div>

@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useAppState } from '../../context/AppStateContext';
 import { useLanguage } from '../../context/LanguageContext';
-import { clustersData, getClusterById, GADISA_COUNCIL_SESSIONS } from '../../data/clustersData';
+import { clustersData, getClusterById } from '../../data/clustersData';
 import {
   ClusterId,
   Volunteer,
@@ -11,6 +11,7 @@ import {
   RBACRole,
   AuditLogEntry,
   StaffAccount,
+  GadisaCouncilSession,
 } from '../../types';
 import {
   ROLE_CONFIG,
@@ -54,7 +55,14 @@ import {
 /* 1. Volunteer & Gaammee Corps Operations Panel                              */
 /* -------------------------------------------------------------------------- */
 export const AdminVolunteersPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = ({ clusterFilter }) => {
-  const { volunteers, updateVolunteerStatus, logVolunteerHours, currentUser } = useAppState();
+  const {
+    volunteers,
+    incidents,
+    updateVolunteerStatus,
+    assignVolunteerToIncident,
+    logVolunteerHours,
+    currentUser,
+  } = useAppState();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | Volunteer['status']>('all');
   const [hourModalVol, setHourModalVol] = useState<Volunteer | null>(null);
@@ -63,6 +71,10 @@ export const AdminVolunteersPanel: React.FC<{ clusterFilter: ClusterId | 'all' }
   const [woredaInput, setWoredaInput] = useState('');
 
   const canManage = hasPermission(currentUser?.role, 'manage_volunteers');
+  const openIncidents = useMemo(
+    () => incidents.filter((inc) => inc.status !== 'resolved'),
+    [incidents]
+  );
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -154,7 +166,14 @@ export const AdminVolunteersPanel: React.FC<{ clusterFilter: ClusterId | 'all' }
                   <p className="text-xs text-slate-500 mt-0.5">
                     {cl.code} · {vol.woreda || 'Regional'} · {vol.phone}
                   </p>
-                  <code className="text-[11px] text-gadaa-green font-mono">{vol.certificateCode}</code>
+                  <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                    <code className="text-[11px] text-gadaa-green font-mono">{vol.certificateCode}</code>
+                    {vol.assignedIncidentTicket && (
+                      <span className="text-[10px] font-mono font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        Mission: {vol.assignedIncidentTicket}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-black text-gadaa-green">{vol.hoursLogged}h</div>
@@ -173,29 +192,50 @@ export const AdminVolunteersPanel: React.FC<{ clusterFilter: ClusterId | 'all' }
                 ))}
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
-                <select
-                  disabled={!canManage}
-                  value={vol.status}
-                  onChange={(e) => updateVolunteerStatus(vol.id, e.target.value as Volunteer['status'])}
-                  className="text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
-                >
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="deployed">Deployed</option>
-                </select>
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <select
+                    disabled={!canManage}
+                    value={vol.status}
+                    onChange={(e) => updateVolunteerStatus(vol.id, e.target.value as Volunteer['status'])}
+                    className="text-xs font-bold px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                  >
+                    <option value="pending">Pending</option>
+                    <option value="approved">Approved</option>
+                    <option value="deployed">Deployed</option>
+                  </select>
 
-                <button
-                  type="button"
-                  disabled={!canManage}
-                  onClick={() => {
-                    setHourModalVol(vol);
-                    setWoredaInput(vol.woreda || '');
-                  }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark disabled:opacity-40 text-white text-xs font-bold"
-                >
-                  <Plus className="w-3.5 h-3.5" /> Log Verified Hours
-                </button>
+                  <button
+                    type="button"
+                    disabled={!canManage}
+                    onClick={() => {
+                      setHourModalVol(vol);
+                      setWoredaInput(vol.woreda || '');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark disabled:opacity-40 text-white text-xs font-bold"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Log Verified Hours
+                  </button>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-500 whitespace-nowrap">
+                    Incident Mission:
+                  </span>
+                  <select
+                    disabled={!canManage || vol.status === 'pending'}
+                    value={vol.assignedIncidentTicket || ''}
+                    onChange={(e) => assignVolunteerToIncident(vol.id, e.target.value)}
+                    className="flex-1 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 disabled:opacity-40"
+                  >
+                    <option value="">Unassigned (Standby)</option>
+                    {openIncidents.map((inc) => (
+                      <option key={inc.id} value={inc.ticketNumber}>
+                        {inc.ticketNumber} · {inc.woreda} ({inc.severity.toUpperCase()})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
           );
@@ -271,25 +311,45 @@ export const AdminVolunteersPanel: React.FC<{ clusterFilter: ClusterId | 'all' }
 /* 2. Gaaddisa Oversight Council Panel                                        */
 /* -------------------------------------------------------------------------- */
 export const AdminGadisaPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = ({ clusterFilter }) => {
-  const { logAction, currentUser } = useAppState();
+  const { gadisaSessions, certifyGadisaSession, scheduleGadisaSession, currentUser } = useAppState();
   const { getLocalized } = useLanguage();
-  const [signedIds, setSignedIds] = useState<string[]>([]);
+
+  const [showScheduleForm, setShowScheduleForm] = useState(false);
+  const [notesById, setNotesById] = useState<Record<string, string>>({});
+  const [newClusterId, setNewClusterId] = useState<ClusterId>(
+    clusterFilter === 'all' ? 'central_oromia' : clusterFilter
+  );
+  const [newLevel, setNewLevel] = useState<GadisaCouncilSession['level']>('Cluster');
+  const [newTitleEn, setNewTitleEn] = useState('');
+  const [newQuarter, setNewQuarter] = useState('Q1 2027');
+  const [newDate, setNewDate] = useState('2027-01-18');
+  const [newChair, setNewChair] = useState(currentUser?.fullName || 'Dr. Jemal Hussein');
+  const [newMobilizedM, setNewMobilizedM] = useState('120');
+  const [newAgenda, setNewAgenda] = useState('Gumaata Variance Audit, Mana Kuusaa Grain Equity, Convoy POD Review');
 
   const canSignOff = hasPermission(currentUser?.role, 'gadisa_signoff');
-  const sessions = GADISA_COUNCIL_SESSIONS.filter(
+  const sessions = gadisaSessions.filter(
     (s) => clusterFilter === 'all' || s.clusterId === clusterFilter
   );
 
-  const handleSignOff = (sessionId: string, title: string, clusterId: ClusterId) => {
-    if (!canSignOff) return;
-    setSignedIds((prev) => [...prev, sessionId]);
-    logAction(
-      'GADISA_QUARTERLY_SIGNOFF',
-      'Gaaddisa Oversight Council',
-      `Auditor ${currentUser?.fullName || 'Council'} certified compliance for "${title}"`,
-      'SUCCESS',
-      clusterId
-    );
+  const handleCreateSession = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!canSignOff || !newTitleEn.trim()) return;
+    scheduleGadisaSession({
+      clusterId: newClusterId,
+      level: newLevel,
+      titleEn: newTitleEn.trim(),
+      quarter: newQuarter.trim() || 'Q1 2027',
+      scheduledDate: newDate,
+      chairperson: newChair.trim() || 'Gaaddisa Oversight Chair',
+      agendaFocus: newAgenda
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      mobilizedETB: Math.max(0, Number(newMobilizedM) || 0) * 1_000_000,
+    });
+    setNewTitleEn('');
+    setShowScheduleForm(false);
   };
 
   return (
@@ -301,23 +361,154 @@ export const AdminGadisaPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = 
           </div>
           <div>
             <h3 className="font-black text-sm text-slate-900 dark:text-white">
-              Proclamation 244/2014 & Reg. 235/2015 Quarterly Gaaddisa Audits
+              Proclamation 244/2014 &amp; Reg. 235/2015 Quarterly Gaaddisa Audits
             </h3>
             <p className="text-xs text-slate-500">
-              Independent oversight of Gumaata cash mobilization, Mana Kuusaa grain reserves, and Aanaa equity.
+              Persistent oversight sign-off of Gumaata cash mobilization, Mana Kuusaa grain reserves, and Aanaa equity.
             </p>
           </div>
         </div>
-        {!canSignOff && (
-          <span className="text-[11px] font-bold px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300">
-            Sign-off requires Super-Admin or Gaaddisa Auditor clearance
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          {canSignOff ? (
+            <button
+              type="button"
+              onClick={() => setShowScheduleForm((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gadaa-purple hover:bg-purple-800 text-white text-xs font-bold shadow-sm"
+            >
+              {showScheduleForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
+              {showScheduleForm ? 'Cancel' : 'Schedule Gaaddisa Audit'}
+            </button>
+          ) : (
+            <span className="text-[11px] font-bold px-3 py-1 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300">
+              Sign-off requires Super-Admin or Gaaddisa Auditor clearance
+            </span>
+          )}
+        </div>
       </div>
+
+      {showScheduleForm && canSignOff && (
+        <form
+          onSubmit={handleCreateSession}
+          className="glass-card rounded-2xl border border-gadaa-purple/30 p-5 space-y-4 bg-purple-50/30 dark:bg-purple-950/20"
+        >
+          <h4 className="font-black text-sm text-slate-900 dark:text-white">
+            Schedule New Gaaddisa Oversight Session
+          </h4>
+          <div className="grid sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Cluster</label>
+              <select
+                value={newClusterId}
+                onChange={(e) => setNewClusterId(e.target.value as ClusterId)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+              >
+                {clustersData.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} · {getLocalized(c.shortName)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Council Level</label>
+              <select
+                value={newLevel}
+                onChange={(e) => setNewLevel(e.target.value as GadisaCouncilSession['level'])}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+              >
+                <option value="Regional">Regional</option>
+                <option value="Cluster">Cluster</option>
+                <option value="City Admin">City Admin</option>
+                <option value="Aanaa">Aanaa</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Quarter &amp; Date</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={newQuarter}
+                  onChange={(e) => setNewQuarter(e.target.value)}
+                  className="w-24 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-bold"
+                />
+                <input
+                  type="date"
+                  required
+                  value={newDate}
+                  onChange={(e) => setNewDate(e.target.value)}
+                  className="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-3 gap-3 text-xs">
+            <div className="sm:col-span-2">
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                Session Title
+              </label>
+              <input
+                type="text"
+                required
+                value={newTitleEn}
+                onChange={(e) => setNewTitleEn(e.target.value)}
+                placeholder="e.g., Q1 West Oromia Emergency Water & Grain Equity Review"
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                Audited Mobilized Funds (Millions ETB)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={newMobilizedM}
+                onChange={(e) => setNewMobilizedM(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-mono font-bold"
+              />
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 gap-3 text-xs">
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Chairperson</label>
+              <input
+                type="text"
+                required
+                value={newChair}
+                onChange={(e) => setNewChair(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+            <div>
+              <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                Agenda Focus (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={newAgenda}
+                onChange={(e) => setNewAgenda(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
+              />
+            </div>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark text-white text-xs font-bold shadow"
+            >
+              Publish Audit Session to Registry
+            </button>
+          </div>
+        </form>
+      )}
 
       <div className="grid md:grid-cols-2 gap-4">
         {sessions.map((ses) => {
-          const isSigned = signedIds.includes(ses.id);
+          const isSigned = ses.status === 'completed' || Boolean(ses.signedBy);
           const cl = getClusterById(ses.clusterId);
           return (
             <div
@@ -362,16 +553,42 @@ export const AdminGadisaPanel: React.FC<{ clusterFilter: ClusterId | 'all' }> = 
                 <p className="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl leading-relaxed">
                   {ses.auditFinding}
                 </p>
+
+                {ses.signedBy && (
+                  <div className="text-[11px] rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 px-3 py-2 text-emerald-800 dark:text-emerald-300">
+                    <span className="font-bold">Certified by {ses.signedBy}</span>
+                    {ses.signedAt && ` • ${new Date(ses.signedAt).toLocaleString()}`}
+                    {ses.auditNotes && <p className="mt-1 italic">{ses.auditNotes}</p>}
+                  </div>
+                )}
+
+                {!isSigned && canSignOff && (
+                  <input
+                    type="text"
+                    value={notesById[ses.id] || ''}
+                    onChange={(e) =>
+                      setNotesById((prev) => ({ ...prev, [ses.id]: e.target.value }))
+                    }
+                    placeholder="Optional compliance certification notes before sign-off..."
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
+                  />
+                )}
               </div>
 
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                <span
+                  className={`text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full ${
+                    isSigned
+                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                  }`}
+                >
                   {isSigned ? 'audit verified' : ses.status}
                 </span>
                 <button
                   type="button"
                   disabled={!canSignOff || isSigned}
-                  onClick={() => handleSignOff(ses.id, getLocalized(ses.title), ses.clusterId)}
+                  onClick={() => certifyGadisaSession(ses.id, notesById[ses.id])}
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gadaa-purple hover:bg-purple-800 disabled:opacity-40 text-white text-xs font-bold transition-colors"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />

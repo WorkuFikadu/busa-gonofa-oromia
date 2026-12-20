@@ -15,6 +15,11 @@ import {
   AidDistributionRecord,
   ClusterRebalanceTransfer,
   StaffAccount,
+  ConvoyMission,
+  ConvoyCheckpointStatus,
+  BudgetAllocation,
+  BudgetCategory,
+  GadisaCouncilSession,
 } from '../types';
 import {
   getOfflineIncidentsAsync,
@@ -39,6 +44,7 @@ import {
 } from '../utils/statePersistence';
 import { backendService, isSupabaseConfigured } from '../services/backendService';
 import { warehouseHubs as INITIAL_WAREHOUSE_HUBS } from '../data/warehouseHubs';
+import { GADISA_COUNCIL_SESSIONS } from '../data/clustersData';
 import { hashPassphraseSync } from '../utils/mediaAndGeo';
 
 export interface DispatchResourcesPlan {
@@ -47,13 +53,67 @@ export interface DispatchResourcesPlan {
   waterTankers: number;
   medicalKits: number;
   shelterKits: number;
+  vehiclePlate?: string;
+  driverName?: string;
+  driverPhone?: string;
+  assignedVolunteerIds?: string[];
+  etaHours?: number;
 }
 
 interface AppStateContextType {
   incidents: IncidentReport[];
   addIncident: (incident: IncidentReport) => void;
   updateIncidentStatus: (id: string, status: IncidentReport['status'], notes: string) => void;
+  bulkUpdateIncidentStatus: (ids: string[], status: IncidentReport['status'], notes: string) => void;
   dispatchIncidentResources: (id: string, plan: DispatchResourcesPlan, notes: string) => void;
+
+  convoyMissions: ConvoyMission[];
+  dispatchConvoyMission: (params: {
+    incidentId?: string;
+    incidentTicket?: string;
+    fromHubId: string;
+    clusterId: ClusterId;
+    destinationWoreda: string;
+    destinationKebele: string;
+    vehiclePlate: string;
+    driverName: string;
+    driverPhone: string;
+    waterTankers: number;
+    grainQtl: number;
+    medicalKits: number;
+    shelterKits: number;
+    assignedVolunteerIds?: string[];
+    etaHours?: number;
+  }) => ConvoyMission;
+  advanceConvoyCheckpoint: (
+    convoyId: string,
+    nextStatus: ConvoyCheckpointStatus,
+    podNotes?: string,
+    resolveIncident?: boolean
+  ) => void;
+
+  budgetAllocations: BudgetAllocation[];
+  createBudgetAllocation: (params: {
+    clusterId: ClusterId;
+    incidentTicket?: string;
+    category: BudgetCategory;
+    amountETB: number;
+    purpose: string;
+  }) => { ok: boolean; error?: string; allocation?: BudgetAllocation };
+  approveBudgetAllocation: (id: string, nextStatus: 'approved' | 'released') => { ok: boolean; error?: string };
+
+  gadisaSessions: GadisaCouncilSession[];
+  certifyGadisaSession: (sessionId: string, auditNotes?: string) => void;
+  scheduleGadisaSession: (params: {
+    clusterId: ClusterId;
+    level: GadisaCouncilSession['level'];
+    titleEn: string;
+    quarter: string;
+    scheduledDate: string;
+    chairperson: string;
+    agendaFocus: string[];
+    mobilizedETB: number;
+  }) => void;
 
   warehouseHubs: WarehouseHub[];
   rebalanceTransfers: ClusterRebalanceTransfer[];
@@ -89,6 +149,7 @@ interface AppStateContextType {
   volunteers: Volunteer[];
   addVolunteer: (volunteer: Volunteer) => void;
   updateVolunteerStatus: (volunteerId: string, status: Volunteer['status']) => void;
+  assignVolunteerToIncident: (volunteerId: string, ticketNumber: string) => void;
   logVolunteerHours: (volunteerId: string, entry: Omit<VolunteerHourEntry, 'id'>) => void;
 
   earlyWarningAlerts: EarlyWarningDispatchAlert[];
@@ -737,6 +798,82 @@ const SEED_STAFF_ACCOUNTS: StaffAccount[] = [
   },
 ];
 
+const SEED_CONVOYS: ConvoyMission[] = [
+  {
+    id: 'cnv-001',
+    convoyCode: 'BG-CNV-2026-401',
+    incidentId: 'inc-001',
+    incidentTicket: 'BG-2026-4421',
+    fromHubId: 'hub-yabelo',
+    clusterId: 'south_oromia',
+    destinationWoreda: 'Dillo',
+    destinationKebele: 'Toma Gayo',
+    vehiclePlate: 'OR-3-81814',
+    driverName: 'Obbo Wako Guyo',
+    driverPhone: '0916442211',
+    waterTankers: 2,
+    grainQtl: 320,
+    medicalKits: 40,
+    shelterKits: 30,
+    cargoSummary: '2 Water Tankers · 320 Qtl Grain · 40 CMAM Kits',
+    assignedVolunteerIds: ['vol-2026-001'],
+    checkpointStatus: 'kebele_checkpoint',
+    etaHours: 6,
+    dispatchedBy: 'Obbo Boru Guyo (CL-06 VP)',
+    dispatchedAt: '2026-11-20T14:00:00Z',
+  },
+  {
+    id: 'cnv-002',
+    convoyCode: 'BG-CNV-2026-419',
+    fromHubId: 'hub-adama',
+    clusterId: 'central_oromia',
+    destinationWoreda: 'Bora',
+    destinationKebele: 'Araya Metta',
+    vehiclePlate: 'OR-3-55209',
+    driverName: 'Obbo Lemma Bikila',
+    driverPhone: '0911773344',
+    waterTankers: 1,
+    grainQtl: 180,
+    medicalKits: 25,
+    shelterKits: 85,
+    cargoSummary: '180 Qtl Grain · 85 Rescue & Shelter Kits · 1 Tanker',
+    assignedVolunteerIds: ['vol-2026-002'],
+    checkpointStatus: 'in_transit',
+    etaHours: 4,
+    dispatchedBy: 'Caaltuu Gammachiis (System Admin)',
+    dispatchedAt: '2026-11-22T10:00:00Z',
+  },
+];
+
+const SEED_BUDGET_ALLOCATIONS: BudgetAllocation[] = [
+  {
+    id: 'bdg-001',
+    allocationCode: 'BG-BDG-2026-101',
+    clusterId: 'south_oromia',
+    incidentTicket: 'BG-2026-4421',
+    category: 'water_trucking',
+    amountETB: 620000,
+    purpose: 'Borana & Dillo emergency borehole rehabilitation & 28-tanker fuel dispatch',
+    requestedBy: 'Obbo Boru Guyo (South Cluster VP)',
+    gadisaCountersignedBy: 'Dr. Jemal Hussein (Gaaddisa Oversight)',
+    status: 'released',
+    createdAt: '2026-11-20T11:00:00Z',
+    releasedAt: '2026-11-20T12:30:00Z',
+  },
+  {
+    id: 'bdg-002',
+    allocationCode: 'BG-BDG-2026-104',
+    clusterId: 'west_oromia',
+    incidentTicket: 'BG-2026-5568',
+    category: 'shelter_idp',
+    amountETB: 540000,
+    purpose: 'Sibu Sire IDP tarpaulins, WASH latrines & rapid nutrition kits (1,340 HH)',
+    requestedBy: 'West Cluster Operations Desk',
+    status: 'pending_gadisa',
+    createdAt: '2026-11-24T08:45:00Z',
+  },
+];
+
 const VALID_TABS = new Set([
   'home',
   'culture',
@@ -760,6 +897,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [distributions, setDistributions] = useState<AidDistributionRecord[]>(SEED_DISTRIBUTIONS);
   const [rebalanceTransfers, setRebalanceTransfers] = useState<ClusterRebalanceTransfer[]>(SEED_REBALANCES);
   const [staffAccounts, setStaffAccounts] = useState<StaffAccount[]>(SEED_STAFF_ACCOUNTS);
+  const [convoyMissions, setConvoyMissions] = useState<ConvoyMission[]>(SEED_CONVOYS);
+  const [budgetAllocations, setBudgetAllocations] = useState<BudgetAllocation[]>(SEED_BUDGET_ALLOCATIONS);
+  const [gadisaSessions, setGadisaSessions] = useState<GadisaCouncilSession[]>(GADISA_COUNCIL_SESSIONS);
   const [monetaryDonations, setMonetaryDonations] = useState<MonetaryDonation[]>(SEED_DONATIONS);
   const [inKindManifests, setInKindManifests] = useState<InKindDonationManifest[]>(SEED_MANIFESTS);
   const [volunteers, setVolunteers] = useState<Volunteer[]>(SEED_VOLUNTEERS);
@@ -1006,6 +1146,15 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (Array.isArray(persisted.staffAccounts) && persisted.staffAccounts.length > 0) {
           setStaffAccounts(persisted.staffAccounts as StaffAccount[]);
         }
+        if (Array.isArray(persisted.convoyMissions) && persisted.convoyMissions.length > 0) {
+          setConvoyMissions(persisted.convoyMissions as ConvoyMission[]);
+        }
+        if (Array.isArray(persisted.budgetAllocations) && persisted.budgetAllocations.length > 0) {
+          setBudgetAllocations(persisted.budgetAllocations as BudgetAllocation[]);
+        }
+        if (Array.isArray(persisted.gadisaSessions) && persisted.gadisaSessions.length > 0) {
+          setGadisaSessions(persisted.gadisaSessions as GadisaCouncilSession[]);
+        }
         if (typeof persisted.tickerActive === 'boolean') {
           setTickerActive(persisted.tickerActive);
         }
@@ -1039,6 +1188,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       distributions,
       rebalanceTransfers,
       staffAccounts,
+      convoyMissions,
+      budgetAllocations,
+      gadisaSessions,
       tickerActive,
       tickerMessage,
     });
@@ -1054,6 +1206,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     distributions,
     rebalanceTransfers,
     staffAccounts,
+    convoyMissions,
+    budgetAllocations,
+    gadisaSessions,
     tickerActive,
     tickerMessage,
   ]);
@@ -1137,6 +1292,292 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [incidents, logAction]
   );
 
+  const bulkUpdateIncidentStatus = useCallback(
+    (ids: string[], status: IncidentReport['status'], notes: string) => {
+      if (ids.length === 0) return;
+      const idSet = new Set(ids);
+      const nowIso = new Date().toISOString();
+      setIncidents((prev) =>
+        prev.map((inc) =>
+          idSet.has(inc.id) ? { ...inc, status, statusNotes: notes, updatedAt: nowIso } : inc
+        )
+      );
+      ids.forEach((id) => void backendService.updateIncident(id, status, notes));
+      logAction(
+        'INCIDENT_BULK_TRIAGE',
+        'Incident Management',
+        `Batch updated ${ids.length} incident ticket(s) → "${status}"`,
+        'SUCCESS'
+      );
+    },
+    [logAction]
+  );
+
+  const dispatchConvoyMission = useCallback(
+    (params: {
+      incidentId?: string;
+      incidentTicket?: string;
+      fromHubId: string;
+      clusterId: ClusterId;
+      destinationWoreda: string;
+      destinationKebele: string;
+      vehiclePlate: string;
+      driverName: string;
+      driverPhone: string;
+      waterTankers: number;
+      grainQtl: number;
+      medicalKits: number;
+      shelterKits: number;
+      assignedVolunteerIds?: string[];
+      etaHours?: number;
+    }): ConvoyMission => {
+      const mission: ConvoyMission = {
+        id: `cnv-${generateId()}`,
+        convoyCode: `BG-CNV-2026-${Math.floor(100 + Math.random() * 899)}`,
+        incidentId: params.incidentId,
+        incidentTicket: params.incidentTicket,
+        fromHubId: params.fromHubId,
+        clusterId: params.clusterId,
+        destinationWoreda: params.destinationWoreda,
+        destinationKebele: params.destinationKebele,
+        vehiclePlate: params.vehiclePlate.trim() || 'OR-3-81819',
+        driverName: params.driverName.trim() || 'Cluster Relief Driver',
+        driverPhone: params.driverPhone.trim() || '0911-818100',
+        waterTankers: params.waterTankers,
+        grainQtl: params.grainQtl,
+        medicalKits: params.medicalKits,
+        shelterKits: params.shelterKits,
+        cargoSummary: `${params.grainQtl} Qtl Grain · ${params.waterTankers} Tankers · ${params.medicalKits} Med · ${params.shelterKits} Shelter`,
+        assignedVolunteerIds: params.assignedVolunteerIds || [],
+        checkpointStatus: 'loading_at_hub',
+        etaHours: params.etaHours || 6,
+        dispatchedBy: currentUser?.fullName || 'Command Center',
+        dispatchedAt: new Date().toISOString(),
+      };
+      setConvoyMissions((prev) => [mission, ...prev]);
+
+      if (params.assignedVolunteerIds && params.assignedVolunteerIds.length > 0 && params.incidentTicket) {
+        const volSet = new Set(params.assignedVolunteerIds);
+        setVolunteers((prev) =>
+          prev.map((v) =>
+            volSet.has(v.id) ? { ...v, status: 'deployed', assignedIncidentTicket: params.incidentTicket } : v
+          )
+        );
+      }
+
+      logAction(
+        'CONVOY_MISSION_DISPATCHED',
+        'Fleet & Convoy Ops',
+        `${mission.convoyCode} (${mission.vehiclePlate}) dispatched from ${mission.fromHubId} → ${mission.destinationWoreda}/${mission.destinationKebele}`,
+        'SUCCESS',
+        mission.clusterId
+      );
+      return mission;
+    },
+    [currentUser, logAction]
+  );
+
+  const advanceConvoyCheckpoint = useCallback(
+    (
+      convoyId: string,
+      nextStatus: ConvoyCheckpointStatus,
+      podNotes?: string,
+      resolveIncident?: boolean
+    ) => {
+      const target = convoyMissions.find((c) => c.id === convoyId);
+      const nowIso = new Date().toISOString();
+      setConvoyMissions((prev) =>
+        prev.map((c) =>
+          c.id === convoyId
+            ? {
+                ...c,
+                checkpointStatus: nextStatus,
+                podNotes: podNotes?.trim() || c.podNotes,
+                deliveredAt: nextStatus === 'delivered' ? nowIso : c.deliveredAt,
+              }
+            : c
+        )
+      );
+
+      if (nextStatus === 'delivered' && resolveIncident && target?.incidentTicket) {
+        setIncidents((prev) =>
+          prev.map((inc) =>
+            inc.ticketNumber === target.incidentTicket
+              ? {
+                  ...inc,
+                  status: 'resolved',
+                  statusNotes: podNotes?.trim() || `POD confirmed via convoy ${target.convoyCode}`,
+                  updatedAt: nowIso,
+                }
+              : inc
+          )
+        );
+      }
+
+      logAction(
+        'CONVOY_CHECKPOINT_UPDATED',
+        'Fleet & Convoy Ops',
+        `${target?.convoyCode || convoyId} → ${nextStatus.replace('_', ' ')}${podNotes ? ` (${podNotes})` : ''}`,
+        nextStatus === 'delivered' ? 'SUCCESS' : 'WARNING',
+        target?.clusterId
+      );
+    },
+    [convoyMissions, logAction]
+  );
+
+  const createBudgetAllocation = useCallback(
+    (params: {
+      clusterId: ClusterId;
+      incidentTicket?: string;
+      category: BudgetCategory;
+      amountETB: number;
+      purpose: string;
+    }): { ok: boolean; error?: string; allocation?: BudgetAllocation } => {
+      if (!Number.isFinite(params.amountETB) || params.amountETB < 1000) {
+        return { ok: false, error: 'Minimum emergency budget allocation is ETB 1,000.' };
+      }
+      const paidClusterGumaata = monetaryDonations
+        .filter((d) => d.clusterId === params.clusterId && d.status === 'settled')
+        .reduce((s, d) => s + d.amountETB, 0);
+      const committedCluster = budgetAllocations
+        .filter((b) => b.clusterId === params.clusterId)
+        .reduce((s, b) => s + b.amountETB, 0);
+
+      // High-value releases (>= ETB 500,000) require Gaaddisa dual sign-off unless created directly by Gaaddisa/System Admin
+      const requiresGadisa = params.amountETB >= 500000;
+      const isDualAuthorized =
+        currentUser?.role === 'super_admin' || currentUser?.role === 'gadisa_auditor';
+      const status: BudgetAllocation['status'] =
+        requiresGadisa && !isDualAuthorized ? 'pending_gadisa' : 'released';
+
+      const allocation: BudgetAllocation = {
+        id: `bdg-${generateId()}`,
+        allocationCode: `BG-BDG-2026-${Math.floor(100 + Math.random() * 899)}`,
+        clusterId: params.clusterId,
+        incidentTicket: params.incidentTicket || undefined,
+        category: params.category,
+        amountETB: params.amountETB,
+        purpose: params.purpose.trim() || 'Cluster emergency relief deployment',
+        requestedBy: currentUser?.fullName || 'Cluster Command',
+        gadisaCountersignedBy: status === 'released' ? currentUser?.fullName : undefined,
+        status,
+        createdAt: new Date().toISOString(),
+        releasedAt: status === 'released' ? new Date().toISOString() : undefined,
+      };
+      setBudgetAllocations((prev) => [allocation, ...prev]);
+
+      const remainingAfter = paidClusterGumaata - (committedCluster + params.amountETB);
+      logAction(
+        'CLUSTER_BUDGET_ALLOCATED',
+        'Cluster Budget & Gumaata',
+        `${allocation.allocationCode}: ETB ${params.amountETB.toLocaleString()} (${params.category}) in ${params.clusterId} [${status}] (Cluster net balance: ETB ${remainingAfter.toLocaleString()})`,
+        status === 'pending_gadisa' ? 'WARNING' : 'SUCCESS',
+        params.clusterId
+      );
+      return { ok: true, allocation };
+    },
+    [budgetAllocations, currentUser, logAction, monetaryDonations]
+  );
+
+  const approveBudgetAllocation = useCallback(
+    (id: string, nextStatus: 'approved' | 'released'): { ok: boolean; error?: string } => {
+      if (currentUser?.role !== 'super_admin' && currentUser?.role !== 'gadisa_auditor') {
+        return { ok: false, error: 'Gaaddisa Auditor or System Administrator clearance required.' };
+      }
+      const target = budgetAllocations.find((b) => b.id === id);
+      const nowIso = new Date().toISOString();
+      setBudgetAllocations((prev) =>
+        prev.map((b) =>
+          b.id === id
+            ? {
+                ...b,
+                status: nextStatus,
+                gadisaCountersignedBy: currentUser?.fullName || 'Gaaddisa Auditor',
+                releasedAt: nextStatus === 'released' ? nowIso : b.releasedAt,
+              }
+            : b
+        )
+      );
+      logAction(
+        'GADISA_BUDGET_COUNTERSIGNED',
+        'Cluster Budget & Gumaata',
+        `${target?.allocationCode || id} (ETB ${(target?.amountETB || 0).toLocaleString()}) → ${nextStatus.toUpperCase()}`,
+        'SUCCESS',
+        target?.clusterId
+      );
+      return { ok: true };
+    },
+    [budgetAllocations, currentUser, logAction]
+  );
+
+  const certifyGadisaSession = useCallback(
+    (sessionId: string, auditNotes?: string) => {
+      const target = gadisaSessions.find((s) => s.id === sessionId);
+      const nowIso = new Date().toISOString();
+      setGadisaSessions((prev) =>
+        prev.map((s) =>
+          s.id === sessionId
+            ? {
+                ...s,
+                status: 'completed',
+                signedBy: currentUser?.fullName || 'Gaaddisa Oversight Council',
+                signedAt: nowIso,
+                auditNotes: auditNotes?.trim() || s.auditNotes,
+              }
+            : s
+        )
+      );
+      logAction(
+        'GADISA_QUARTERLY_SIGNOFF',
+        'Gaaddisa Oversight Council',
+        `Certified oversight for "${target?.title.en || sessionId}"`,
+        'SUCCESS',
+        target?.clusterId
+      );
+    },
+    [currentUser, gadisaSessions, logAction]
+  );
+
+  const scheduleGadisaSession = useCallback(
+    (params: {
+      clusterId: ClusterId;
+      level: GadisaCouncilSession['level'];
+      titleEn: string;
+      quarter: string;
+      scheduledDate: string;
+      chairperson: string;
+      agendaFocus: string[];
+      mobilizedETB: number;
+    }) => {
+      const newSession: GadisaCouncilSession = {
+        id: `gad-${generateId()}`,
+        level: params.level,
+        clusterId: params.clusterId,
+        title: {
+          en: params.titleEn.trim(),
+          om: params.titleEn.trim(),
+          am: params.titleEn.trim(),
+        },
+        quarter: params.quarter,
+        scheduledDate: params.scheduledDate,
+        chairperson: params.chairperson.trim() || currentUser?.fullName || 'Gaaddisa Council Chair',
+        agendaFocus: params.agendaFocus.length > 0 ? params.agendaFocus : ['Gumaata Audit', 'Mana Kuusaa Equity'],
+        auditFinding: 'Scheduled via Command & Operations Oversight Console — awaiting quarterly review.',
+        mobilizedETB: Math.max(0, params.mobilizedETB),
+        status: 'upcoming',
+      };
+      setGadisaSessions((prev) => [newSession, ...prev]);
+      logAction(
+        'GADISA_SESSION_SCHEDULED',
+        'Gaaddisa Oversight Council',
+        `Scheduled ${params.quarter} ${params.level} Gaaddisa session (${params.titleEn})`,
+        'SUCCESS',
+        params.clusterId
+      );
+    },
+    [currentUser, logAction]
+  );
+
   const dispatchIncidentResources = useCallback(
     (id: string, plan: DispatchResourcesPlan, notes: string) => {
       const inc = incidents.find((i) => i.id === id);
@@ -1176,6 +1617,26 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         })
       );
 
+      if (inc) {
+        dispatchConvoyMission({
+          incidentId: inc.id,
+          incidentTicket: inc.ticketNumber,
+          fromHubId: plan.hubId,
+          clusterId: inc.clusterId,
+          destinationWoreda: inc.woreda,
+          destinationKebele: inc.kebele,
+          vehiclePlate: plan.vehiclePlate || `OR-3-${Math.floor(10000 + Math.random() * 89999)}`,
+          driverName: plan.driverName || 'Cluster Rapid Convoy Lead',
+          driverPhone: plan.driverPhone || '0911-818100',
+          waterTankers: plan.waterTankers,
+          grainQtl: plan.grainQuintals,
+          medicalKits: plan.medicalKits,
+          shelterKits: plan.shelterKits,
+          assignedVolunteerIds: plan.assignedVolunteerIds,
+          etaHours: plan.etaHours || 6,
+        });
+      }
+
       void backendService.updateIncident(id, 'dispatched', notes, {
         assignedHubId: plan.hubId,
         dispatchedGrainQtl: plan.grainQuintals,
@@ -1192,7 +1653,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         inc?.clusterId
       );
     },
-    [incidents, logAction]
+    [dispatchConvoyMission, incidents, logAction]
   );
 
   const executeClusterRebalance = useCallback(
@@ -1574,6 +2035,31 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     logAction('VOLUNTEER_UPDATE', 'Volunteer Network', `Volunteer ${volunteerId} status changed to ${status}`);
   };
 
+  const assignVolunteerToIncident = (volunteerId: string, ticketNumber: string) => {
+    const cleanTicket = ticketNumber.trim();
+    const vol = volunteers.find((v) => v.id === volunteerId);
+    setVolunteers((prev) =>
+      prev.map((v) =>
+        v.id === volunteerId
+          ? {
+              ...v,
+              status: cleanTicket ? 'deployed' : v.status,
+              assignedIncidentTicket: cleanTicket || undefined,
+            }
+          : v
+      )
+    );
+    logAction(
+      'VOLUNTEER_ASSIGNED_TO_INCIDENT',
+      'Volunteer Network',
+      cleanTicket
+        ? `Assigned ${vol?.fullName || volunteerId} to incident ${cleanTicket}`
+        : `Cleared incident assignment for ${vol?.fullName || volunteerId}`,
+      'SUCCESS',
+      vol?.clusterId
+    );
+  };
+
   const logVolunteerHours = (volunteerId: string, entry: Omit<VolunteerHourEntry, 'id'>) => {
     const newEntry: VolunteerHourEntry = { ...entry, id: `vh-${generateId()}` };
     setVolunteers((prev) =>
@@ -1684,6 +2170,9 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setDistributions(SEED_DISTRIBUTIONS);
     setRebalanceTransfers(SEED_REBALANCES);
     setStaffAccounts(SEED_STAFF_ACCOUNTS);
+    setConvoyMissions(SEED_CONVOYS);
+    setBudgetAllocations(SEED_BUDGET_ALLOCATIONS);
+    setGadisaSessions(GADISA_COUNCIL_SESSIONS);
     setMonetaryDonations(SEED_DONATIONS);
     setInKindManifests(SEED_MANIFESTS);
     setVolunteers(SEED_VOLUNTEERS);
@@ -1960,7 +2449,17 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         incidents,
         addIncident,
         updateIncidentStatus,
+        bulkUpdateIncidentStatus,
         dispatchIncidentResources,
+        convoyMissions,
+        dispatchConvoyMission,
+        advanceConvoyCheckpoint,
+        budgetAllocations,
+        createBudgetAllocation,
+        approveBudgetAllocation,
+        gadisaSessions,
+        certifyGadisaSession,
+        scheduleGadisaSession,
         warehouseHubs,
         rebalanceTransfers,
         executeClusterRebalance,
@@ -1977,6 +2476,7 @@ export const AppStateProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         volunteers,
         addVolunteer,
         updateVolunteerStatus,
+        assignVolunteerToIncident,
         logVolunteerHours,
         earlyWarningAlerts,
         dispatchEarlyWarningAlert,

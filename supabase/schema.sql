@@ -531,3 +531,59 @@ from public.volunteers;
 grant select on public.public_incidents_view to anon, authenticated;
 grant select on public.public_gumaata_view to anon, authenticated;
 grant select on public.public_volunteers_view to anon, authenticated;
+
+-- 14. Fleet & Convoy Operations + Cluster Budget Allocations
+create table if not exists public.convoy_missions (
+  id text primary key,
+  convoy_code text unique not null,
+  incident_ticket text,
+  from_hub_id text not null,
+  cluster_id text not null references public.admin_clusters(id),
+  destination_woreda text not null,
+  destination_kebele text not null,
+  vehicle_plate text not null,
+  driver_name text not null,
+  driver_phone text,
+  water_tankers integer not null default 0,
+  grain_qtl integer not null default 0,
+  medical_kits integer not null default 0,
+  shelter_kits integer not null default 0,
+  cargo_summary text not null,
+  assigned_volunteer_ids text[] not null default '{}',
+  checkpoint_status text not null default 'loading_at_hub' check (checkpoint_status in ('loading_at_hub','in_transit','kebele_checkpoint','delivered')),
+  eta_hours integer not null default 6,
+  pod_notes text,
+  dispatched_by text not null,
+  dispatched_at timestamptz not null default now(),
+  delivered_at timestamptz
+);
+
+create table if not exists public.budget_allocations (
+  id text primary key,
+  allocation_code text unique not null,
+  cluster_id text not null references public.admin_clusters(id),
+  incident_ticket text,
+  category text not null,
+  amount_etb numeric(14,2) not null check (amount_etb > 0),
+  purpose text not null,
+  requested_by text not null,
+  gadisa_countersigned_by text,
+  status text not null default 'pending_gadisa' check (status in ('pending_gadisa','approved','released')),
+  created_at timestamptz not null default now(),
+  released_at timestamptz
+);
+
+alter table public.convoy_missions enable row level security;
+alter table public.budget_allocations enable row level security;
+
+drop policy if exists "Authenticated staff manage convoys" on public.convoy_missions;
+create policy "Authenticated staff manage convoys" on public.convoy_missions
+  for all using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );
+
+drop policy if exists "Authenticated staff manage budget allocations" on public.budget_allocations;
+create policy "Authenticated staff manage budget allocations" on public.budget_allocations
+  for all using (
+    exists (select 1 from public.user_profiles up where up.id = auth.uid() and up.is_active)
+  );

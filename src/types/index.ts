@@ -337,6 +337,7 @@ export interface Volunteer {
   hoursLogged: number;
   certificateCode: string;
   registrationDate: string;
+  assignedIncidentTicket?: string;
   hoursHistory?: VolunteerHourEntry[];
 }
 
@@ -352,6 +353,9 @@ export interface GadisaCouncilSession {
   auditFinding: string;
   mobilizedETB: number;
   status: 'completed' | 'upcoming' | 'auditing';
+  signedBy?: string;
+  signedAt?: string;
+  auditNotes?: string;
 }
 
 export interface MechanizedAgroHub {
@@ -469,4 +473,59 @@ export interface WeatherTelemetrySnapshot {
   advisoryOm: string;
   fetchedAt: string;
   source: 'open-meteo-live' | 'cached-offline';
+}
+
+export type ConvoyCheckpointStatus =
+  | 'loading_at_hub'
+  | 'in_transit'
+  | 'kebele_checkpoint'
+  | 'delivered';
+
+export interface ConvoyMission {
+  id: string;
+  convoyCode: string;
+  incidentId?: string;
+  incidentTicket?: string;
+  fromHubId: string;
+  clusterId: ClusterId;
+  destinationWoreda: string;
+  destinationKebele: string;
+  vehiclePlate: string;
+  driverName: string;
+  driverPhone: string;
+  waterTankers: number;
+  grainQtl: number;
+  medicalKits: number;
+  shelterKits: number;
+  cargoSummary: string;
+  assignedVolunteerIds: string[];
+  checkpointStatus: ConvoyCheckpointStatus;
+  etaHours: number;
+  podNotes?: string;
+  dispatchedBy: string;
+  dispatchedAt: string;
+  deliveredAt?: string;
+}
+
+export type BudgetCategory =
+  | 'water_trucking'
+  | 'food_procurement'
+  | 'cash_grants'
+  | 'medical_cmam'
+  | 'shelter_idp'
+  | 'fuel_convoy';
+
+export interface BudgetAllocation {
+  id: string;
+  allocationCode: string;
+  clusterId: ClusterId;
+  incidentTicket?: string;
+  category: BudgetCategory;
+  amountETB: number;
+  purpose: string;
+  requestedBy: string;
+  gadisaCountersignedBy?: string;
+  status: 'pending_gadisa' | 'approved' | 'released';
+  createdAt: string;
+  releasedAt?: string;
 }
