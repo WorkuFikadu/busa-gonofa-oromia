@@ -26,21 +26,21 @@ import {
   HeartHandshake,
 } from 'lucide-react';
 
-const VULNERABILITY_OPTIONS: { id: VulnerabilityFlag; label: string }[] = [
-  { id: 'pregnant_lactating', label: 'Pregnant / Lactating' },
-  { id: 'elderly', label: 'Elderly (65+)' },
-  { id: 'child_headed', label: 'Child-Headed' },
-  { id: 'idp_displaced', label: 'IDP / Displaced' },
-  { id: 'pastoralist_loss', label: 'Pastoralist Herd Loss' },
-  { id: 'disability', label: 'Disability Support' },
+const VULNERABILITY_OPTIONS: { id: VulnerabilityFlag; om: string; label: string; am: string }[] = [
+  { id: 'pregnant_lactating', om: 'Dubartii Ulfaa / Hoosisaa', label: 'Pregnant / Lactating', am: 'ነፍሰ ጡር / የሚያጠቡ' },
+  { id: 'elderly', om: 'Maanguddoota (65+)', label: 'Elderly (65+)', am: 'አረጋውያን (65+)' },
+  { id: 'child_headed', om: 'Maatii Daa’imaan Hoogganamu', label: 'Child-Headed', am: 'በህጻናት የሚመራ ቤተሰብ' },
+  { id: 'idp_displaced', om: 'Buqqaatota (IDP)', label: 'IDP / Displaced', am: 'ተፈናቃይ' },
+  { id: 'pastoralist_loss', om: 'Miidhaa Horsiise Bulaa', label: 'Pastoralist Herd Loss', am: 'የአርብቶ አደር ከብት ኪሳራ' },
+  { id: 'disability', om: 'Qaama Miidhamtoota', label: 'Disability Support', am: 'የአካል ጉዳት ድጋፍ' },
 ];
 
-const AID_TYPE_LABELS: Record<AidDistributionType, string> = {
-  grain: 'Mana Kuusaa Grain Ration (Kg)',
-  water: 'Emergency Water Ration (Liters)',
-  cash_gumaata: 'Gumaata Cash Support (ETB)',
-  shelter_nfi: 'Shelter / NFI Kit',
-  medical_cmam: 'Medical / CMAM Nutrition Kit',
+const AID_TYPE_LABELS: Record<AidDistributionType, { om: string; en: string; am: string }> = {
+  grain: { om: 'Midhaan Mana Kuusaa (Kg)', en: 'Mana Kuusaa Grain Ration (Kg)', am: 'የማና ኩሳ እህል ድጋፍ (ኪ.ግ)' },
+  water: { om: 'Bishaan Hatattamaa (Liitira)', en: 'Emergency Water Ration (Liters)', am: 'አስቸኳይ የውሃ አቅርቦት (ሊትር)' },
+  cash_gumaata: { om: 'Deeggarsa Maallaqaa Gumaata (ETB)', en: 'Gumaata Cash Support (ETB)', am: 'የጉማታ የገንዘብ ድጋፍ (ብር)' },
+  shelter_nfi: { om: 'Dunkaanii fi Meeshaa Manneenii', en: 'Shelter / NFI Kit', am: 'መጠለያ / ቁሳቁስ' },
+  medical_cmam: { om: 'Qoricha & Nyaata Daa’immanii (CMAM)', en: 'Medical / CMAM Nutrition Kit', am: 'የህክምና እና የአልሚ ምግብ ድጋፍ' },
 };
 
 function maskIdentifier(raw: string): string {
@@ -74,7 +74,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
   clusterFilter,
   embedded = false,
 }) => {
-  const { language, getLocalized } = useLanguage();
+  const { getLocalized, L } = useLanguage();
   const {
     beneficiaries,
     distributions,
@@ -312,19 +312,25 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
           <div className="relative text-center max-w-3xl mx-auto">
             <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3.5 py-1 rounded-full text-xs font-bold text-gadaa-gold mb-3">
               <HeartHandshake className="w-3.5 h-3.5" />
-              {language === 'om'
-                ? 'Galmee Fayyadamtoota Gandaa · Kebele-to-Household Accountability'
-                : 'Last-Mile Kebele Beneficiary & Ration Accountability Ledger'}
+              {L(
+                'Galmee Fayyadamtoota Gandaa · To’annoo Ganda Hanga Maatii',
+                'Last-Mile Kebele Beneficiary & Ration Accountability Ledger',
+                'የቀበሌ ተጠቃሚዎችና የእርዳታ ስርጭት ተጠያቂነት መዝገብ'
+              )}
             </div>
             <h2 className="text-2xl sm:text-3xl font-black mb-2">
-              {language === 'om'
-                ? 'Raabsa Gargaarsa Gandaa fi Hordoffii Maatii'
-                : language === 'am'
-                ? 'የቀበሌ ተጠቃሚዎችና የእርዳታ ስርጭት መዝገብ'
-                : 'Kebele-to-Household Aid Distribution Ledger'}
+              {L(
+                'Raabsa Gargaarsa Gandaa fi Hordoffii Maatii',
+                'Kebele-to-Household Aid Distribution Ledger',
+                'የቀበሌ ተጠቃሚዎችና የእርዳታ ስርጭት መዝገብ'
+              )}
             </h2>
             <p className="text-green-100/90 text-sm">
-              Duplicate-claim guarded beneficiary registry, offline IndexedDB Kebele ration intake, and QR-verifiable household receipts.
+              {L(
+                'Galmee fayyadamtootaa irra-deebii dhowwu, kuusaa offline IndexedDB fi nagahee QR mirkanaa’u.',
+                'Duplicate-claim guarded beneficiary registry, offline IndexedDB Kebele ration intake, and QR-verifiable household receipts.',
+                'ድጋሚ ጥያቄን የሚከላከል መዝገብ፣ ከመስመር ውጭ የቀበሌ አሰራር እና በQR የሚረጋገጡ የቤተሰብ ደረሰኞች።'
+              )}
             </p>
           </div>
         </div>
@@ -333,10 +339,10 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { label: 'Verified Households', value: scopedBeneficiaries.length, color: 'text-gadaa-purple dark:text-regPurple-300' },
-          { label: 'Family Members Covered', value: totalMembersProtected.toLocaleString(), color: 'text-gadaa-green' },
-          { label: 'Priority Vulnerable HH', value: priorityCount, color: 'text-amber-600' },
-          { label: 'Verified Ration Receipts', value: scopedDistributions.length, color: 'text-blue-600' },
+          { label: L('Maatiiwwan Mirkanaa’an', 'Verified Households', 'የተረጋገጡ ቤተሰቦች'), value: scopedBeneficiaries.length, color: 'text-gadaa-purple dark:text-regPurple-300' },
+          { label: L('Miseensota Maatii Hunda', 'Family Members Covered', 'የተሸፈኑ የቤተሰብ አባላት'), value: totalMembersProtected.toLocaleString(), color: 'text-gadaa-green' },
+          { label: L('Maatii Dursi Kennamuuf', 'Priority Vulnerable HH', 'ቅድሚያ የሚሰጣቸው ቤተሰቦች'), value: priorityCount, color: 'text-amber-600' },
+          { label: L('Nagahee Raabsaa QR', 'Verified Ration Receipts', 'የተረጋገጡ የስርጭት ደረሰኞች'), value: scopedDistributions.length, color: 'text-blue-600' },
         ].map((k) => (
           <div key={k.label} className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-4">
             <div className={`text-2xl font-black ${k.color}`}>{k.value}</div>
@@ -349,9 +355,9 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex flex-wrap gap-1.5 p-1 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm">
           {[
-            { id: 'distribute' as const, label: 'Disburse Ration / Cash', icon: PackageCheck },
-            { id: 'register' as const, label: 'Register Household', icon: UserPlus },
-            { id: 'ledger' as const, label: `Audit Ledger (${scopedDistributions.length})`, icon: Users },
+            { id: 'distribute' as const, label: L('Gargaarsa / Maallaqa Raabsi', 'Disburse Ration / Cash', 'እርዳታ / ገንዘብ አከፋፍል'), icon: PackageCheck },
+            { id: 'register' as const, label: L('Maatii Haaraa Galmeessi', 'Register Household', 'አዲስ ቤተሰብ መዝግብ'), icon: UserPlus },
+            { id: 'ledger' as const, label: `${L('Galmee Odiitii', 'Audit Ledger', 'የኦዲት መዝገብ')} (${scopedDistributions.length})`, icon: Users },
           ].map((tabItem) => {
             const Icon = tabItem.icon;
             return (
@@ -378,7 +384,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search HH code, Kebele, name..."
+              placeholder={L('Koodii HH, Ganda, maqaa barbaadi...', 'Search HH code, Kebele, name...', 'የቤተሰብ ኮድ፣ ቀበሌ፣ ስም ፈልግ...')}
               className="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
             />
           </div>
@@ -402,11 +408,15 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
             <div className="flex items-center justify-between gap-2">
               <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
                 <PackageCheck className="w-5 h-5 text-gadaa-green" />
-                Issue Last-Mile Aid Ration (14-Day Duplicate Guard Active)
+                {L(
+                  'Raabsa Gargaarsa Gandaa Galmeessi (To’annoo Guyyaa 14)',
+                  'Issue Last-Mile Aid Ration (14-Day Duplicate Guard Active)',
+                  'የቀበሌ እርዳታ ስርጭት መዝግብ (የ14 ቀን ድጋሚ ጥያቄ መከላከያ)'
+                )}
               </h3>
               {isOffline && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
-                  <WifiOff className="w-3 h-3" /> IndexedDB Mode
+                  <WifiOff className="w-3 h-3" /> {L('Haala IndexedDB', 'IndexedDB Mode', 'IndexedDB ሁነታ')}
                 </span>
               )}
             </div>
@@ -414,7 +424,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
             <div className="grid sm:grid-cols-2 gap-3 text-xs">
               <div>
                 <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Verified Household
+                  {L('Maatii Mirkanaa’e', 'Verified Household', 'የተረጋገጠ ቤተሰብ')}
                 </label>
                 <select
                   value={distForm.householdId}
@@ -430,7 +440,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
               </div>
               <div>
                 <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Source Mana Kuusaa Hub
+                  {L('Madda Mana Kuusaa', 'Source Mana Kuusaa Hub', 'የማና ኩሳ መጋዘን')}
                 </label>
                 <select
                   value={distForm.hubId}
@@ -439,14 +449,16 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
                 >
                   {warehouseHubs.map((hub) => (
                     <option key={hub.id} value={hub.id}>
-                      {hub.name.en.split('—')[0].trim()} ({hub.grainStockQtl.toLocaleString()} Qtl)
+                      {getLocalized(hub.name).split('—')[0].trim()} ({hub.grainStockQtl.toLocaleString()} Qtl)
                     </option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">Aid Commodity</label>
+                <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
+                  {L('Gosa Gargaarsaa', 'Aid Commodity', 'የእርዳታ አይነት')}
+                </label>
                 <select
                   value={distForm.aidType}
                   onChange={(e) => {
@@ -459,14 +471,14 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
                           ? `${p.amountNum} Kg Fortified Grain`
                           : nextType === 'cash_gumaata'
                           ? `ETB ${p.amountNum} Gumaata Relief Grant`
-                          : `${p.amountNum} Units (${AID_TYPE_LABELS[nextType]})`,
+                          : `${p.amountNum} Units (${L(AID_TYPE_LABELS[nextType].om, AID_TYPE_LABELS[nextType].en, AID_TYPE_LABELS[nextType].am)})`,
                     }));
                   }}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 font-semibold"
                 >
                   {(Object.keys(AID_TYPE_LABELS) as AidDistributionType[]).map((k) => (
                     <option key={k} value={k}>
-                      {AID_TYPE_LABELS[k]}
+                      {L(AID_TYPE_LABELS[k].om, AID_TYPE_LABELS[k].en, AID_TYPE_LABELS[k].am)}
                     </option>
                   ))}
                 </select>
@@ -474,7 +486,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
 
               <div>
                 <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Numeric Quantity (Kg / ETB / Kits)
+                  {L('Baay’ina (Kg / ETB / Kits)', 'Numeric Quantity (Kg / ETB / Kits)', 'ብዛት (ኪ.ግ / ብር / ኪቶች)')}
                 </label>
                 <input
                   type="number"
@@ -487,7 +499,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
 
               <div>
                 <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Ration Description
+                  {L('Ibsa Raabsaa', 'Ration Description', 'የስርጭት መግለጫ')}
                 </label>
                 <input
                   type="text"
@@ -499,14 +511,14 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
 
               <div>
                 <label className="block font-bold text-slate-600 dark:text-slate-300 mb-1">
-                  Linked Incident Ticket (Optional)
+                  {L('Ticket Balaa Walqabatee', 'Linked Incident Ticket (Optional)', 'ተያያዥ የአደጋ ቲኬት')}
                 </label>
                 <select
                   value={distForm.incidentTicket}
                   onChange={(e) => setDistForm((p) => ({ ...p, incidentTicket: e.target.value }))}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
                 >
-                  <option value="">General Kebele Ration</option>
+                  <option value="">{L('Raabsa Waliigalaa Gandaa', 'General Kebele Ration', 'አጠቃላይ የቀበሌ ስርጭት')}</option>
                   {incidents.map((i) => (
                     <option key={i.id} value={i.ticketNumber}>
                       {i.ticketNumber} · {i.woreda}
@@ -523,7 +535,13 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
                 onChange={(e) => setDistForm((p) => ({ ...p, allowOverride: e.target.checked }))}
                 className="rounded border-slate-300"
               />
-              <span>Supervisor Override (authorize repeat emergency ration inside 14-day window)</span>
+              <span>
+                {L(
+                  'Hayyama To’ataa (raabsa irra-deebii guyyaa 14 keessaa hayyamuu)',
+                  'Supervisor Override (authorize repeat emergency ration inside 14-day window)',
+                  'የተቆጣጣሪ ልዩ ፈቃድ (በ14 ቀናት ውስጥ ድጋሚ አስቸኳይ እርዳታ ለመፍቀድ)'
+                )}
+              </span>
             </label>
 
             {distError && (
@@ -537,7 +555,11 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
               type="submit"
               className="w-full py-3 rounded-xl bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold text-sm hover:opacity-95 shadow"
             >
-              Record Household Aid Disbursement & Generate QR Receipt
+              {L(
+                'Raabsa Gargaarsaa Galmeessi & Nagahee QR Uumi',
+                'Record Household Aid Disbursement & Generate QR Receipt',
+                'የቤተሰብ እርዳታ ስርጭትን መዝግብ እና የQR ደረሰኝ ፍጠር'
+              )}
             </button>
           </form>
 
@@ -546,7 +568,8 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
             {issuedReceipt ? (
               <div className="glass-card rounded-2xl border-2 border-gadaa-green p-5 text-center space-y-3 shadow-lg">
                 <div className="inline-flex items-center gap-1.5 text-xs font-black text-gadaa-green uppercase">
-                  <CheckCircle2 className="w-4 h-4" /> Household Ration Receipt Issued
+                  <CheckCircle2 className="w-4 h-4" />{' '}
+                  {L('Nagaheen Raabsaa Maatii Baheera', 'Household Ration Receipt Issued', 'የቤተሰብ ስርጭት ደረሰኝ ወጥቷል')}
                 </div>
                 <div className="font-mono font-black text-xl text-gadaa-purple">{issuedReceipt.receiptCode}</div>
                 <div className="text-xs text-slate-600 dark:text-slate-300">
@@ -561,21 +584,22 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
                     onClick={() => openVerifyPortal(issuedReceipt.receiptCode)}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl bg-gadaa-purple text-white text-xs font-bold"
                   >
-                    <QrCode className="w-3.5 h-3.5" /> Verify Code
+                    <QrCode className="w-3.5 h-3.5" /> {L('Mirkaneessi', 'Verify Code', 'ኮድ አረጋግጥ')}
                   </button>
                   <button
                     type="button"
                     onClick={() => window.print()}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold"
                   >
-                    <Printer className="w-3.5 h-3.5" /> Print
+                    <Printer className="w-3.5 h-3.5" /> {L('Maxxansi', 'Print', 'አትም')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 p-5 space-y-3">
                 <h4 className="font-black text-sm text-slate-900 dark:text-white flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-gadaa-purple" /> Verified Household Roster ({scopedBeneficiaries.length})
+                  <ShieldCheck className="w-4 h-4 text-gadaa-purple" />{' '}
+                  {L('Tarree Maatii Mirkanaa’e', 'Verified Household Roster', 'የተረጋገጡ ቤተሰቦች ዝርዝር')} ({scopedBeneficiaries.length})
                 </h4>
                 <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
                   {scopedBeneficiaries.map((b) => {
@@ -627,7 +651,11 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
         >
           <h3 className="font-black text-base text-slate-900 dark:text-white flex items-center gap-2">
             <UserPlus className="w-5 h-5 text-gadaa-purple" />
-            Register Kebele Household (Masked Privacy + Duplicate-ID Guard)
+            {L(
+              'Maatii Haaraa Gandaa Galmeessi (Eenyummaa Dhokataa + To’annoo Irra-Deebii)',
+              'Register Kebele Household (Masked Privacy + Duplicate-ID Guard)',
+              'የቀበሌ ቤተሰብ መዝግብ (የግል መረጃ ጥበቃ + ድጋሚ መታወቂያ መከላከያ)'
+            )}
           </h3>
 
           <div className="grid sm:grid-cols-2 gap-3 text-xs">
@@ -635,14 +663,14 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
               required
               value={hhForm.headOfHousehold}
               onChange={(e) => setHhForm((p) => ({ ...p, headOfHousehold: e.target.value }))}
-              placeholder="Head of Household Full Name *"
+              placeholder={L('Maqaa Guutuu Abbaa/Haadha Warraa *', 'Head of Household Full Name *', 'የቤተሰብ ኃላፊ ሙሉ ስም *')}
               className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
             />
             <input
               required
               value={hhForm.rawIdNumber}
               onChange={(e) => setHhForm((p) => ({ ...p, rawIdNumber: e.target.value }))}
-              placeholder="Fayda / Kebele ID Number (hashed & masked) *"
+              placeholder={L('Lakk. Eenyummaa Fayda / Gandaa *', 'Fayda / Kebele ID Number (hashed & masked) *', 'የፋይዳ / ቀበሌ መታወቂያ ቁጥር *')}
               className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800"
             />
 
@@ -713,7 +741,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
 
           <div>
             <div className="text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">
-              Vulnerability Assessment Flags
+              {L('Sadarkaa Saaxilamummaa Maatii', 'Vulnerability Assessment Flags', 'የቤተሰብ ተጋላጭነት ሁኔታ')}
             </div>
             <div className="flex flex-wrap gap-2">
               {VULNERABILITY_OPTIONS.map((opt) => {
@@ -729,7 +757,7 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
                         : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    {opt.label}
+                    {L(opt.om, opt.label, opt.am)}
                   </button>
                 );
               })}
@@ -745,14 +773,14 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
           {regSuccess && (
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 p-3 text-xs font-bold text-emerald-700 flex items-center justify-between gap-2">
               <span>
-                Registered <strong>{regSuccess.householdCode}</strong> ({regSuccess.idNumberMasked})
+                {L('Galmaa’eera', 'Registered', 'ተመዝግቧል')} <strong>{regSuccess.householdCode}</strong> ({regSuccess.idNumberMasked})
               </span>
               <button
                 type="button"
                 onClick={() => setView('distribute')}
                 className="px-2.5 py-1 rounded-lg bg-gadaa-green text-white text-[11px]"
               >
-                Disburse Aid →
+                {L('Gargaarsa Raabsi →', 'Disburse Aid →', 'እርዳታ አከፋፍል →')}
               </button>
             </div>
           )}
@@ -761,7 +789,9 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
             type="submit"
             className="w-full py-3 rounded-xl bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold text-sm hover:opacity-95 shadow"
           >
-            {isOffline ? 'Save Household to Offline IndexedDB Queue' : 'Register Verified Household'}
+            {isOffline
+              ? L('Maatii Kuusaa IndexedDB Sarara-Alaatti Olkaa’i', 'Save Household to Offline IndexedDB Queue', 'ቤተሰቡን ከመስመር ውጭ መዝገብ ላይ አስቀምጥ')
+              : L('Maatii Mirkanaa’e Galmeessi', 'Register Verified Household', 'የተረጋገጠ ቤተሰብ መዝግብ')}
           </button>
         </form>
       )}
@@ -772,7 +802,14 @@ const BeneficiaryLedgerSection: React.FC<BeneficiaryLedgerSectionProps> = ({
           <table className="w-full text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 uppercase">
               <tr>
-                {['Receipt Code', 'Household', 'Cluster & Kebele', 'Aid Delivered', 'Distributed By', 'Verify'].map((h) => (
+                {[
+                  L('Koodii Nagahee', 'Receipt Code', 'የደረሰኝ ኮድ'),
+                  L('Maatii', 'Household', 'ቤተሰብ'),
+                  L('Kilaastara & Ganda', 'Cluster & Kebele', 'ክላስተር እና ቀበሌ'),
+                  L('Gargaarsa Kenname', 'Aid Delivered', 'የተሰጠ እርዳታ'),
+                  L('Kan Raabse', 'Distributed By', 'ያከፋፈለው'),
+                  L('Mirkaneessi', 'Verify', 'አረጋግጥ'),
+                ].map((h) => (
                   <th key={h} className="text-left px-4 py-3 font-bold whitespace-nowrap">
                     {h}
                   </th>

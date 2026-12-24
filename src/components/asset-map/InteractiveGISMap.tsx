@@ -166,7 +166,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
   filterCluster = 'all',
   onInspectIncident,
 }) => {
-  const { getLocalized } = useLanguage();
+  const { getLocalized, L: tr } = useLanguage();
   const {
     warehouseHubs,
     incidents,
@@ -543,7 +543,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
         <div className="flex flex-wrap items-center gap-1.5 bg-slate-900/90 backdrop-blur-md p-2 rounded-xl border border-slate-700 shadow-lg text-xs text-white pointer-events-auto">
           <div className="flex items-center gap-1 text-slate-300 font-bold px-1.5">
             <Layers className="w-4 h-4 text-gadaa-gold" />
-            <span className="hidden sm:inline">Layer:</span>
+            <span className="hidden sm:inline">{tr('Baqqaana:', 'Layer:', 'ንብርብር:')}</span>
           </div>
           {(['dark', 'osm', 'satellite'] as const).map((mode) => (
             <button
@@ -555,7 +555,11 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
                   : 'text-slate-400 hover:text-white hover:bg-white/10'
               }`}
             >
-              {mode === 'dark' ? 'Dark' : mode === 'osm' ? 'Street' : 'Satellite'}
+              {mode === 'dark'
+                ? tr('Dukkana', 'Dark', 'ጨለማ')
+                : mode === 'osm'
+                ? tr('Daandii', 'Street', 'መንገድ')
+                : tr('Saatalaayitii', 'Satellite', 'ሳተላይት')}
             </button>
           ))}
         </div>
@@ -570,7 +574,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
             }`}
           >
             <Truck className="w-3.5 h-3.5 text-gadaa-gold" />
-            <span>Convoys ({activeRouteCount})</span>
+            <span>{tr('Konvooyii', 'Convoys', 'ኮንቮዮች')} ({activeRouteCount})</span>
           </button>
           <button
             type="button"
@@ -580,7 +584,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
-            <span>Hazard Heatmaps</span>
+            <span>{tr('Kaartaa Balaa', 'Hazard Heatmaps', 'የአደጋ ካርታ')}</span>
           </button>
           <button
             type="button"
@@ -590,7 +594,7 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
             }`}
           >
             <AlertTriangle className="w-3.5 h-3.5" />
-            <span>Incidents ({activeIncidentCount})</span>
+            <span>{tr('Balaa Live', 'Incidents', 'አደጋዎች')} ({activeIncidentCount})</span>
           </button>
         </div>
       </div>
@@ -598,27 +602,28 @@ const InteractiveGISMap: React.FC<GISMapProps> = ({
       {/* Bottom Legend */}
       <div className="absolute bottom-4 left-4 z-10 bg-slate-900/90 backdrop-blur-md p-3 rounded-xl border border-slate-700 text-white text-xs space-y-1.5 shadow-lg hidden sm:block">
         <div className="font-bold text-slate-300 border-b border-slate-700 pb-1 flex items-center gap-1.5">
-          <Shield className="w-3.5 h-3.5 text-gadaa-gold" /> 6-Cluster GIS Telemetry Key
+          <Shield className="w-3.5 h-3.5 text-gadaa-gold" />{' '}
+          {tr('Ibsituu Kaartaa GIS Kilaastaroota 6', '6-Cluster GIS Telemetry Key', 'የ6ቱ ክላስተሮች GIS ካርታ መግለጫ')}
         </div>
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-r from-gadaa-green to-gadaa-purple border border-gadaa-gold inline-block" />
-          <span>Cluster Strategic Hub (6 Hubs)</span>
+          <span>{tr('Wiirtuu Kilaastaraa (6 Hubs)', 'Cluster Strategic Hub (6 Hubs)', 'የክላስተር ስትራቴጂክ ማዕከል (6 ማዕከላት)')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full bg-red-600 border border-white text-[9px] font-black inline-flex items-center justify-center">!</span>
-          <span>Live Field / USSD *8181# Incident</span>
+          <span>{tr('Gabaasa Live / USSD *8181#', 'Live Field / USSD *8181# Incident', 'የቀጥታ / USSD *8181# አደጋ')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs">🚛</span>
-          <span>Live Animated Relief Convoy & ETA</span>
+          <span>{tr('Konvooyii Birmannaa & ETA Live', 'Live Animated Relief Convoy & ETA', 'ቀጥታ የእርዳታ ኮንቮይ እና ETA')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-3.5 h-3.5 rounded-full bg-red-500/60 border border-red-400 inline-block" />
-          <span>Zone Population Risk Heatmap</span>
+          <span>{tr('Sodaa Balaa Ummata Godinaa', 'Zone Population Risk Heatmap', 'የዞን ህዝብ አደጋ ሽፋን')}</span>
         </div>
         <div className="flex items-center gap-2">
           <span className="w-5 h-0.5 border-t-2 border-dashed border-gadaa-gold inline-block" />
-          <span>Inter-Cluster Convoy / Rebalance</span>
+          <span>{tr('Sarara Konvooyii / Wal-jijjiirraa', 'Inter-Cluster Convoy / Rebalance', 'በክላስተሮች መካከል የእቃ ዝውውር')}</span>
         </div>
       </div>
     </div>

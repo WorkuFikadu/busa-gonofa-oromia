@@ -257,25 +257,12 @@ const BusaGonofaAIAssistant: React.FC = () => {
           type="button"
           onClick={() => openAIAssistant()}
           aria-label="Open Busa Gonofaa AI Guide"
-          className="fixed bottom-5 right-5 z-40 group flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-full bg-gradient-to-r from-gadaa-green via-emerald-700 to-gadaa-purple text-white shadow-2xl border border-gadaa-gold/50 hover:scale-[1.03] active:scale-95 transition-all"
+          className="fixed bottom-5 right-5 z-40 group inline-flex items-center gap-2 pl-3 pr-4 py-2.5 rounded-full bg-slate-900/95 dark:bg-gadaa-green text-white shadow-xl border border-white/15 hover:bg-gadaa-green dark:hover:bg-gadaa-greenDark hover:-translate-y-0.5 active:scale-95 transition-all"
         >
-          <span className="relative flex items-center justify-center w-8 h-8 rounded-full bg-white/15 border border-white/25">
-            <Bot className="w-4 h-4 text-gadaa-gold" />
-            <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 ring-2 ring-gadaa-green animate-pulse" />
+          <Bot className="w-4 h-4 text-gadaa-gold" />
+          <span className="text-xs font-bold tracking-wide">
+            {language === 'om' ? 'Busa AI' : language === 'am' ? 'ቡሳ AI' : 'Ask Busa AI'}
           </span>
-          <div className="text-left">
-            <div className="text-xs font-black leading-tight tracking-wide flex items-center gap-1">
-              {language === 'om' ? 'Busa AI Gaafadhu' : language === 'am' ? 'ቡሳ AI ይጠይቁ' : 'Ask Busa AI'}
-              <Sparkles className="w-3 h-3 text-gadaa-gold" />
-            </div>
-            <div className="text-[10px] text-emerald-100/90 leading-tight hidden sm:block">
-              {language === 'om'
-                ? 'Qajeelcha & Deebii Oromiyaa'
-                : language === 'am'
-                ? 'የቡሳ ጎኖፋ መመሪያ እና መልስ ሰጪ'
-                : 'Trained Busa Gonofaa Guide'}
-            </div>
-          </div>
         </button>
       )}
 
@@ -296,7 +283,13 @@ const BusaGonofaAIAssistant: React.FC = () => {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <h3 className="font-black text-sm truncate">Busa AI · Oromia Advisor</h3>
+                  <h3 className="font-black text-sm truncate">
+                    {language === 'om'
+                      ? 'Busa AI · Gorsaa Oromiyaa'
+                      : language === 'am'
+                      ? 'ቡሳ AI · የኦሮሚያ አማካሪ'
+                      : 'Busa AI · Oromia Advisor'}
+                  </h3>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gadaa-gold/20 text-gadaa-gold border border-gadaa-gold/40">
                     OM · EN · AM
                   </span>
@@ -433,7 +426,15 @@ const BusaGonofaAIAssistant: React.FC = () => {
                         <div className="mt-2 flex items-center justify-between gap-2 text-[10px] text-slate-400">
                           <span>
                             {msg.source === 'vercel-ai-gateway'
-                              ? 'Vercel AI Gateway + Busa KB'
+                              ? language === 'om'
+                                ? 'Vercel AI Gateway + Beekumsa Buusaa'
+                                : language === 'am'
+                                ? 'Vercel AI Gateway + ቡሳ ዕውቀት'
+                                : 'Vercel AI Gateway + Busa KB'
+                              : language === 'om'
+                              ? 'Busa AI · Beekumsa Leenjifame'
+                              : language === 'am'
+                              ? 'ቡሳ AI · የሰለጠነ ዕውቀት'
                               : 'Busa AI · Trained Knowledge'}
                             {' · '}
                             {msg.timestamp}
@@ -442,15 +443,15 @@ const BusaGonofaAIAssistant: React.FC = () => {
                             type="button"
                             onClick={() => toggleSpeak(msg)}
                             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-400 font-semibold"
-                            title="Listen to response"
+                            title={language === 'om' ? 'Deebii dhaggeeffadhu' : language === 'am' ? 'መልሱን ያዳምጡ' : 'Listen to response'}
                           >
                             {speakingId === msg.id ? (
                               <>
-                                <VolumeX className="w-3 h-3 text-gadaa-red" /> Stop
+                                <VolumeX className="w-3 h-3 text-gadaa-red" /> {language === 'om' ? 'Dhaabi' : language === 'am' ? 'አቁም' : 'Stop'}
                               </>
                             ) : (
                               <>
-                                <Volume2 className="w-3 h-3" /> Read
+                                <Volume2 className="w-3 h-3" /> {language === 'om' ? 'Dubbisi' : language === 'am' ? 'አንብብ' : 'Read'}
                               </>
                             )}
                           </button>
@@ -488,7 +489,13 @@ const BusaGonofaAIAssistant: React.FC = () => {
                   <span className="w-2 h-2 rounded-full bg-gadaa-green animate-bounce" />
                   <span className="w-2 h-2 rounded-full bg-gadaa-gold animate-bounce [animation-delay:0.15s]" />
                   <span className="w-2 h-2 rounded-full bg-gadaa-purple animate-bounce [animation-delay:0.3s]" />
-                  <span className="font-semibold">Busa AI thinking...</span>
+                  <span className="font-semibold">
+                    {language === 'om'
+                      ? 'Busa AI yaadaa jira...'
+                      : language === 'am'
+                      ? 'ቡሳ AI እያሰበ ነው...'
+                      : 'Busa AI thinking...'}
+                  </span>
                 </div>
               </div>
             )}

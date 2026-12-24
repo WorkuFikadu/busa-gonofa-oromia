@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 
 const Footer: React.FC = () => {
-  const { t, getLocalized } = useLanguage();
+  const { t, getLocalized, L } = useLanguage();
   const { setActiveTab, setSelectedClusterFilter, openVerifyPortal } = useAppState();
 
   const scrollToTop = () => {
@@ -76,7 +76,7 @@ const Footer: React.FC = () => {
         <div className="lg:col-span-4">
           <h4 className="font-bold text-white mb-4 text-xs uppercase tracking-widest flex items-center gap-2">
             <Compass className="w-4 h-4 text-gadaa-gold" />
-            <span>6 Clusters & Portal</span>
+            <span>{L('Kilaastaroota 6 & Poortaalii', '6 Clusters & Portal', '6ቱ ክላስተሮች እና ፖርታል')}</span>
           </h4>
 
           <ul className="space-y-1.5 mb-6">
@@ -103,8 +103,8 @@ const Footer: React.FC = () => {
             ))}
           </ul>
 
-          <h5 className="font-bold text-white mb-2.5 text-xs uppercase tracking-widest">{t.footerLinks}</h5>
-          <div className="flex flex-wrap gap-2">
+          <h5 className="font-bold text-white mb-3 text-xs uppercase tracking-widest">{t.footerLinks}</h5>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-xs">
             {[
               { key: 'governance', label: t.nav?.governance || '2026 Structure' },
               { key: 'asset-map', label: t.nav?.assetMap },
@@ -119,16 +119,16 @@ const Footer: React.FC = () => {
                   setActiveTab(item.key);
                   scrollToTop();
                 }}
-                className="text-xs px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-gadaa-purple/40 border border-white/10 hover:border-gadaa-purple/50 text-slate-300 hover:text-white transition-all duration-150"
+                className="text-left text-slate-300 hover:text-gadaa-gold transition-colors py-0.5"
               >
                 {item.label}
               </button>
             ))}
             <button
               onClick={() => openVerifyPortal('')}
-              className="text-xs px-3 py-1.5 rounded-lg bg-gadaa-green/25 hover:bg-gadaa-green/50 border border-gadaa-green/40 text-emerald-200 hover:text-white transition-all duration-150"
+              className="text-left text-emerald-300 hover:text-gadaa-gold font-semibold transition-colors py-0.5 col-span-2"
             >
-              Verify QR / Receipt
+              {L('QR / Nagahee Mirkaneessi →', 'Verify QR / Receipt →', 'QR / ደረሰኝ አረጋግጥ →')}
             </button>
           </div>
         </div>
@@ -177,13 +177,17 @@ const Footer: React.FC = () => {
               <div className="flex gap-1.5 items-center">
                 <div className="h-4 w-3.5 rounded-sm bg-gadaa-green border border-white/20" />
                 <div className="h-4 w-3.5 rounded-sm bg-gadaa-purple border border-white/20" />
-                <span className="ml-1 text-[11px] text-slate-300 font-medium">Reg. 235 Statutory Identity</span>
+                <span className="ml-1 text-[11px] text-slate-300 font-medium">
+                  {L('Eenyummaa Seeraa Dambii 235', 'Reg. 235 Statutory Identity', 'የደንብ 235 ህጋዊ መለያ')}
+                </span>
               </div>
               <div className="flex gap-1.5 items-center">
                 <div className="h-4 w-2.5 rounded-sm bg-gadaa-black border border-slate-600" />
                 <div className="h-4 w-2.5 rounded-sm bg-gadaa-red" />
                 <div className="h-4 w-2.5 rounded-sm bg-white" />
-                <span className="ml-1 text-[11px] text-slate-400 italic">Gadaa Heritage Colors</span>
+                <span className="ml-1 text-[11px] text-slate-400 italic">
+                  {L('Halluu Duudhaa Gadaa', 'Gadaa Heritage Colors', 'የገዳ ቅርስ ቀለማት')}
+                </span>
               </div>
             </div>
           </div>
@@ -217,7 +221,7 @@ const Footer: React.FC = () => {
               <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2.5">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-gadaa-gold">
                   <Building2 className="w-3.5 h-3.5" />
-                  System Developed By
+                  {L('Sirna Kan Hojete', 'System Developed By', 'ሲስተሙን የገነባው')}
                 </span>
                 <span className="text-sm sm:text-base font-extrabold tracking-tight text-emerald-300 bg-gadaa-green/20 px-3.5 py-1 rounded-xl border border-gadaa-green/45 shadow-sm">
                   Goldman Tech Solution PLC
@@ -234,7 +238,7 @@ const Footer: React.FC = () => {
                   className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-gadaa-purple/40 to-indigo-600/35 hover:from-gadaa-purple/65 hover:to-indigo-600/60 text-white border border-purple-400/35 hover:border-purple-300/60 transition-all duration-200 shadow-sm hover:-translate-y-0.5"
                 >
                   <Briefcase className="w-3.5 h-3.5 text-gadaa-gold" />
-                  <span>Portfolio</span>
+                  <span>{L('Poortifooliyoo', 'Portfolio', 'ፖርትፎሊዮ')}</span>
                   <span className="hidden xl:inline text-purple-200/80 font-normal">
                     · my-portfolio-psi-indol-75.vercel.app
                   </span>

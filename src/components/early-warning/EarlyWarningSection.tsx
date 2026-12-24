@@ -91,7 +91,7 @@ const RISK_ICONS: Record<DisasterCategory, React.ElementType> = {
 };
 
 const ZoneCard: React.FC<{ zone: ZoneData; onSelect: (z: ZoneData) => void }> = ({ zone, onSelect }) => {
-  const { language, getLocalized } = useLanguage();
+  const { language, getLocalized, L } = useLanguage();
   const cfg = SEVERITY_CONFIG[zone.riskLevel];
   const Icon = RISK_ICONS[zone.primaryRisk];
   const cluster = getClusterById(zone.clusterId);
@@ -116,7 +116,7 @@ const ZoneCard: React.FC<{ zone: ZoneData; onSelect: (z: ZoneData) => void }> = 
           {getLocalized(zone.name)}
         </h3>
         <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-          <span>Hub: {zone.capital}</span>
+          <span>{L('Wiirtuu:', 'Hub:', 'ማዕከል:')} {zone.capital}</span>
           <code className="text-[10px] text-slate-400 font-mono">id: {zone.legacy_zone_id}</code>
         </div>
       </div>
@@ -151,18 +151,24 @@ const ZoneCard: React.FC<{ zone: ZoneData; onSelect: (z: ZoneData) => void }> = 
           <div className="font-bold text-slate-800 dark:text-white text-sm">
             {(zone.populationAtRisk / 1000).toFixed(0)}K
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">At Risk</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            {L('Balaaf Saaxilamaa', 'At Risk', 'ለአደጋ የተጋለጠ')}
+          </div>
         </div>
         <div>
           <div className="font-bold text-slate-800 dark:text-white text-sm flex items-center justify-center gap-1">
             <Truck className="w-3 h-3 text-gadaa-green" />
             {zone.activeDispatches}
           </div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Convoys</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            {L('Konvooyii', 'Convoys', 'ኮንቮዮች')}
+          </div>
         </div>
         <div>
           <div className="font-bold text-slate-800 dark:text-white text-sm">{zone.reliefStockPercent}%</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Stock</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            {L('Kuusaa', 'Stock', 'ክምችት')}
+          </div>
         </div>
       </div>
 
@@ -185,7 +191,7 @@ const ZoneCard: React.FC<{ zone: ZoneData; onSelect: (z: ZoneData) => void }> = 
           {zone.lastUpdated}
         </span>
         <span className="text-gadaa-green font-bold flex items-center gap-0.5 group-hover:gap-1.5 transition-all">
-          Details <ChevronRight className="w-3.5 h-3.5" />
+          {L('Bal’inaan', 'Details', 'ዝርዝር')} <ChevronRight className="w-3.5 h-3.5" />
         </span>
       </div>
     </div>
@@ -193,7 +199,7 @@ const ZoneCard: React.FC<{ zone: ZoneData; onSelect: (z: ZoneData) => void }> = 
 };
 
 const ZoneModal: React.FC<{ zone: ZoneData; onClose: () => void }> = ({ zone, onClose }) => {
-  const { language, getLocalized } = useLanguage();
+  const { language, getLocalized, L } = useLanguage();
   const cfg = SEVERITY_CONFIG[zone.riskLevel];
   const cluster = getClusterById(zone.clusterId);
 
@@ -235,11 +241,13 @@ const ZoneModal: React.FC<{ zone: ZoneData; onClose: () => void }> = ({ zone, on
 
         <div className="p-5 space-y-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Cluster & Legacy Zone Brief</span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+              {L('Gabaasa Kilaastara & Godina Duraanii', 'Cluster & Legacy Zone Brief', 'የክላስተር እና ነባር ዞን አጭር መግለጫ')}
+            </span>
             <AudioAlertPlayer
               text={`${getLocalized(zone.name)}. ${getLocalized(zone.summary)}`}
               lang={language}
-              label={language === 'om' ? 'Sagaleen Dhaggeeffadhaa' : 'Listen Voice Brief'}
+              label={L('Sagaleen Dhaggeeffadhaa', 'Listen Voice Brief', 'በድምጽ ያዳምጡ')}
             />
           </div>
 
@@ -249,9 +257,9 @@ const ZoneModal: React.FC<{ zone: ZoneData; onClose: () => void }> = ({ zone, on
 
           <div className="grid grid-cols-3 gap-3">
             {[
-              { Icon: Users, label: 'Population at Risk', value: zone.populationAtRisk.toLocaleString() },
-              { Icon: Truck, label: 'Active Convoys', value: zone.activeDispatches },
-              { Icon: Package, label: 'Relief Stock', value: `${zone.reliefStockPercent}%` },
+              { Icon: Users, label: L('Ummata Balaaf Saaxilamaa', 'Population at Risk', 'ለአደጋ የተጋለጠ ህዝብ'), value: zone.populationAtRisk.toLocaleString() },
+              { Icon: Truck, label: L('Konvooyii Hojii Irraa', 'Active Convoys', 'ንቁ ኮንቮዮች'), value: zone.activeDispatches },
+              { Icon: Package, label: L('Kuusaa Birmannaa', 'Relief Stock', 'የእርዳታ ክምችት'), value: `${zone.reliefStockPercent}%` },
             ].map((item, i) => (
               <div
                 key={i}
@@ -265,7 +273,9 @@ const ZoneModal: React.FC<{ zone: ZoneData; onClose: () => void }> = ({ zone, on
           </div>
 
           <div>
-            <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300 mb-2">Aanaalee (Woredas) at Elevated Risk</h4>
+            <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300 mb-2">
+              {L('Aanaalee Balaa Olaanaa Irra Jiran', 'Aanaalee (Woredas) at Elevated Risk', 'ከፍተኛ ስጋት ላይ ያሉ ወረዳዎች')}
+            </h4>
             <div className="flex flex-wrap gap-1.5">
               {zone.woredasAtRisk.map((w) => (
                 <span key={w} className="text-xs bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300 px-2.5 py-1 rounded-full font-semibold">
@@ -277,7 +287,7 @@ const ZoneModal: React.FC<{ zone: ZoneData; onClose: () => void }> = ({ zone, on
 
           <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-700">
             <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5" /> Last updated: {zone.lastUpdated}
+              <Clock className="w-3.5 h-3.5" /> {L('Yeroo dhumaa kan haarome:', 'Last updated:', 'መጨረሻ የታደሰው:')} {zone.lastUpdated}
             </span>
             <span className="font-semibold text-gadaa-purple dark:text-regPurple-300">
               {cluster.chiefAdministrator.split(' (')[0]}
@@ -290,7 +300,7 @@ const ZoneModal: React.FC<{ zone: ZoneData; onClose: () => void }> = ({ zone, on
 };
 
 const EarlyWarningSection: React.FC = () => {
-  const { t, language, getLocalized } = useLanguage();
+  const { t, language, getLocalized, L } = useLanguage();
   const {
     selectedClusterFilter,
     setSelectedClusterFilter,
@@ -395,7 +405,9 @@ const EarlyWarningSection: React.FC = () => {
             className="self-start lg:self-auto flex items-center gap-2 bg-gadaa-gold hover:bg-amber-400 text-gadaa-black px-5 py-3 rounded-xl font-black text-xs sm:text-sm shadow-lg transition-all"
           >
             <BellRing className="w-4 h-4" />
-            {showDispatcher ? 'Close Geo-Alert Studio' : 'Dispatch Geo-Targeted Alert'}
+            {showDispatcher
+              ? L('Studio Akeekkachiisaa Cufi', 'Close Geo-Alert Studio', 'የማንቂያ ስቱዲዮውን ዝጋ')
+              : L('Akeekkachiisa Kallattii Ergi', 'Dispatch Geo-Targeted Alert', 'አካባቢያዊ ማንቂያ ላክ')}
           </button>
         </div>
       </div>
@@ -408,11 +420,17 @@ const EarlyWarningSection: React.FC = () => {
         >
           <h3 className="font-black text-lg text-slate-900 dark:text-white flex items-center gap-2">
             <Send className="w-5 h-5 text-gadaa-purple" />
-            Geo-Targeted Early Warning Broadcaster (Push / SMS / USSD *8181#)
+            {L(
+              'Tamsaasa Akeekkachiisa Dursoo (Push / SMS / USSD *8181#)',
+              'Geo-Targeted Early Warning Broadcaster (Push / SMS / USSD *8181#)',
+              'አካባቢያዊ ቅድመ ማስጠንቀቂያ ማሰራጫ (Push / SMS / USSD *8181#)'
+            )}
           </h3>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Target Cluster</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                {L('Kilaastara Xiyyeeffannoo', 'Target Cluster', 'ዒላማ ክላስተር')}
+              </label>
               <select
                 value={alertCluster}
                 onChange={(e) => setAlertCluster(e.target.value as ClusterId)}
@@ -426,40 +444,46 @@ const EarlyWarningSection: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Scoped Aanaalee</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                {L('Aanaalee Filataman', 'Scoped Aanaalee', 'የተመረጡ ወረዳዎች')}
+              </label>
               <input
                 value={alertAanaalee}
                 onChange={(e) => setAlertAanaalee(e.target.value)}
-                placeholder="e.g. Dillo, Moyale"
+                placeholder="Dillo, Moyale"
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Hazard & Severity</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                {L('Gosa & Sadarkaa Balaa', 'Hazard & Severity', 'የአደጋ አይነትና ደረጃ')}
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={alertHazard}
                   onChange={(e) => setAlertHazard(e.target.value as DisasterCategory)}
                   className="px-2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
                 >
-                  <option value="drought">Drought</option>
-                  <option value="flood">Flood</option>
-                  <option value="landslide">Landslide</option>
-                  <option value="crop_pest">Crop Pest</option>
+                  <option value="drought">{L('Hongee', 'Drought', 'ድርቅ')}</option>
+                  <option value="flood">{L('Lolaa', 'Flood', 'ጎርፍ')}</option>
+                  <option value="landslide">{L('Sigiga Lafaa', 'Landslide', 'የመሬት መንሸራተት')}</option>
+                  <option value="crop_pest">{L('Ilbiisota', 'Crop Pest', 'የሰብል ተባይ')}</option>
                 </select>
                 <select
                   value={alertSeverity}
                   onChange={(e) => setAlertSeverity(e.target.value as AlertSeverity)}
                   className="px-2 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
                 >
-                  <option value="watch">Watch</option>
-                  <option value="severe">Severe</option>
-                  <option value="critical">Critical</option>
+                  <option value="watch">{L('Eeggannoo', 'Watch', 'ጥንቃቄ')}</option>
+                  <option value="severe">{L('Cimaa', 'Severe', 'ከፍተኛ')}</option>
+                  <option value="critical">{L('Balaa Olaanaa', 'Critical', 'አስቸኳይ')}</option>
                 </select>
               </div>
             </div>
             <div>
-              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Delivery Channel</label>
+              <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">
+                {L('Karaa Tamsaasaa', 'Delivery Channel', 'የማሰራጫ መንገድ')}
+              </label>
               <select
                 value={alertChannel}
                 onChange={(e) => setAlertChannel(e.target.value as typeof alertChannel)}
@@ -467,7 +491,7 @@ const EarlyWarningSection: React.FC = () => {
               >
                 <option value="Push + SMS">Push + SMS</option>
                 <option value="USSD *8181# + SMS">USSD *8181# + SMS</option>
-                <option value="Radio + Siren">Radio + Siren</option>
+                <option value="Radio + Siren">{L('Raadiyoo + Siireenii', 'Radio + Siren', 'ሬዲዮ + ሳይረን')}</option>
               </select>
             </div>
           </div>
@@ -476,14 +500,18 @@ const EarlyWarningSection: React.FC = () => {
               required
               value={alertMsg}
               onChange={(e) => setAlertMsg(e.target.value)}
-              placeholder="Enter anticipatory hazard alert message for Aanaa & Kebele mobile receivers..."
+              placeholder={L(
+                'Ergaa akeekkachiisa dursoo Aanaalee fi Gandootaaf barreessaa...',
+                'Enter anticipatory hazard alert message for Aanaa & Kebele mobile receivers...',
+                'ለወረዳና ቀበሌ ነዋሪዎች የቅድመ ማስጠንቀቂያ መልዕክት ይጻፉ...'
+              )}
               className="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
             />
             <button
               type="submit"
               className="bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white px-6 py-2.5 rounded-xl font-bold text-sm hover:opacity-90"
             >
-              Broadcast Alert
+              {L('Akeekkachiisa Tamsaasi', 'Broadcast Alert', 'ማንቂያውን አሰራጭ')}
             </button>
           </div>
         </form>
@@ -495,7 +523,13 @@ const EarlyWarningSection: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-gadaa-green dark:text-emerald-300">
               <CloudRain className="w-4 h-4" />
-              <span>6-Cluster Live Hydro-Meteorological Telemetry (7-Day Forecast)</span>
+              <span>
+                {L(
+                  'Haala Qilleensaa & Roobaa Kilaastaroota 6 (Raaga Guyyaa 7)',
+                  '6-Cluster Live Hydro-Meteorological Telemetry (7-Day Forecast)',
+                  'የ6ቱ ክላስተሮች የ7 ቀን የአየር ሁኔታ እና ዝናብ ትንበያ'
+                )}
+              </span>
               {weatherSnapshots[0] && (
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] ${
@@ -504,12 +538,18 @@ const EarlyWarningSection: React.FC = () => {
                       : 'bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300'
                   }`}
                 >
-                  {weatherSnapshots[0].source === 'open-meteo-live' ? 'Live Open-Meteo' : 'Offline Cached'}
+                  {weatherSnapshots[0].source === 'open-meteo-live'
+                    ? L('Open-Meteo Live', 'Live Open-Meteo', 'Open-Meteo ቀጥታ')
+                    : L('Kuusaa Sarara-Albee', 'Offline Cached', 'ከመስመር ውጭ የተቀመጠ')}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Real-time 24h & 7-day precipitation, soil moisture, and peak heat across all 6 Cluster Hubs.
+              {L(
+                'Raaga roobaa sa’aa 24 & guyyaa 7, jiidhinsa biyyee fi hoo’a olaanaa Wiirtuulee 6n keessatti.',
+                'Real-time 24h & 7-day precipitation, soil moisture, and peak heat across all 6 Cluster Hubs.',
+                'በ6ቱ ክላስተር ማዕከላት የ24 ሰዓትና የ7 ቀን ዝናብ፣ የአፈር እርጥበት እና የሙቀት መጠን።'
+              )}
             </p>
           </div>
           <button
@@ -519,7 +559,9 @@ const EarlyWarningSection: React.FC = () => {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gadaa-purple/10 hover:bg-gadaa-purple hover:text-white text-gadaa-purple dark:text-regPurple-300 text-xs font-bold transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${weatherLoading ? 'animate-spin' : ''}`} />
-            {weatherLoading ? 'Refreshing...' : 'Refresh Telemetry'}
+            {weatherLoading
+              ? L('Haaromfamaa Jira...', 'Refreshing...', 'በማደስ ላይ...')
+              : L('Raaga Haaromsi', 'Refresh Telemetry', 'መረጃ አድስ')}
           </button>
         </div>
 
@@ -545,17 +587,17 @@ const EarlyWarningSection: React.FC = () => {
                     <div className="flex items-center gap-1">
                       {snap.floodRisk !== 'normal' && (
                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                          Flood {snap.floodRisk}
+                          {L('Lolaa', 'Flood', 'ጎርፍ')} {snap.floodRisk}
                         </span>
                       )}
                       {snap.droughtStress !== 'normal' && (
                         <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
-                          Dry {snap.droughtStress}
+                          {L('Hongee', 'Dry', 'ድርቅ')} {snap.droughtStress}
                         </span>
                       )}
                       {!elevated && (
                         <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
-                          Normal
+                          {L('Nagaa', 'Normal', 'መደበኛ')}
                         </span>
                       )}
                     </div>
@@ -564,18 +606,18 @@ const EarlyWarningSection: React.FC = () => {
                   <div className="grid grid-cols-3 gap-2 text-center text-xs">
                     <div className="bg-white dark:bg-slate-800 rounded-lg p-1.5 border border-slate-100 dark:border-slate-700">
                       <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
-                        <ThermometerSun className="w-3 h-3 text-amber-500" /> Peak
+                        <ThermometerSun className="w-3 h-3 text-amber-500" /> {L('Hoo’a', 'Peak', 'ከፍተኛ')}
                       </div>
                       <div className="font-black text-slate-800 dark:text-white">{snap.tempMaxC}°C</div>
                     </div>
                     <div className="bg-white dark:bg-slate-800 rounded-lg p-1.5 border border-slate-100 dark:border-slate-700">
                       <div className="text-[10px] text-slate-400 flex items-center justify-center gap-1">
-                        <Droplets className="w-3 h-3 text-blue-500" /> 7d Rain
+                        <Droplets className="w-3 h-3 text-blue-500" /> {L('Rooba 7d', '7d Rain', '7ቀን ዝናብ')}
                       </div>
                       <div className="font-black text-blue-600 dark:text-blue-400">{snap.rain7dMm} mm</div>
                     </div>
                     <div className="bg-white dark:bg-slate-800 rounded-lg p-1.5 border border-slate-100 dark:border-slate-700">
-                      <div className="text-[10px] text-slate-400">Soil Moist</div>
+                      <div className="text-[10px] text-slate-400">{L('Jiidhinsa', 'Soil Moist', 'እርጥበት')}</div>
                       <div className="font-black text-gadaa-green">{snap.soilMoisturePct}%</div>
                     </div>
                   </div>
@@ -590,7 +632,7 @@ const EarlyWarningSection: React.FC = () => {
                         onClick={() => prefillAlertFromWeather(snap)}
                         className="flex-shrink-0 px-2 py-1 rounded-lg bg-gadaa-red text-white text-[10px] font-bold hover:bg-red-700"
                       >
-                        Draft Alert
+                        {L('Akeekkachiisa Qopheessi', 'Draft Alert', 'ማንቂያ አዘጋጅ')}
                       </button>
                     )}
                   </div>
@@ -625,10 +667,11 @@ const EarlyWarningSection: React.FC = () => {
               </p>
               <div className="flex flex-wrap items-center justify-between text-[11px] text-slate-500 pt-1">
                 <span>
-                  <strong>Scoped Aanaalee:</strong> {al.targetAanaalee.join(', ')}
+                  <strong>{L('Aanaalee:', 'Scoped Aanaalee:', 'ወረዳዎች:')}</strong> {al.targetAanaalee.join(', ')}
                 </span>
                 <span>
-                  {al.channel} · <strong>{al.recipientsReached.toLocaleString()}</strong> citizens notified
+                  {al.channel} · <strong>{al.recipientsReached.toLocaleString()}</strong>{' '}
+                  {L('lammiilee qaqqabe', 'citizens notified', 'ዜጎች ደርሷል')}
                 </span>
               </div>
               <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -647,7 +690,11 @@ const EarlyWarningSection: React.FC = () => {
       <div>
         <div className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-2">
           <Compass className="w-4 h-4 text-gadaa-purple" />
-          Filter by 2026 Administrative Cluster (Primary Routing Layer)
+          {L(
+            'Kilaastara Bulchiinsaa 2026tiin Calali',
+            'Filter by 2026 Administrative Cluster (Primary Routing Layer)',
+            'በ2026 አስተዳደር ክላስተር አጣራ'
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -658,7 +705,7 @@ const EarlyWarningSection: React.FC = () => {
                 : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-gadaa-green'
             }`}
           >
-            All 6 Clusters (21 Legacy Zones)
+            {L('Kilaastaroota 6 Hunda (Godina 21)', 'All 6 Clusters (21 Legacy Zones)', 'ሁሉም 6 ክላስተሮች (21 ነባር ዞኖች)')}
           </button>
           {clustersData.map((c) => (
             <button
@@ -679,10 +726,10 @@ const EarlyWarningSection: React.FC = () => {
       {/* Summary severity badges */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { key: 'critical' as const, label: language === 'om' ? 'Balaa Olaanaa' : 'Critical', color: 'bg-red-600', count: counts.critical },
-          { key: 'severe' as const, label: language === 'om' ? 'Cimaa' : 'Severe', color: 'bg-orange-500', count: counts.severe },
-          { key: 'watch' as const, label: language === 'om' ? 'Eeggannoo' : 'Watch', color: 'bg-amber-400', count: counts.watch },
-          { key: 'normal' as const, label: language === 'om' ? 'Nagaa' : 'Normal', color: 'bg-emerald-500', count: counts.normal },
+          { key: 'critical' as const, label: L('Balaa Olaanaa', 'Critical', 'አስቸኳይ'), color: 'bg-red-600', count: counts.critical },
+          { key: 'severe' as const, label: L('Cimaa', 'Severe', 'ከፍተኛ'), color: 'bg-orange-500', count: counts.severe },
+          { key: 'watch' as const, label: L('Eeggannoo', 'Watch', 'ጥንቃቄ'), color: 'bg-amber-400', count: counts.watch },
+          { key: 'normal' as const, label: L('Nagaa', 'Normal', 'ሰላም'), color: 'bg-emerald-500', count: counts.normal },
         ].map((item) => (
           <button
             key={item.key}
@@ -708,11 +755,11 @@ const EarlyWarningSection: React.FC = () => {
           <input
             type="text"
             placeholder={
-              language === 'om'
-                ? 'Godina, legacy_zone_id ykn Aanaa barbaadaa...'
-                : language === 'am'
-                ? 'ዞን፣ legacy_zone_id ወይም ወረዳ ይፈልጉ...'
-                : 'Search by Zone, Hub, legacy_zone_id, or Aanaa...'
+              L(
+                'Godina, legacy_zone_id ykn Aanaa barbaadaa...',
+                'Search by Zone, Hub, legacy_zone_id, or Aanaa...',
+                'ዞን፣ ማዕከል፣ legacy_zone_id ወይም ወረዳ ይፈልጉ...'
+              )
             }
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -728,7 +775,7 @@ const EarlyWarningSection: React.FC = () => {
             }}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
           >
-            <X className="w-4 h-4" /> Reset Filters
+            <X className="w-4 h-4" /> {L('Calallii Haqi', 'Reset Filters', 'ማጣሪያ አጽዳ')}
           </button>
         )}
       </div>
@@ -742,7 +789,7 @@ const EarlyWarningSection: React.FC = () => {
       {filtered.length === 0 && (
         <div className="text-center py-16 text-slate-500">
           <AlertTriangle className="w-10 h-10 mx-auto mb-3 opacity-30" />
-          <p>No legacy zones match current Cluster or severity filters.</p>
+          <p>{L('Godinni ulaagaa calallii kana guutu hin argamne.', 'No legacy zones match current Cluster or severity filters.', 'ከተመረጠው ክላስተር ወይም የስጋት ደረጃ ጋር የሚዛመድ ዞን የለም።')}</p>
         </div>
       )}
 

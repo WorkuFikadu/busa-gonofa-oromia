@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Share2, MessageCircle, Send, Copy, Check } from 'lucide-react';
+import { Share2, MessageCircle, Send, Check } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface SocialShareBarProps {
   title: string;
@@ -14,6 +15,7 @@ export const SocialShareBar: React.FC<SocialShareBarProps> = ({
   url = typeof window !== 'undefined' ? window.location.origin : 'https://busa-gonofa-oromia-4cr4.vercel.app',
   compact = false,
 }) => {
+  const { L } = useLanguage();
   const [copied, setCopied] = useState(false);
   const fullText = `${title}\n${message}\n${url}`;
 
@@ -67,7 +69,7 @@ export const SocialShareBar: React.FC<SocialShareBarProps> = ({
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-bold transition-all"
       >
         {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
-        {copied ? 'Copied!' : 'Share / Copy'}
+        {copied ? L('Garagalchameera!', 'Copied!', 'ተቀድቷል!') : L('Qoodi / Garagalchi', 'Share / Copy', 'አጋራ / ቅዳ')}
       </button>
     </div>
   );

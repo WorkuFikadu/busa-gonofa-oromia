@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Volume2, VolumeX, Pause, Play, Radio } from 'lucide-react';
+import { Volume2, VolumeX, Pause, Play } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface AudioPlayerProps {
   text: string;
@@ -9,6 +10,7 @@ interface AudioPlayerProps {
 }
 
 const AudioAlertPlayer: React.FC<AudioPlayerProps> = ({ text, lang = 'om', label, compact = false }) => {
+  const { L } = useLanguage();
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isSupported, setIsSupported] = useState(true);
@@ -89,7 +91,7 @@ const AudioAlertPlayer: React.FC<AudioPlayerProps> = ({ text, lang = 'om', label
     return (
       <button
         onClick={handleSpeak}
-        title={isPlaying ? 'Pause Audio Alert' : 'Listen Aloud'}
+        title={isPlaying ? L('Dhaabsisi', 'Pause Audio Alert', 'አቁም') : L('Dhaggeeffadhu', 'Listen Aloud', 'በድምፅ ያዳምጡ')}
         className={`p-1 rounded-full transition-colors ${
           isPlaying ? 'bg-white text-red-700 animate-pulse' : 'bg-white/20 text-white hover:bg-white/30'
         }`}
@@ -108,17 +110,17 @@ const AudioAlertPlayer: React.FC<AudioPlayerProps> = ({ text, lang = 'om', label
         {isPlaying ? (
           <>
             <Pause className="w-3.5 h-3.5 text-amber-400" />
-            <span>Pause</span>
+            <span>{L('Boqochiisi', 'Pause', 'አቁም')}</span>
           </>
         ) : isPaused ? (
           <>
             <Play className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Resume</span>
+            <span>{L('Itti Fufi', 'Resume', 'ቀጥል')}</span>
           </>
         ) : (
           <>
             <Volume2 className="w-3.5 h-3.5 text-gadaa-gold" />
-            <span>{label || 'Listen Alert'}</span>
+            <span>{label || L('Akeekkachiisa Dhaggeeffadhu', 'Listen Alert', 'ማስጠንቀቂያውን ያዳምጡ')}</span>
           </>
         )}
       </button>

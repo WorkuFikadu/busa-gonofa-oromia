@@ -25,52 +25,73 @@ import InteractiveGISMap from './InteractiveGISMap';
 
 const CATEGORY_CONFIG: Record<
   AssetCategory,
-  { icon: React.ElementType; label: string; color: string; bgColor: string }
+  { icon: React.ElementType; om: string; label: string; am: string; color: string; bgColor: string }
 > = {
   water_pipeline: {
     icon: Droplets,
+    om: 'Bo’oo & Boolla Bishaanii',
     label: 'Water Infrastructure',
+    am: 'የውሃ መሰረተ ልማት',
     color: 'text-blue-600',
     bgColor: 'bg-blue-100 dark:bg-blue-900/30',
   },
   storage_grain: {
     icon: Warehouse,
+    om: 'Mana Kuusaa & Gombisaa',
     label: 'Mana Kuusaa & Silos',
+    am: 'ማና ኩሳ እና ጎተራ',
     color: 'text-amber-600',
     bgColor: 'bg-amber-100 dark:bg-amber-900/30',
   },
   livestock_clinic: {
     icon: HeartPulse,
+    om: 'Kilinika Fayyaa Beeyladaa',
     label: 'Livestock Clinic',
+    am: 'የእንስሳት ህክምና ጣቢያ',
     color: 'text-green-600',
     bgColor: 'bg-green-100 dark:bg-green-900/30',
   },
   idp_shelter: {
     icon: Home,
+    om: 'Mana Jireenyaa Buqqaatotaa',
     label: 'IDP Housing',
+    am: 'የተፈናቃዮች መጠለያ',
     color: 'text-purple-600',
     bgColor: 'bg-purple-100 dark:bg-purple-900/30',
   },
   food_complex: {
     icon: Wheat,
+    om: 'Warshaa Nyaata Qindaa’aa',
     label: 'Integrated Food Complex',
+    am: 'የተቀናጀ የምግብ ኢንዱስትሪ',
     color: 'text-orange-600',
     bgColor: 'bg-orange-100 dark:bg-orange-900/30',
   },
 };
 
 const STATUS_CONFIG = {
-  planning: { label: 'Planning', badge: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300' },
+  planning: {
+    om: 'Karoora Irra',
+    label: 'Planning',
+    am: 'በእቅድ ላይ',
+    badge: 'bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300',
+  },
   under_construction: {
+    om: 'Ijaarsa Irra',
     label: 'Under Construction',
+    am: 'በግንባታ ላይ',
     badge: 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300',
   },
   commissioned: {
+    om: 'Eebbifameera',
     label: 'Commissioned',
+    am: 'ተመርቋል',
     badge: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300',
   },
   operational: {
+    om: 'Hojii Irra',
     label: 'Operational',
+    am: 'በስራ ላይ',
     badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300',
   },
 };
@@ -120,6 +141,7 @@ const OromiaProjectMap: React.FC<{
   filterCat: AssetCategory | 'all';
   filterCluster: ClusterId | 'all';
 }> = ({ projects, selected, onSelect, filterCat, filterCluster }) => {
+  const { getLocalized, L } = useLanguage();
   const filtered = projects.filter(
     (p) =>
       (filterCat === 'all' || p.category === filterCat) &&
@@ -192,7 +214,7 @@ const OromiaProjectMap: React.FC<{
                     fontSize="6"
                     fontWeight="bold"
                   >
-                    {zone.name} · {cl.shortName.en}
+                    {zone.name} · {getLocalized(cl.shortName)}
                   </text>
                 </g>
               );
@@ -208,7 +230,7 @@ const OromiaProjectMap: React.FC<{
             <button
               key={proj.id}
               onClick={() => onSelect(proj.id)}
-              title={`${proj.name.en} (${proj.completionPercentage}%)`}
+              title={`${getLocalized(proj.name)} (${proj.completionPercentage}%)`}
               className="absolute transform -translate-x-1/2 -translate-y-1/2 group"
               style={{ left: `${proj.coordinates.x}%`, top: `${proj.coordinates.y}%` }}
             >
@@ -239,17 +261,19 @@ const OromiaProjectMap: React.FC<{
 
         {/* Cluster Color Legend */}
         <div className="absolute bottom-3 left-3 bg-black/75 backdrop-blur-sm rounded-xl p-2.5 text-[11px] text-white space-y-1">
-          <div className="font-bold text-gadaa-gold uppercase text-[10px]">6 Administrative Clusters</div>
+          <div className="font-bold text-gadaa-gold uppercase text-[10px]">
+            {L('Kilaastaroota Bulchiinsaa 6', '6 Administrative Clusters', '6 የአስተዳደር ክላስተሮች')}
+          </div>
           {clustersData.map((c) => (
             <div key={c.id} className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full inline-block" style={{ backgroundColor: c.color }} />
-              <span className="text-slate-200">{c.shortName.en}</span>
+              <span className="text-slate-200">{getLocalized(c.shortName)}</span>
             </div>
           ))}
         </div>
 
         <div className="absolute top-3 right-3 text-[11px] text-white/60 font-bold bg-black/40 px-2.5 py-1 rounded-lg">
-          6 CLUSTERS · 21 LEGACY ZONES
+          {L('KILAASTARA 6 · GODINAA 21', '6 CLUSTERS · 21 LEGACY ZONES', '6 ክላስተሮች · 21 ዞኖች')}
         </div>
       </div>
     </div>
@@ -260,7 +284,7 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
   project,
   onClose,
 }) => {
-  const { getLocalized } = useLanguage();
+  const { getLocalized, L } = useLanguage();
   const cfg = CATEGORY_CONFIG[project.category];
   const statusCfg = STATUS_CONFIG[project.status];
   const cluster = getClusterById(project.clusterId);
@@ -276,7 +300,7 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
         onClick={(e) => e.stopPropagation()}
       >
         <div className="relative h-48 overflow-hidden rounded-t-2xl">
-          <img src={project.imageUrl} alt={project.name.en} className="w-full h-full object-cover" />
+          <img src={project.imageUrl} alt={getLocalized(project.name)} className="w-full h-full object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
           <button
             onClick={onClose}
@@ -285,7 +309,9 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
             <X className="w-4 h-4" />
           </button>
           <div className="absolute bottom-3 left-4 flex items-center gap-2">
-            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${statusCfg.badge}`}>{statusCfg.label}</span>
+            <span className={`text-xs font-bold px-2.5 py-1 rounded-full ${statusCfg.badge}`}>
+              {L(statusCfg.om, statusCfg.label, statusCfg.am)}
+            </span>
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gadaa-purple text-white">
               {cluster.code} · {getLocalized(cluster.shortName)}
             </span>
@@ -313,7 +339,9 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
 
           <div>
             <div className="flex items-center justify-between mb-1.5 text-xs font-semibold">
-              <span className="text-slate-600 dark:text-slate-400">Execution Progress</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                {L('Sadarkaa Raawwii', 'Execution Progress', 'የአፈጻጸም ደረጃ')}
+              </span>
               <span className={project.completionPercentage === 100 ? 'text-emerald-600' : 'text-gadaa-gold'}>
                 {project.completionPercentage}%
               </span>
@@ -334,10 +362,10 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
 
           <div className="grid grid-cols-2 gap-3">
             {[
-              { icon: Building2, label: 'Allocated Budget', value: `ETB ${(project.budgetETB / 1000000).toFixed(1)}M` },
-              { icon: Users, label: 'Beneficiaries', value: project.beneficiariesCount.toLocaleString() },
-              { icon: HardHat, label: 'Implementing Body', value: project.contractor, small: true },
-              { icon: Calendar, label: 'Last Inspection', value: project.lastInspectionDate },
+              { icon: Building2, label: L('Baajata Ramadame', 'Allocated Budget', 'የተመደበ በጀት'), value: `ETB ${(project.budgetETB / 1000000).toFixed(1)}M` },
+              { icon: Users, label: L('Fayyadamtoota', 'Beneficiaries', 'ተጠቃሚዎች'), value: project.beneficiariesCount.toLocaleString() },
+              { icon: HardHat, label: L('Raawwachiisaa', 'Implementing Body', 'አስፈጻሚ አካል'), value: project.contractor, small: true },
+              { icon: Calendar, label: L('To’annoo Dhumaa', 'Last Inspection', 'የመጨረሻ ፍተሻ'), value: project.lastInspectionDate },
             ].map((item, i) => (
               <div key={i} className="bg-slate-50 dark:bg-slate-700/50 rounded-xl p-3">
                 <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 mb-1">
@@ -354,7 +382,7 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
           {project.completionPercentage === 100 && (
             <div className="flex items-center gap-2 bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-xl px-4 py-3 text-sm text-emerald-700 dark:text-emerald-400 font-semibold">
               <CheckCircle2 className="w-4 h-4" />
-              Project fully commissioned and operational
+              {L('Pirojektichi guutummaatti xumuramee tajaajila kennaa jira', 'Project fully commissioned and operational', 'ፕሮጀክቱ ሙሉ በሙሉ ተጠናቆ አገልግሎት እየሰጠ ነው')}
             </div>
           )}
         </div>
@@ -364,7 +392,7 @@ const ProjectDetailModal: React.FC<{ project: InfrastructureProject; onClose: ()
 };
 
 const AssetMapSection: React.FC = () => {
-  const { t, getLocalized } = useLanguage();
+  const { t, getLocalized, L } = useLanguage();
   const { selectedClusterFilter, setSelectedClusterFilter } = useAppState();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [filterCat, setFilterCat] = useState<AssetCategory | 'all'>('all');
@@ -406,7 +434,7 @@ const AssetMapSection: React.FC = () => {
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'
           }`}
         >
-          All 6 Clusters
+          {L('Kilaastaroota 6 Hunda', 'All 6 Clusters', 'ሁሉም 6 ክላስተሮች')}
         </button>
         {clustersData.map((c) => (
           <button
@@ -450,7 +478,7 @@ const AssetMapSection: React.FC = () => {
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
-                {cfg.label}
+                {L(cfg.om, cfg.label, cfg.am)}
               </button>
             );
           })}
@@ -466,7 +494,7 @@ const AssetMapSection: React.FC = () => {
             }`}
           >
             <Globe className="w-4 h-4" />
-            GIS Live Map
+            {L('Kaartaa GIS Live', 'GIS Live Map', 'ቀጥታ GIS ካርታ')}
           </button>
           <button
             onClick={() => setMapView('schematic')}
@@ -477,7 +505,7 @@ const AssetMapSection: React.FC = () => {
             }`}
           >
             <Map className="w-4 h-4" />
-            6-Cluster Schematic
+            {L('Kaartaa Kilaastaroota 6', '6-Cluster Schematic', 'የ6ቱ ክላስተሮች ስዕላዊ ካርታ')}
           </button>
         </div>
       </div>
@@ -502,8 +530,16 @@ const AssetMapSection: React.FC = () => {
           )}
           <p className="text-xs text-center text-slate-500 mt-2">
             {mapView === 'gis'
-              ? 'Click any Cluster Hub (6 Hubs), Food Complex, or Convoy Route to inspect real-time logistics'
-              : 'Hover any legacy zone polygon to see its 2026 Cluster mapping, or click a pin for project details'}
+              ? L(
+                  'Wiirtuu Kilaastaraa, Warshaa Nyaataa ykn sarara Konvooyii tuquun odeeffannoo live ilaalaa',
+                  'Click any Cluster Hub (6 Hubs), Food Complex, or Convoy Route to inspect real-time logistics',
+                  'የክላስተር ማዕከል፣ የምግብ ኢንዱስትሪ ወይም የኮንቮይ መስመርን በመንካት ቀጥታ መረጃ ይመልከቱ'
+                )
+              : L(
+                  'Godina kamiyyuu irra deemuun Kilaastara 2026 isaa ilaalaa, ykn pin tuquun bal’ina argaa',
+                  'Hover any legacy zone polygon to see its 2026 Cluster mapping, or click a pin for project details',
+                  'የ2026 ክላስተሩን ለማየት በዞኖች ላይ ያንዣብቡ ወይም ዝርዝር ለማየት ምልክቱን ይንኩ'
+                )}
           </p>
         </div>
 
@@ -545,7 +581,7 @@ const AssetMapSection: React.FC = () => {
                     </div>
                   </div>
                   <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${statusCfg.badge}`}>
-                    {statusCfg.label}
+                    {L(statusCfg.om, statusCfg.label, statusCfg.am)}
                   </span>
                 </div>
               </button>

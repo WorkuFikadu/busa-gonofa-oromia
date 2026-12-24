@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
-import { Sparkles, Shield, Users, Heart, Sun, Coffee, Award, Compass, ChevronRight, Volume2, Calendar } from 'lucide-react';
+import { useAppState } from '../../context/AppStateContext';
+import { Sparkles, Shield, Users, Heart, Sun, Coffee, Award, Compass, ChevronRight, Volume2, Calendar, ArrowRight } from 'lucide-react';
 import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
 interface CulturePillar {
@@ -341,10 +342,12 @@ export const OromoCultureSection: React.FC = () => {
         <div className="grid lg:grid-cols-12 gap-6 items-stretch">
           {/* Left: Featured Visual & Deep Cultural Story */}
           <div className="lg:col-span-5 rounded-3xl overflow-hidden border border-white/15 bg-black/40 backdrop-blur-md shadow-2xl flex flex-col">
-            <div className="relative h-64 sm:h-72 overflow-hidden">
+            <div className="relative h-64 sm:h-72 overflow-hidden flex-shrink-0 bg-slate-900">
               <img
                 src={activePillar.image}
                 alt={getTitle(activePillar)}
+                loading="eager"
+                decoding="async"
                 className="w-full h-full object-cover animate-ken-burns-alt"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
@@ -530,6 +533,97 @@ export const OromoCultureSection: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export const OromoCultureSpotlight: React.FC = () => {
+  const { language, L } = useLanguage();
+  const { setActiveTab } = useAppState();
+
+  return (
+    <section className="py-12 px-4 sm:px-6 max-w-screen-2xl mx-auto">
+      <div className="relative rounded-3xl overflow-hidden bg-slate-950 text-white border border-white/10 shadow-xl">
+        <img
+          src="/Images/oromo-irreechaa-odaa.jpg"
+          alt="Oromo Gadaa & Irreechaa Heritage"
+          className="absolute inset-0 w-full h-full object-cover opacity-20"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#04180e]/95 via-[#091220]/90 to-[#190933]/90" />
+
+        <div className="relative p-6 sm:p-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+          <div className="max-w-2xl space-y-3">
+            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gadaa-gold">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>
+                {L(
+                  'Aadaa fi Duudhaa Oromoo',
+                  'Oromo Cultural Heritage · Sirna Gadaa',
+                  'የኦሮሞ ባህልና የገዳ ስርዓት'
+                )}
+              </span>
+            </div>
+
+            <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              {L(
+                'Duudhaa Gadaa, Bokkuu fi Aadaa Birmannaa Oromoo',
+                'Rooted in Gadaa Democracy, Bokkuu, Siinqee & Irreechaa',
+                'በገዳ፣ ቦኩ፣ ስንቄ እና ኢሬቻ የባህል እሴቶች ላይ የተገነባ'
+              )}
+            </h2>
+
+            <p className="text-sm text-slate-300 leading-relaxed">
+              {L(
+                'Buusaa Gonofaan bu’aa duudhaa Oromoo ganamaa kan Sirna Gadaa, Siinqee araaraa, Irreechaa fi Safuu irratti hundaa’eedha.',
+                'Explore the ancestral Oromo institutions behind Busa Gonofaa—the 8-year Gadaa cycle, Abbaa Gadaa Bokkuu, Haadha Siinqee peacemaking, and Mammaaksa proverbs.',
+                'ከቡሳ ጎኖፋ ጀርባ ያሉትን ጥንታዊ የኦሮሞ እሴቶች—የ8 ዓመቱን የገዳ ዑደት፣ ቦኩ፣ ስንቄ እና የኦሮሞ ምሳሌዎችን ይመልከቱ።'
+              )}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-300 font-medium">
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-gadaa-gold" />
+                {language === 'om' ? 'Sirna Gadaa & Bokkuu' : language === 'am' ? 'የገዳ ስርዓትና ቦኩ' : 'Gadaa & Bokkuu'}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                {language === 'om' ? 'Siinqee & Araara' : language === 'am' ? 'ስንቄና እርቅ' : 'Siinqee Peacemaking'}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-purple-400" />
+                {language === 'om' ? 'Irreechaa & Safuu' : language === 'am' ? 'ኢሬቻና ሰፉ' : 'Irreechaa & Safuu'}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-4 flex-shrink-0">
+            <div className="flex items-center gap-3 bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5">
+              <div className="w-12 h-8 rounded overflow-hidden border border-white/20 relative flex-shrink-0">
+                <div className="h-1/3 bg-[#121212]" />
+                <div className="h-1/3 bg-[#c91c22]" />
+                <div className="h-1/3 bg-white" />
+              </div>
+              <div className="text-xs">
+                <div className="font-bold text-gadaa-gold">
+                  {L('Faajjii Abbaa Gadaa', 'Abbaa Gadaa Flag', 'የአባ ገዳ ሰንደቅ')}
+                </div>
+                <div className="text-[11px] text-slate-300">Gurraacha · Diimaa · Adii</div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('culture')}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 hover:bg-gadaa-gold font-bold text-sm transition-colors shadow-lg"
+            >
+              <span>
+                {L('Aadaa & Duudhaa Ilaali', 'Explore Oromo Culture', 'የኦሮሞን ባህል ይመልከቱ')}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </div>

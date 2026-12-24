@@ -68,48 +68,34 @@ export const ClusterOverviewStrip: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('governance')}
-          className="self-start md:self-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold text-sm shadow-lg hover:shadow-xl hover:scale-[1.02] transition-all"
+          className="self-start md:self-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:bg-gadaa-green dark:hover:bg-gadaa-gold font-bold text-sm shadow-sm transition-colors"
         >
-          <Layers className="w-4 h-4" />
-          {language === 'om'
-            ? 'Caasaa Guutuu Ilaali'
-            : language === 'am'
-            ? 'ሙሉ መዋቅሩን ይመልከቱ'
-            : 'Explore Full 2026 Governance'}
+          <span>
+            {language === 'om'
+              ? 'Caasaa Guutuu Ilaali'
+              : language === 'am'
+              ? 'ሙሉ መዋቅሩን ይመልከቱ'
+              : 'View 2026 Governance'}
+          </span>
           <ArrowRight className="w-4 h-4" />
         </button>
-      </div>
-
-      {/* Location Hierarchy Visual Bar */}
-      <div className="mb-8 glass-card rounded-2xl border border-gadaa-green/20 dark:border-gadaa-purple/30 p-4 flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-xs font-bold">
-        {[
-          { label: 'Region (Oromia · Finfinnee HQ)', badge: 'bg-gadaa-green text-white' },
-          { label: 'Cluster (6 Mega-Zones)', badge: 'bg-gadaa-purple text-white' },
-          { label: 'Woreda (Aanaa) / City Admin', badge: 'bg-emerald-700 text-white' },
-          { label: 'Kebele (2024 Reform)', badge: 'bg-amber-600 text-white' },
-          { label: 'Gare / legacy_zone_id', badge: 'bg-slate-800 text-white dark:bg-slate-700' },
-        ].map((step, i, arr) => (
-          <React.Fragment key={step.label}>
-            <span className={`px-3 py-1.5 rounded-full shadow-sm ${step.badge}`}>{step.label}</span>
-            {i < arr.length - 1 && <ChevronRight className="w-4 h-4 text-slate-400" />}
-          </React.Fragment>
-        ))}
       </div>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {clustersData.map((cluster) => {
           const constituentZones = zonesData.filter((z) => z.clusterId === cluster.id);
           return (
-            <div
+            <button
               key={cluster.id}
+              type="button"
               onClick={() => handleOpenCluster(cluster.id)}
-              className="group cursor-pointer glass-card rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-gadaa-purple/60 dark:hover:border-gadaa-purpleLight/60 overflow-hidden transition-all duration-300 hover:-translate-y-1 flex flex-col"
+              className="text-left group cursor-pointer glass-card rounded-2xl border border-slate-200/80 dark:border-slate-700/80 hover:border-gadaa-green/50 dark:hover:border-emerald-500/50 overflow-hidden transition-all duration-200 hover:-translate-y-0.5 flex flex-col"
             >
-              <div className={`h-2 w-full bg-gradient-to-r ${cluster.accentBg}`} />
-              <div className="p-5 flex-1 flex flex-col gap-3">
+              <div className={`h-1.5 w-full bg-gradient-to-r ${cluster.accentBg}`} />
+              <div className="p-5 flex-1 flex flex-col gap-3 w-full">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="text-[11px] font-black uppercase tracking-widest text-gadaa-purple dark:text-regPurple-300">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-gadaa-purple dark:text-regPurple-300">
                       {cluster.code} · {cluster.primaryHubs.join(' & ')}
                     </span>
                     <h3 className="font-black text-lg text-slate-900 dark:text-white leading-snug mt-0.5 group-hover:text-gadaa-green dark:group-hover:text-gadaa-gold transition-colors">
@@ -117,7 +103,7 @@ export const ClusterOverviewStrip: React.FC = () => {
                     </h3>
                   </div>
                   <span
-                    className={`text-[11px] font-extrabold px-2.5 py-1 rounded-full uppercase ${
+                    className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase flex-shrink-0 ${
                       cluster.riskLevel === 'critical'
                         ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
                         : cluster.riskLevel === 'severe'
@@ -129,49 +115,32 @@ export const ClusterOverviewStrip: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
                   {getLocalized(cluster.summary)}
-                </div>
+                </p>
 
-                <div className="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-3 border border-slate-100 dark:border-slate-800 space-y-1.5 text-xs">
+                <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1 pt-1">
                   <div className="flex items-center gap-1.5 text-slate-700 dark:text-slate-200 font-semibold">
                     <Crown className="w-3.5 h-3.5 text-gadaa-gold flex-shrink-0" />
                     <span className="truncate">{cluster.chiefAdministrator}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
+                  <div className="flex items-center gap-1.5 truncate">
                     <MapPin className="w-3.5 h-3.5 text-gadaa-green flex-shrink-0" />
-                    <span>
-                      <strong>Sub-Centers:</strong> {cluster.subCenters.join(', ')}
-                    </span>
+                    <span className="truncate">{cluster.subCenters.join(', ')}</span>
                   </div>
                 </div>
 
-                <div>
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                    Constituent Legacy Zones ({constituentZones.length})
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {constituentZones.map((z) => (
-                      <span
-                        key={z.id}
-                        className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-gadaa-green/10 dark:bg-gadaa-green/20 text-gadaa-green dark:text-emerald-300 border border-gadaa-green/20"
-                      >
-                        {z.name.en.replace(' Zone', '')}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="pt-2 mt-auto border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs">
-                  <span className="text-slate-500 font-medium">
-                    {cluster.woredasCount} Aanaalee · {cluster.kebelesCount} Kebeles
+                <div className="pt-3 mt-auto border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs w-full">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium">
+                    {constituentZones.length} Zones · {cluster.woredasCount} Aanaalee
                   </span>
-                  <span className="font-bold text-gadaa-purple dark:text-regPurple-300 flex items-center gap-1 group-hover:gap-2 transition-all">
-                    Inspect Cluster <ChevronRight className="w-3.5 h-3.5" />
+                  <span className="font-bold text-gadaa-green dark:text-emerald-400 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    {language === 'om' ? 'Ilaali' : language === 'am' ? 'ተመልከት' : 'Inspect'}
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </span>
                 </div>
               </div>
-            </div>
+            </button>
           );
         })}
       </div>
@@ -180,7 +149,7 @@ export const ClusterOverviewStrip: React.FC = () => {
 };
 
 export const MechanizedAgroShowcase: React.FC = () => {
-  const { language, getLocalized } = useLanguage();
+  const { language, getLocalized, L } = useLanguage();
   const { setActiveTab } = useAppState();
 
   return (
@@ -206,9 +175,11 @@ export const MechanizedAgroShowcase: React.FC = () => {
                   : 'Sovereign Grain Reserves & Busa Gonofaa Integrated Food Industry'}
               </h2>
               <p className="text-green-100/90 text-sm max-w-3xl mt-2">
-                {language === 'om'
-                  ? 'Mootoo "Uummata irraa, uummataan, uummataaf" jedhuun midhaan nyaataa fi qonna makaanaayizdii babal\'isuun wabii nyaataa of-danda\'aa mirkaneessuu.'
-                  : 'Investing in large-scale mechanized crop production and agro-processing across Oromia clusters to maintain sovereign regional food reserves and eliminate external food aid dependency.'}
+                {L(
+                  'Mootoo "Uummata irraa, uummataan, uummataaf" jedhuun midhaan nyaataa fi qonna makaanaayizdii babal\'isuun wabii nyaataa of-danda\'aa mirkaneessuu.',
+                  'Investing in large-scale mechanized crop production and agro-processing across Oromia clusters to maintain sovereign regional food reserves and eliminate external food aid dependency.',
+                  'በኦሮሚያ ክላስተሮች ሰፊ ሜካናይዝድ የግብርና ምርትና የምግብ ማቀነባበሪያ ኢንዱስትሪ በማስፋፋት የክልሉን የምግብ ዋስትና ማረጋገጥና ከውጭ እርዳታ ጥገኝነት መላቀቅ።'
+                )}
               </p>
             </div>
             <button
@@ -216,7 +187,7 @@ export const MechanizedAgroShowcase: React.FC = () => {
               className="self-start lg:self-auto bg-white text-gadaa-greenDark hover:bg-gadaa-gold hover:text-gadaa-black px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm transition-all shadow-lg flex items-center gap-2 flex-shrink-0"
             >
               <Wheat className="w-4 h-4" />
-              {language === 'om' ? 'Kaartaa Kuusaa Ilaali' : 'Inspect Silos on GIS Map'}
+              {L('Kaartaa Kuusaa Ilaali', 'Inspect Silos on GIS Map', 'ጎተራዎችን በGIS ካርታ ይመልከቱ')}
             </button>
           </div>
 
@@ -254,13 +225,17 @@ export const MechanizedAgroShowcase: React.FC = () => {
                       <div className="font-black text-gadaa-gold text-base">
                         {hub.hectaresCultivated.toLocaleString()} ha
                       </div>
-                      <div className="text-[10px] text-slate-300 uppercase">Mechanized Area</div>
+                      <div className="text-[10px] text-slate-300 uppercase">
+                        {L('Lafa Makaanaayizdii', 'Mechanized Area', 'ሜካናይዝድ መሬት')}
+                      </div>
                     </div>
                     <div className="bg-black/25 rounded-xl p-2">
                       <div className="font-black text-emerald-300 text-base">
                         {(hub.harvestYieldQtl / 1000).toFixed(0)}K Qtl
                       </div>
-                      <div className="text-[10px] text-slate-300 uppercase">Reserve Yield</div>
+                      <div className="text-[10px] text-slate-300 uppercase">
+                        {L('Oomisha Kuusaa', 'Reserve Yield', 'የክምችት ምርት')}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -274,7 +249,7 @@ export const MechanizedAgroShowcase: React.FC = () => {
 };
 
 const GovernanceStructureSection: React.FC = () => {
-  const { language, getLocalized } = useLanguage();
+  const { language, getLocalized, L } = useLanguage();
   const { setActiveTab, setSelectedClusterFilter } = useAppState();
   const [selectedClusterId, setSelectedClusterId] = useState<ClusterId>('central_oromia');
 
@@ -290,19 +265,25 @@ const GovernanceStructureSection: React.FC = () => {
           <div className="lg:col-span-2 space-y-3">
             <div className="inline-flex items-center gap-2 bg-white/10 border border-white/20 px-3.5 py-1 rounded-full text-xs font-bold text-gadaa-gold">
               <Scale className="w-3.5 h-3.5" />
-              Caffee Oromia Sept 2026 Reform · Proclamation 244/2014 · Regulation No. 235/2015
+              {L(
+                'Gurmaa’insa Caffee Oromiyaa 2026 · Labsii 244/2014 · Dambii 235/2015',
+                'Caffee Oromia Sept 2026 Reform · Proclamation 244/2014 · Regulation No. 235/2015',
+                'የጨፌ ኦሮሚያ መስከረም 2026 ማሻሻያ · አዋጅ 244/2014 · ደንብ 235/2015'
+              )}
             </div>
             <h1 className="text-3xl sm:text-4xl font-black leading-tight">
-              {language === 'om'
-                ? 'Caasaa Bulchiinsa Oromiyaa 2026 & Hoggansa Buusaa Gonofaa'
-                : language === 'am'
-                ? 'የ2026 የኦሮሚያ አስተዳደር መዋቅር እና የቡሳ ጎኖፋ አመራር'
-                : 'Oromia 2026 6-Cluster Governance & Institutional Architecture'}
+              {L(
+                'Caasaa Bulchiinsa Oromiyaa 2026 & Hoggansa Buusaa Gonofaa',
+                'Oromia 2026 6-Cluster Governance & Institutional Architecture',
+                'የ2026 የኦሮሚያ አስተዳደር መዋቅር እና የቡሳ ጎኖፋ አመራር'
+              )}
             </h1>
             <p className="text-green-100 text-sm sm:text-base max-w-2xl leading-relaxed">
-              {language === 'om'
-                ? 'Yaa\'ii Waliigalaa, Mana Maree Gaaddisaa, Waajjira Muummee Finfinnee fi Kilaastaroota 6n hojii misoomaa, nageenyaa fi birmannaa walitti hidhu.'
-                : 'Explore how the September 2026 regional administrative reform consolidates 21 former zones into 6 Mega-Clusters, integrated with Busa Gonofaa\'s General Assembly (Yaa\'ii Waliigalaa), Gadisa Councils, and Finfinnee Executive Office.'}
+              {L(
+                'Yaa\'ii Waliigalaa, Mana Maree Gaaddisaa, Waajjira Muummee Finfinnee fi Kilaastaroota 6n hojii misoomaa, nageenyaa fi birmannaa walitti hidhu.',
+                'Explore how the September 2026 regional administrative reform consolidates 21 former zones into 6 Mega-Clusters, integrated with Busa Gonofaa\'s General Assembly (Yaa\'ii Waliigalaa), Gadisa Councils, and Finfinnee Executive Office.',
+                'የ2026 የክልል አስተዳደር ማሻሻያ 21 ነባር ዞኖችን በ6 ሜጋ-ክላስተሮች በማዋቀር ከቡሳ ጎኖፋ ጠቅላላ ጉባኤ (ያኢ ወሊጋላ)፣ ጋዲሳ ምክር ቤቶች እና ፊንፊኔ ዋና ጽ/ቤት ጋር እንዴት እንደተሳሰረ ይመልከቱ።'
+              )}
             </p>
           </div>
           <div className="bg-slate-950/65 backdrop-blur-md rounded-2xl p-4 border border-white/25 flex items-center gap-4 shadow-xl">
@@ -310,8 +291,16 @@ const GovernanceStructureSection: React.FC = () => {
               <img src="/logo.png" alt="Busa Gonofaa Emblem" className="w-full h-full object-cover rounded-full" />
             </div>
             <div className="text-xs space-y-1">
-              <div className="font-black text-gadaa-gold uppercase">Regulation No. 235 Standard</div>
-              <div className="text-white font-semibold">3 Figures Climbing Stairs · Boku Scepter · Green & Purple Pillar Arrow</div>
+              <div className="font-black text-gadaa-gold uppercase">
+                {L('Istaandardii Dambii 235', 'Regulation No. 235 Standard', 'የደንብ 235 መስፈርት')}
+              </div>
+              <div className="text-white font-semibold">
+                {L(
+                  'Namoota 3 Kortoo Bahan · Bokkuu · Xiyyaa Magariisa & Piirpilii',
+                  '3 Figures Climbing Stairs · Boku Scepter · Green & Purple Pillar Arrow',
+                  '3 የተሳሰሩ ሰዎች · ቦኩ · አረንጓዴ እና ወይንጠጅ ቀስት'
+                )}
+              </div>
               <div className="text-emerald-200 font-medium">"Uummata irraa, uummataan, uummataaf"</div>
             </div>
           </div>
@@ -322,45 +311,59 @@ const GovernanceStructureSection: React.FC = () => {
       <div>
         <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-5 flex items-center gap-2">
           <Landmark className="w-6 h-6 text-gadaa-purple" />
-          {language === 'om'
-            ? 'Caasaa Hoggansa Buusaa Gonofaa (Sadarkaa 4)'
-            : 'Busa Gonofaa Governance & Organizational Hierarchy'}
+          {L(
+            'Caasaa Hoggansa Buusaa Gonofaa (Sadarkaa 4)',
+            'Busa Gonofaa Governance & Organizational Hierarchy',
+            'የቡሳ ጎኖፋ የአስተዳደር እና የተቋም ተዋረድ (4 እርከኖች)'
+          )}
         </h2>
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
               step: '01',
-              title: 'General Assembly (Yaa\'ii Waliigalaa)',
-              titleOm: 'Yaa\'ii Waliigalaa (Ol-aanaa)',
-              term: '4-Year Supreme Body',
-              desc: 'Supreme governing body convened every four years to ratify regional solidarity mandates, strategic food reserves, and bylaws.',
+              title: L('Yaa\'ii Waliigalaa (Ol-aanaa)', 'General Assembly (Yaa\'ii Waliigalaa)', 'ጠቅላላ ጉባኤ (ያኢ ወሊጋላ)'),
+              term: L('Qaama Ol-aanaa Waggaa 4n', '4-Year Supreme Body', 'በ4 ዓመት የሚሰበሰብ ከፍተኛ አካል'),
+              desc: L(
+                'Qaama ol-aanaa waggaa afur afuriin wal-gahuun tarsiimoo birmannaa, kuusaa midhaanii fi danbiiwwan mirkaneessu.',
+                'Supreme governing body convened every four years to ratify regional solidarity mandates, strategic food reserves, and bylaws.',
+                'በየአራት ዓመቱ በመሰብሰብ የክልሉን የመረዳዳት መመሪያ፣ የእህል ክምችት እና መተዳደሪያ ደንቦችን የሚያጸድቅ ከፍተኛ አካል።'
+              ),
               color: 'from-gadaa-green to-emerald-700',
               icon: Users,
             },
             {
               step: '02',
-              title: 'Gadisa Councils (Gaaddisa)',
-              titleOm: 'Mana Maree Gaaddisaa',
-              term: 'Quarterly Oversight',
-              desc: 'Deliberative oversight councils meeting quarterly across Regional, Cluster/Zonal, City, and Aanaa levels for mobilization, auditing & distribution.',
+              title: L('Mana Maree Gaaddisaa', 'Gadisa Councils (Gaaddisa)', 'የጋዲሳ ቁጥጥር ምክር ቤት'),
+              term: L('To\'annoo Kurmaanaa', 'Quarterly Oversight', 'የሩብ ዓመት ቁጥጥር'),
+              desc: L(
+                'Kurmaana kurmaanaan sadarkaa Naannoo, Kilaastaraa, Magaalaa fi Aanaatti Gumaata, odiitii fi raabsaa to\'ata.',
+                'Deliberative oversight councils meeting quarterly across Regional, Cluster/Zonal, City, and Aanaa levels for mobilization, auditing & distribution.',
+                'በክልል፣ ክላስተር፣ ከተማ እና ወረዳ ደረጃ በየሩብ ዓመቱ እየተሰበሰበ ሀብት ማሰባሰብን፣ ኦዲትን እና ስርጭትን ይቆጣጠራል።'
+              ),
               color: 'from-gadaa-purple to-purple-900',
               icon: Scale,
             },
             {
               step: '03',
-              title: 'Executive Office (Finfinnee HQ)',
-              titleOm: 'Waajjira Muummee Finfinnee',
-              term: 'Accountable to President',
-              desc: 'Headquartered in Finfinnee (Addis Ababa) and directly accountable to the President of Oromia, cascading through 6 Clusters, Cities, Aanaalee & Kebeles.',
+              title: L('Waajjira Muummee Finfinnee', 'Executive Office (Finfinnee HQ)', 'ዋና አስፈጻሚ ጽ/ቤት (ፊንፊኔ)'),
+              term: L('Pireezidaantiif Itti Gaafatama', 'Accountable to President', 'ለክልሉ ፕሬዝዳንት ተጠሪ'),
+              desc: L(
+                'Finfinnee irraa gara Kilaastaroota 6, Bulchiinsa Magaalaa, Aanaalee fi Gandootaatti hojii birmannaa qindeessa.',
+                'Headquartered in Finfinnee (Addis Ababa) and directly accountable to the President of Oromia, cascading through 6 Clusters, Cities, Aanaalee & Kebeles.',
+                'ዋና መቀመጫውን ፊንፊኔ አድርጎ በቀጥታ ለኦሮሚያ ፕሬዝዳንት ተጠሪ በመሆን በ6 ክላስተሮች፣ ከተሞች፣ ወረዳዎችና ቀበሌዎች ስራዎችን ያስተባብራል።'
+              ),
               color: 'from-amber-600 to-amber-800',
               icon: Building2,
             },
             {
               step: '04',
-              title: 'Membership & Gumaata',
-              titleOm: 'Miseensummaa fi Gumaata',
-              term: 'Gaammee Age-Grade Upward',
-              desc: 'Open to citizens from the Gaammee Gadaa age-grade upward, institutions & diaspora via cash, in-kind (grains/livestock), or labor under regional audit rules.',
+              title: L('Miseensummaa fi Gumaata', 'Membership & Gumaata', 'አባልነት እና ጉማታ'),
+              term: L('Sadarkaa Gaammee Irraa', 'Gaammee Age-Grade Upward', 'ከጋሜ ዕድሜ እርከን ጀምሮ'),
+              desc: L(
+                'Gaammee irraa kaasee lammiileen, dhaabbileen fi diyaaspooraan maallaqa, midhaan, loon ykn ogummaa gumaachu.',
+                'Open to citizens from the Gaammee Gadaa age-grade upward, institutions & diaspora via cash, in-kind (grains/livestock), or labor under regional audit rules.',
+                'ከጋሜ ዕድሜ እርከን ጀምሮ ዜጎች፣ ተቋማት እና ዳያስፖራ በገንዘብ፣ በእህል/ከብት ወይም በጉልበት/ሙያ አስተዋጽኦ የሚያደርጉበት።'
+              ),
               color: 'from-gadaa-red to-rose-800',
               icon: Sparkles,
             },
@@ -372,7 +375,9 @@ const GovernanceStructureSection: React.FC = () => {
                 className="glass-card rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col"
               >
                 <div className={`bg-gradient-to-r ${item.color} p-4 text-white flex items-center justify-between`}>
-                  <span className="font-black text-xs tracking-widest opacity-80">TIER {item.step}</span>
+                  <span className="font-black text-xs tracking-widest opacity-80">
+                    {L('SADARKAA', 'TIER', 'እርከን')} {item.step}
+                  </span>
                   <Icon className="w-5 h-5" />
                 </div>
                 <div className="p-4 flex-1 flex flex-col gap-2">
@@ -380,7 +385,7 @@ const GovernanceStructureSection: React.FC = () => {
                     {item.term}
                   </span>
                   <h3 className="font-black text-slate-900 dark:text-white text-base leading-snug">
-                    {language === 'om' ? item.titleOm : item.title}
+                    {item.title}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">{item.desc}</p>
                 </div>
@@ -396,10 +401,18 @@ const GovernanceStructureSection: React.FC = () => {
           <div>
             <h2 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-2">
               <GitBranch className="w-6 h-6 text-gadaa-green" />
-              Interactive 6-Cluster Executive Inspector
+              {L(
+                'Sakatta’insa Caasaa Kilaastaroota 6',
+                'Interactive 6-Cluster Executive Inspector',
+                'የ6ቱ ክላስተሮች አመራር መመልከቻ'
+              )}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Select a Cluster to inspect its Regional Vice President, Development & Peace/Justice Deputies, 4 Functional Sector Groupings, and Legacy Zones.
+              {L(
+                'Kilaastara filachuun Bulchaa Olaanaa, Itti Aantota, Garee Sektaraa 4 fi Godinoota Duraanii ilaalaa.',
+                'Select a Cluster to inspect its Regional Vice President, Development & Peace/Justice Deputies, 4 Functional Sector Groupings, and Legacy Zones.',
+                'የክልል ምክትል ፕሬዝዳንትን፣ የልማትና የሰላም ምክትሎችን፣ 4 የዘርፍ ስብስቦችን እና ነባር ዞኖችን ለማየት ክላስተር ይምረጡ።'
+              )}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -431,22 +444,29 @@ const GovernanceStructureSection: React.FC = () => {
                   <h3 className="text-2xl font-black mt-1">{getLocalized(activeCluster.name)}</h3>
                 </div>
                 <div className="bg-black/25 backdrop-blur-sm px-3.5 py-1.5 rounded-xl text-xs font-bold">
-                  Primary Hubs: {activeCluster.primaryHubs.join(' & ')}
+                  {L('Wiirtuu Muummee:', 'Primary Hubs:', 'ዋና ማዕከላት:')}{' '}
+                  {activeCluster.primaryHubs.join(' & ')}
                 </div>
               </div>
               <p className="text-sm text-white/90 mt-3 leading-relaxed">{getLocalized(activeCluster.summary)}</p>
 
               <div className="grid sm:grid-cols-3 gap-3 mt-5">
                 <div className="bg-black/20 rounded-xl p-3">
-                  <div className="text-[10px] uppercase text-white/70 font-bold">Chief Administrator</div>
+                  <div className="text-[10px] uppercase text-white/70 font-bold">
+                    {L('Bulchaa Olaanaa', 'Chief Administrator', 'ዋና አስተዳዳሪ')}
+                  </div>
                   <div className="text-xs font-bold mt-1">{activeCluster.chiefAdministrator}</div>
                 </div>
                 <div className="bg-black/20 rounded-xl p-3">
-                  <div className="text-[10px] uppercase text-white/70 font-bold">Development Deputy</div>
+                  <div className="text-[10px] uppercase text-white/70 font-bold">
+                    {L('Itti Aanaa Misoomaa', 'Development Deputy', 'የልማት ምክትል')}
+                  </div>
                   <div className="text-xs font-bold mt-1">{activeCluster.deputies.development}</div>
                 </div>
                 <div className="bg-black/20 rounded-xl p-3">
-                  <div className="text-[10px] uppercase text-white/70 font-bold">Peace & Justice Deputy</div>
+                  <div className="text-[10px] uppercase text-white/70 font-bold">
+                    {L('Itti Aanaa Nagaa fi Haqaa', 'Peace & Justice Deputy', 'የሰላምና ፍትህ ምክትል')}
+                  </div>
                   <div className="text-xs font-bold mt-1">{activeCluster.deputies.peaceAndJustice}</div>
                 </div>
               </div>
@@ -455,7 +475,11 @@ const GovernanceStructureSection: React.FC = () => {
             {/* 4 Functional Sector Groupings */}
             <div>
               <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-3">
-                Four Functional Regional Sector Groupings
+                {L(
+                  'Gareewwan Sektaraa 4 Kilaastaraa',
+                  'Four Functional Regional Sector Groupings',
+                  'አራቱ የክልል ተግባራዊ የዘርፍ ስብስቦች'
+                )}
               </h4>
               <div className="grid sm:grid-cols-2 gap-3">
                 {FOUR_SECTOR_GROUPINGS.map((sec, idx) => (
@@ -480,7 +504,8 @@ const GovernanceStructureSection: React.FC = () => {
             <div className="bg-slate-50 dark:bg-slate-900/60 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-4">
               <h4 className="font-black text-sm text-slate-800 dark:text-white flex items-center gap-2">
                 <Shield className="w-4 h-4 text-gadaa-green" />
-                Dual-Tagged Legacy Zones (<code className="text-xs font-mono text-gadaa-purple dark:text-regPurple-300">legacy_zone_id</code>)
+                {L('Godinoota Duraanii', 'Dual-Tagged Legacy Zones', 'ነባር ዞኖች')}{' '}
+                (<code className="text-xs font-mono text-gadaa-purple dark:text-regPurple-300">legacy_zone_id</code>)
               </h4>
               <div className="space-y-2">
                 {clusterZones.map((z) => (
@@ -491,10 +516,13 @@ const GovernanceStructureSection: React.FC = () => {
                     <div>
                       <div className="font-bold text-slate-800 dark:text-white">{getLocalized(z.name)}</div>
                       <div className="text-[11px] text-slate-500">
-                        Hub: {z.capital} · <code className="text-gadaa-purple dark:text-regPurple-300">{z.legacy_zone_id}</code>
+                        {L('Wiirtuu:', 'Hub:', 'ማዕከል:')} {z.capital} ·{' '}
+                        <code className="text-gadaa-purple dark:text-regPurple-300">{z.legacy_zone_id}</code>
                       </div>
                     </div>
-                    <span className="font-bold text-gadaa-green">{z.reliefStockPercent}% stock</span>
+                    <span className="font-bold text-gadaa-green">
+                      {z.reliefStockPercent}% {L('kuusaa', 'stock', 'ክምችት')}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -502,15 +530,17 @@ const GovernanceStructureSection: React.FC = () => {
               <div className="grid grid-cols-3 gap-2 text-center pt-2 border-t border-slate-200 dark:border-slate-700">
                 <div className="bg-white dark:bg-slate-800 rounded-xl p-2">
                   <div className="font-black text-base text-gadaa-green">{activeCluster.woredasCount}</div>
-                  <div className="text-[10px] text-slate-500">Aanaalee</div>
+                  <div className="text-[10px] text-slate-500">{L('Aanaalee', 'Aanaalee', 'ወረዳዎች')}</div>
                 </div>
                 <div className="bg-white dark:bg-slate-800 rounded-xl p-2">
                   <div className="font-black text-base text-gadaa-purple dark:text-regPurple-300">{activeCluster.cityAdminsCount}</div>
-                  <div className="text-[10px] text-slate-500">City Admins</div>
+                  <div className="text-[10px] text-slate-500">
+                    {L('Magaalota', 'City Admins', 'ከተማ አስተዳደሮች')}
+                  </div>
                 </div>
                 <div className="bg-white dark:bg-slate-800 rounded-xl p-2">
                   <div className="font-black text-base text-amber-600">{activeCluster.kebelesCount}</div>
-                  <div className="text-[10px] text-slate-500">Kebeles</div>
+                  <div className="text-[10px] text-slate-500">{L('Gandoota', 'Kebeles', 'ቀበሌዎች')}</div>
                 </div>
               </div>
 
@@ -521,7 +551,8 @@ const GovernanceStructureSection: React.FC = () => {
                 }}
                 className="w-full py-2.5 rounded-xl bg-gadaa-green hover:bg-gadaa-greenDark text-white font-bold text-xs transition-colors flex items-center justify-center gap-2"
               >
-                Open Early Warning for {getLocalized(activeCluster.shortName)} <ArrowRight className="w-3.5 h-3.5" />
+                {L('Akeekkachiisa', 'Open Early Warning for', 'ቅድመ ማስጠንቀቂያ ክፈት ለ')}{' '}
+                {getLocalized(activeCluster.shortName)} <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -532,7 +563,11 @@ const GovernanceStructureSection: React.FC = () => {
       <div>
         <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-5 flex items-center gap-2">
           <Calendar className="w-6 h-6 text-gadaa-green" />
-          Quarterly Gadisa Oversight Councils (Gaaddisa)
+          {L(
+            'Yaa’ii To’annoo Gaaddisaa Kurmaanaa',
+            'Quarterly Gadisa Oversight Councils (Gaaddisa)',
+            'የሩብ ዓመት የጋዲሳ ቁጥጥር ምክር ቤቶች'
+          )}
         </h2>
         <div className="grid md:grid-cols-2 gap-4">
           {GADISA_COUNCIL_SESSIONS.map((ses) => (
@@ -543,7 +578,7 @@ const GovernanceStructureSection: React.FC = () => {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <span className="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-gadaa-purple/10 text-gadaa-purple dark:bg-gadaa-purple/30 dark:text-regPurple-300 uppercase">
-                    {ses.level} Level · {ses.quarter}
+                    {ses.level} · {ses.quarter}
                   </span>
                   <h3 className="font-black text-slate-900 dark:text-white text-base mt-2">
                     {getLocalized(ses.title)}
@@ -572,7 +607,9 @@ const GovernanceStructureSection: React.FC = () => {
               </ul>
               <div className="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-3 text-xs flex flex-wrap items-center justify-between gap-2 border border-slate-100 dark:border-slate-800">
                 <span className="text-slate-700 dark:text-slate-300 font-medium">{ses.auditFinding}</span>
-                <span className="font-black text-gadaa-green">ETB {(ses.mobilizedETB / 1000000).toFixed(0)}M Audited</span>
+                <span className="font-black text-gadaa-green">
+                  ETB {(ses.mobilizedETB / 1000000).toFixed(0)}M {L('Odiitii Ta’e', 'Audited', 'ኦዲት የተደረገ')}
+                </span>
               </div>
             </div>
           ))}

@@ -12,7 +12,7 @@ interface CertificateProps {
 }
 
 const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClose }) => {
-  const { language, getLocalized } = useLanguage();
+  const { getLocalized, L } = useLanguage();
   const { openVerifyPortal } = useAppState();
   const cluster = getClusterById(donation.clusterId);
 
@@ -93,15 +93,15 @@ const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClos
               <div className="text-[10px] text-slate-400">ISSUED: {new Date(donation.timestamp).toLocaleDateString()}</div>
               {donation.status === 'settled' ? (
                 <div className="inline-flex items-center gap-1 text-[11px] text-emerald-700 font-bold">
-                  <CheckCircle2 className="w-3 h-3" /> Admin Confirmed Paid
+                  <CheckCircle2 className="w-3 h-3" /> {L('Kaffaltiin Mirkanaa’eera', 'Admin Confirmed Paid', 'አስተዳዳሪ ክፍያውን አረጋግጧል')}
                 </div>
               ) : donation.status === 'failed' ? (
                 <div className="inline-flex items-center gap-1 text-[11px] text-red-700 font-bold">
-                  <XCircle className="w-3 h-3" /> Not Paid / Unverified
+                  <XCircle className="w-3 h-3" /> {L('Hin Kaffalamne', 'Not Paid / Unverified', 'አልተከፈለም / ያልተረጋገጠ')}
                 </div>
               ) : (
                 <div className="inline-flex items-center gap-1 text-[11px] text-amber-700 font-bold">
-                  <Clock className="w-3 h-3" /> Pending Admin Confirmation
+                  <Clock className="w-3 h-3" /> {L('Mirkaneessa Admin Eegaa', 'Pending Admin Confirmation', 'የአስተዳዳሪ ማረጋገጫ በመጠባበቅ ላይ')}
                 </div>
               )}
               {donation.confirmedBy && (
@@ -142,20 +142,20 @@ const DonationCertificateModal: React.FC<CertificateProps> = ({ donation, onClos
             }}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-gadaa-purple text-gadaa-purple font-bold text-sm hover:bg-gadaa-purple/10 transition-colors"
           >
-            <QrCode className="w-4 h-4" /> Verify QR
+            <QrCode className="w-4 h-4" /> {L('QR Mirkaneessi', 'Verify QR', 'QR አረጋግጥ')}
           </button>
           <button
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors"
           >
-            Close
+            {L('Cufi', 'Close', 'ዝጋ')}
           </button>
           <button
             onClick={handlePrint}
             className="flex items-center gap-2 bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition-opacity hover:opacity-90"
           >
             <Printer className="w-4 h-4" />
-            {language === 'om' ? 'Waraqaa Ragaa Maxxansi (PDF)' : 'Print / Save Multilingual PDF'}
+            {L('Waraqaa Ragaa Maxxansi (PDF)', 'Print / Save Multilingual PDF', 'ባለ 3 ቋንቋ ሰርተፊኬት አትም (PDF)')}
           </button>
         </div>
       </div>

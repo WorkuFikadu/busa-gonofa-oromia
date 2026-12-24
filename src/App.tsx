@@ -9,11 +9,9 @@ import ProgramsSection from './components/programs/ProgramsSection';
 import AnimatedCulturalBackdrop from './components/common/AnimatedCulturalBackdrop';
 import VerificationPortalModal from './components/common/VerificationPortalModal';
 import BusaGonofaAIAssistant from './components/common/BusaGonofaAIAssistant';
-import OromoCultureSection from './components/culture/OromoCultureSection';
-import {
-  ClusterOverviewStrip,
-  MechanizedAgroShowcase,
-} from './components/governance/GovernanceStructureSection';
+import OromoCultureSection, { OromoCultureSpotlight } from './components/culture/OromoCultureSection';
+import { ClusterOverviewStrip } from './components/governance/GovernanceStructureSection';
+import { Scale, Compass, Wheat, Shield } from 'lucide-react';
 
 const GovernanceStructureSection = lazy(() => import('./components/governance/GovernanceStructureSection'));
 const EarlyWarningSection = lazy(() => import('./components/early-warning/EarlyWarningSection'));
@@ -26,18 +24,23 @@ const RBACSection = lazy(() => import('./components/admin/RBACSection'));
 const VolunteerSection = lazy(() => import('./components/volunteer/VolunteerSection'));
 const LoginSection = lazy(() => import('./components/admin/LoginSection'));
 
-const TabFallback: React.FC = () => (
-  <div className="flex-1 flex items-center justify-center py-24">
-    <div className="flex flex-col items-center gap-3">
-      <div className="w-10 h-10 rounded-full border-4 border-gadaa-purple border-t-gadaa-green animate-spin" />
-      <span className="text-xs font-bold text-slate-500">Loading 6-Cluster Module...</span>
+const TabFallback: React.FC = () => {
+  const { L } = useLanguage();
+  return (
+    <div className="flex-1 flex items-center justify-center py-24">
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-10 h-10 rounded-full border-4 border-gadaa-purple border-t-gadaa-green animate-spin" />
+        <span className="text-xs font-bold text-slate-500">
+          {L('Kilaastara 6 Fe’amaa Jira...', 'Loading 6-Cluster Module...', 'የ6ቱ ክላስተር ገጽ በመጫን ላይ...')}
+        </span>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const AppInner: React.FC = () => {
   const { activeTab, currentUser } = useAppState();
-  const { language } = useLanguage();
+  const { language, L } = useLanguage();
   const [darkMode, setDarkMode] = useState(() => {
     return (
       localStorage.getItem('bg_theme') === 'dark' ||
@@ -70,68 +73,75 @@ const AppInner: React.FC = () => {
         {activeTab === 'home' && (
           <>
             <HeroSection />
-            {/* Regulation 235 & Cultural Institutional Strip */}
-            <div className="bg-gradient-to-r from-[#0e0a1a] via-[#121212] to-[#062415] py-12 px-6 border-b border-gadaa-purple/30 relative overflow-hidden">
-              <div className="absolute inset-0 bg-oromo-weave opacity-30 pointer-events-none" />
-              <div className="relative max-w-screen-xl mx-auto grid md:grid-cols-4 gap-6 text-center">
+            {/* Institutional Mandate Overview */}
+            <section className="py-12 px-4 sm:px-6 max-w-screen-2xl mx-auto">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {[
                   {
-                    title: language === 'om' ? 'Yaa\'ii Waliigalaa & Gaaddisa' : 'General Assembly & Gaaddisa',
-                    body:
-                      language === 'om'
-                        ? 'Yaa\'ii Waliigalaa waggaa 4n fi Mana Maree Gaaddisaa kurmaanaan sadarkaa Naannoo, Kilaastaraa, Magaalaa fi Aanaatti odiitii gaggeessu.'
-                        : language === 'am'
-                        ? 'በ 4 ዓመት የሚካሄድ ጠቅላላ ጉባኤ እና በየሩብ ዓመቱ የሚሰበሰብ የጋዲሳ ቁጥጥር ምክር ቤት።'
-                        : 'Four-year General Assembly (Yaa\'ii Waliigalaa) & quarterly Gaaddisa oversight councils across Regional, Cluster, City, and Aanaa levels.',
-                    icon: '⚖️',
+                    title: L("Yaa'ii Waliigalaa & Gaaddisa", 'General Assembly & Gaaddisa', 'ጠቅላላ ጉባኤ እና ጋዲሳ'),
+                    body: L(
+                      "Yaa'ii Waliigalaa waggaa 4n fi Mana Maree Gaaddisaa kurmaanaan sadarkaa Naannoo, Kilaastaraa fi Aanaatti odiitii gaggeessu.",
+                      'Four-year General Assembly & quarterly Gaaddisa oversight councils across Regional, Cluster, City, and Aanaa levels.',
+                      'በ4 ዓመት የሚካሄድ ጠቅላላ ጉባኤ እና በየሩብ ዓመቱ በክልል፣ ክላስተርና ወረዳ የሚሰበሰብ የጋዲሳ ቁጥጥር ምክር ቤት።'
+                    ),
+                    icon: Scale,
+                    accent: 'text-gadaa-purple dark:text-purple-400 bg-gadaa-purple/10',
                   },
                   {
-                    title: language === 'om' ? 'Kilaastaroota 6 (Reform 2026)' : '2026 6-Cluster Architecture',
-                    body:
-                      language === 'om'
-                        ? 'Godinoota 21 duraanii gara Kilaastaroota 6tti (Giddugaleessa, Kibba-Dhihaa, Dhiha, Baha, Kibba-Baha, Kibba) qindeessuu.'
-                        : language === 'am'
-                        ? 'ቀደም ሲል የነበሩትን 21 ዞኖች በ6 አቅጣጫ-ተኮር ክላስተሮች በምክትል ፕሬዝዳንት ማዕረግ ማዋቀር።'
-                        : 'September 2026 Caffee Oromia reform unifying 21 former zones into 6 Mega-Clusters led by Regional Vice Presidents with legacy_zone_id continuity.',
-                    icon: '🏛️',
+                    title: L('Kilaastaroota 6 (Reform 2026)', '2026 6-Cluster Architecture', 'የ2026 ባለ 6 ክላስተር መዋቅር'),
+                    body: L(
+                      'Godinoota 21 duraanii gara Kilaastaroota 6tti (Giddugaleessa, Kibba-Dhihaa, Dhiha, Baha, Kibba-Baha, Kibba) qindeessuu.',
+                      'Unifying 21 former zones into 6 direction-based Mega-Clusters led by Regional Vice Presidents.',
+                      '21 ነባር ዞኖችን በ6 አቅጣጫ-ተኮር ክላስተሮች በምክትል ፕሬዝዳንት ማዕረግ ማዋቀር።'
+                    ),
+                    icon: Compass,
+                    accent: 'text-gadaa-green dark:text-emerald-400 bg-gadaa-green/10',
                   },
                   {
-                    title: language === 'om' ? 'Gumaata & Of-Danda\'ummaa' : 'Zero Aid Dependency (Gumaata)',
-                    body:
-                      language === 'om'
-                        ? 'Mootoo "Uummata irraa, uummataan, uummataaf" jedhuun Gaammee irraa kaasee maallaqa, midhaan fi qonna makaanaayizdiin of-danda\'uu.'
-                        : language === 'am'
-                        ? 'ከህዝብ፣ በህዝብ፣ ለህዝብ በሚል መርህ ከጋሜ እርከን ጀምሮ በገንዘብ፣ እህል እና ሜካናይዝድ ግብርና ራስን መቻል።'
-                        : 'Guided by "Uummata irraa, uummataan, uummataaf", mobilizing Gaammee-upward Gumaata & mechanized crop reserves to eliminate external aid dependency.',
-                    icon: '🌾',
+                    title: L("Gumaata & Of-Danda'ummaa", 'Zero Aid Dependency', 'ከተረጂነት መውጣት (ጉማታ)'),
+                    body: L(
+                      'Mootoo "Uummata irraa, uummataan, uummataaf" jedhuun Gumaata fi qonna makaanaayizdiin of-danda\'uu.',
+                      'Mobilizing community Gumaata & mechanized grain reserves to replace external aid with self-reliance.',
+                      'ከህዝብ፣ በህዝብ፣ ለህዝብ በሚል መርህ በጉማታ እና ሜካናይዝድ ግብርና ራስን መቻል።'
+                    ),
+                    icon: Wheat,
+                    accent: 'text-amber-600 dark:text-amber-400 bg-amber-500/10',
                   },
                   {
-                    title: language === 'om' ? 'Labsii 244 & Dambii 235' : 'Reg. 235 Statutory Identity',
-                    body:
-                      language === 'om'
-                        ? 'Asxaa geengoo magariisa fi piirpilii (namoota 3, Bokkuu fi xiyyaa) fi tajaajila Afaan Oromoo, Amaariffaa fi Ingiliffaa.'
-                        : language === 'am'
-                        ? 'በአዋጅ 244/2014 እና ደንብ 235/2015 አረንጓዴና ወይንጠጅ አርማ እንዲሁም የሶስት ቋንቋዎች አገልግሎት።'
-                        : 'Proclamation 244/2014 & Reg. 235/2015: circular Green & Purple emblem (3 unity figures, Boku scepter, arrow) and trilingual OM/AM/EN systems.',
-                    icon: '📜',
+                    title: L('Labsii 244 & Dambii 235', 'Statutory Identity', 'አዋጅ 244 እና ደንብ 235'),
+                    body: L(
+                      'Asxaa Dambii 235 fi tajaajila afaan sadiin (Afaan Oromoo, Amaariffaa fi Ingiliffaa) guutuu Oromiyaatti.',
+                      'Proclamation 244/2014 & Regulation 235/2015 governing trilingual digital response across Oromia.',
+                      'በአዋጅ 244/2014 እና ደንብ 235/2015 የሶስት ቋንቋዎች አገልግሎት።'
+                    ),
+                    icon: Shield,
+                    accent: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10',
                   },
-                ].map((card, i) => (
-                  <div
-                    key={i}
-                    className="bg-white/5 border border-white/10 rounded-2xl p-5 hover:border-gadaa-gold/50 transition-all"
-                  >
-                    <div className="text-3xl mb-3">{card.icon}</div>
-                    <h3 className="font-black text-white text-base mb-2">{card.title}</h3>
-                    <p className="text-slate-300 text-xs leading-relaxed">{card.body}</p>
-                  </div>
-                ))}
+                ].map((card, i) => {
+                  const Icon = card.icon;
+                  return (
+                    <div
+                      key={i}
+                      className="glass-card rounded-2xl border border-slate-200/80 dark:border-slate-800 p-5 flex flex-col gap-3"
+                    >
+                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.accent}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <h3 className="font-black text-slate-900 dark:text-white text-base leading-snug">
+                        {card.title}
+                      </h3>
+                      <p className="text-slate-600 dark:text-slate-400 text-xs leading-relaxed">
+                        {card.body}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
-            </div>
+            </section>
 
-            <OromoCultureSection />
             <ClusterOverviewStrip />
-            <MechanizedAgroShowcase />
             <ProgramsSection />
+            <OromoCultureSpotlight />
           </>
         )}
         <Suspense fallback={<TabFallback />}>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Phone, PhoneOff, Radio } from 'lucide-react';
 import { useAppState } from '../../context/AppStateContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { ClusterId, DisasterCategory } from '../../types';
 import { clustersData } from '../../data/clustersData';
 
@@ -20,6 +21,7 @@ type USSDScreen =
 
 const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
   const { addIncident, warehouseHubs } = useAppState();
+  const { L } = useLanguage();
   const [dialInput, setDialInput] = useState('*8181#');
   const [currentScreen, setCurrentScreen] = useState<USSDScreen>('dialer');
   const [selectedCat, setSelectedCat] = useState('');
@@ -148,10 +150,14 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
         <div className="text-center mb-4">
           <div className="inline-flex items-center gap-1 bg-gadaa-green/20 text-gadaa-greenLight border border-gadaa-green/40 px-3 py-1 rounded-full text-xs font-bold">
             <Radio className="w-3.5 h-3.5 animate-pulse" />
-            <span>USSD & SMS Toll-Free *8181# (2G Rural)</span>
+            <span>{L('Tajaajila Bilisaa USSD & SMS *8181# (2G)', 'USSD & SMS Toll-Free *8181# (2G Rural)', 'ነጻ የUSSD እና SMS *8181# (2G ገጠር)')}</span>
           </div>
           <p className="text-[11px] text-slate-400 mt-1">
-            6-Cluster geo-targeted alerts & feature-phone reporting without internet
+            {L(
+              'Akeekkachiisa Kilaastaroota 6 & gabaasa balaa intarneeta malee',
+              '6-Cluster geo-targeted alerts & feature-phone reporting without internet',
+              'ያለ ኢንተርኔት በ6ቱ ክላስተሮች ማንቂያና የአደጋ ሪፖርት መላኪያ'
+            )}
           </p>
         </div>
 
@@ -164,45 +170,47 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
           <div className="flex-1 text-xs leading-relaxed">
             {currentScreen === 'dialer' && (
               <div className="space-y-4 pt-4 text-center">
-                <div className="text-[11px] font-bold">DIAL EMERGENCY USSD</div>
+                <div className="text-[11px] font-bold">{L('USSD HATATTAMAA BILBILI', 'DIAL EMERGENCY USSD', 'የአስቸኳይ USSD ይደውሉ')}</div>
                 <input
                   type="text"
                   value={dialInput}
                   onChange={(e) => setDialInput(e.target.value)}
                   className="bg-transparent text-center font-mono font-black text-2xl tracking-widest w-full outline-none"
                 />
-                <div className="text-[10px] opacity-75">Press CALL or Send to initiate session</div>
+                <div className="text-[10px] opacity-75">
+                  {L('Bilbiluuf CALL ykn Send tuqi', 'Press CALL or Send to initiate session', 'ለመጀመር CALL ወይም Send ይጫኑ')}
+                </div>
               </div>
             )}
 
             {currentScreen === 'menu' && (
               <div className="space-y-1">
-                <div className="font-bold border-b border-slate-900/20 pb-0.5 mb-1">-- Buusaa Gonofaa 8181 --</div>
-                <div>1. Gabaasa Balaa (Report Hazard)</div>
-                <div>2. Haala Kilaastaroota 6 (Clusters)</div>
-                <div>3. Mana Kuusaa Midhaanii (6 Hubs)</div>
-                <div>4. Gumaata & Tola-Ooltummaa</div>
-                <div className="pt-1 text-[10px] opacity-75">Reply with option (1-4):</div>
+                <div className="font-bold border-b border-slate-900/20 pb-0.5 mb-1">-- {L('Buusaa Gonofaa 8181', 'Busa Gonofaa 8181', 'ቡሳ ጎኖፋ 8181')} --</div>
+                <div>1. {L('Gabaasa Balaa', 'Report Hazard', 'አደጋ ሪፖርት')}</div>
+                <div>2. {L('Haala Kilaastaroota 6', '6-Cluster Status', 'የ6ቱ ክላስተሮች ሁኔታ')}</div>
+                <div>3. {L('Mana Kuusaa Midhaanii', 'Mana Kuusaa Hubs', 'የእህል መጋዘኖች')}</div>
+                <div>4. {L('Gumaata & Tola-Ooltummaa', 'Donate & Volunteer', 'ጉማታ እና በጎ ፈቃድ')}</div>
+                <div className="pt-1 text-[10px] opacity-75">{L('Lakkoofsa filadhu (1-4):', 'Reply with option (1-4):', 'ምርጫ (1-4) ይጻፉ:')}</div>
               </div>
             )}
 
             {currentScreen === 'report_cat' && (
               <div className="space-y-1">
-                <div className="font-bold border-b border-slate-900/20 pb-0.5 mb-1">Gosa Balaa Filadhaa:</div>
-                <div>1. Hongee / Bishaan Dhabuu</div>
-                <div>2. Lolaa / Rooba Cimaa</div>
-                <div>3. Ibidda / Balaa Uumamaa</div>
-                <div className="pt-2 text-[10px] opacity-75">Press 1, 2, or 3</div>
+                <div className="font-bold border-b border-slate-900/20 pb-0.5 mb-1">{L('Gosa Balaa Filadhaa:', 'Select Hazard Type:', 'የአደጋ አይነት ይምረጡ:')}</div>
+                <div>1. {L('Hongee / Bishaan Dhabuu', 'Drought / Water Loss', 'ድርቅ / የውሃ እጥረት')}</div>
+                <div>2. {L('Lolaa / Rooba Cimaa', 'Flood / Heavy Rain', 'ጎርፍ / ከባድ ዝናብ')}</div>
+                <div>3. {L('Ibidda / Balaa Uumamaa', 'Fire / Natural Hazard', 'እሳት / የተፈጥሮ አደጋ')}</div>
+                <div className="pt-2 text-[10px] opacity-75">{L('1, 2, ykn 3 tuqi', 'Press 1, 2, or 3', '1፣ 2 ወይም 3 ይጫኑ')}</div>
               </div>
             )}
 
             {currentScreen === 'report_woreda' && (
               <div className="space-y-2">
-                <div className="font-bold text-[11px]">Balaa: {selectedCat}</div>
-                <div>Maqaa Aanaa fi Gandaa barreessaa:</div>
+                <div className="font-bold text-[11px]">{L('Balaa:', 'Hazard:', 'አደጋ:')} {selectedCat}</div>
+                <div>{L('Maqaa Aanaa fi Gandaa barreessaa:', 'Enter Aanaa & Kebele:', 'ወረዳ እና ቀበሌ ይጻፉ:')}</div>
                 <input
                   type="text"
-                  placeholder="fkn. Dillo, Toma"
+                  placeholder={L('fkn. Dillo, Toma', 'e.g. Dillo, Toma', 'ምሳሌ: ዲሎ፣ ቶማ')}
                   value={woredaInput}
                   onChange={(e) => setWoredaInput(e.target.value)}
                   className="w-full bg-white/40 border border-slate-900/40 px-2 py-1 text-xs font-mono font-bold rounded"
@@ -211,7 +219,7 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
                   onClick={submitWoreda}
                   className="w-full bg-slate-900 text-white font-bold text-[11px] py-1 rounded"
                 >
-                  Ergi (Send to Cluster Hub)
+                  {L('Ergi (Gara Wiirtuu Kilaastaraatti)', 'Send to Cluster Hub', 'ወደ ክላስተር ማዕከል ላክ')}
                 </button>
               </div>
             )}
@@ -264,9 +272,9 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
 
           <div className="flex justify-between items-center text-[10px] border-t border-slate-800/30 pt-1 mt-1 font-bold">
             <button onClick={() => setCurrentScreen(currentScreen === 'dialer' ? 'sms_inbox' : 'dialer')}>
-              {currentScreen === 'sms_inbox' ? 'Back' : 'SMS Inbox'}
+              {currentScreen === 'sms_inbox' ? L('Deebi’i', 'Back', 'ተመለስ') : L('SMS Ergaalee', 'SMS Inbox', 'SMS መልዕክቶች')}
             </button>
-            <button onClick={() => setCurrentScreen('dialer')}>Exit</button>
+            <button onClick={() => setCurrentScreen('dialer')}>{L('Ba’i', 'Exit', 'ውጣ')}</button>
           </div>
         </div>
 
@@ -276,7 +284,7 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
               onClick={handleDial}
               className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded-xl flex items-center justify-center gap-1 text-xs shadow-md"
             >
-              <Phone className="w-3.5 h-3.5" /> Call / Send
+              <Phone className="w-3.5 h-3.5" /> {L('Bilbili / Ergi', 'Call / Send', 'ደውል / ላክ')}
             </button>
             <button
               onClick={() => {
@@ -285,7 +293,7 @@ const USSDSimulatorModal: React.FC<USSDProps> = ({ onClose }) => {
               }}
               className="bg-red-600 hover:bg-red-700 text-white font-bold py-2 rounded-xl flex items-center justify-center gap-1 text-xs shadow-md"
             >
-              <PhoneOff className="w-3.5 h-3.5" /> End / Clear
+              <PhoneOff className="w-3.5 h-3.5" /> {L('Cufi / Haqi', 'End / Clear', 'ዝጋ / አጽዳ')}
             </button>
           </div>
 

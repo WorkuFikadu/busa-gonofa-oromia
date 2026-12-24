@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppState } from '../../context/AppStateContext';
 import {
   AlertTriangle,
   ChevronRight,
+  ChevronDown,
   Phone,
   Menu,
   X,
@@ -15,44 +16,39 @@ import {
   Smartphone,
   Share2,
   WifiOff,
-  Wifi,
   Radio,
   Database,
-  Bell,
-  BellRing,
-  RefreshCw,
   QrCode,
-  Bot,
+  MapPin,
+  Landmark,
+  Users,
+  FileText,
+  Briefcase,
+  HeartHandshake,
+  Sparkles,
 } from 'lucide-react';
-import AudioAlertPlayer from '../common/AudioAlertPlayer';
 
 interface NavbarProps {
   darkMode: boolean;
   toggleDarkMode: () => void;
 }
 
-const LANG_OPTIONS = [
-  { code: 'om' as const, label: 'Afaan Oromoo', flag: '🟢🔴⬜' },
-  { code: 'en' as const, label: 'English', flag: '🇬🇧' },
-  { code: 'am' as const, label: 'አማርኛ', flag: '🇪🇹' },
-];
+interface DropdownItem {
+  key: string;
+  label: string;
+  desc: string;
+  icon: React.ComponentType<{ className?: string }>;
+  onSelect?: () => void;
+}
 
-const NAV_ITEMS = [
-  { key: 'home', label: (t: any) => t.nav?.home || 'Home' },
-  { key: 'culture', label: (t: any) => t.nav?.culture || 'Oromo Culture' },
-  { key: 'governance', label: (t: any) => t.nav?.governance || '2026 Structure' },
-  { key: 'early-warning', label: (t: any) => t.nav?.earlyWarning || 'Early Warning' },
-  { key: 'asset-map', label: (t: any) => t.nav?.assetMap || 'Cluster Map' },
-  { key: 'mobilization', label: (t: any) => t.nav?.mobilization || 'Gumaata' },
-  { key: 'beneficiaries', label: (t: any) => t.nav?.beneficiaries || 'Beneficiaries' },
-  { key: 'volunteer', label: (t: any) => t.nav?.volunteer || 'Volunteer' },
-  { key: 'clearinghouse', label: (t: any) => t.nav?.clearinghouse || 'Law & SitReps' },
-  { key: 'careers', label: (t: any) => t.nav?.careers || 'Careers' },
-  { key: 'crisis-center', label: (t: any) => t.nav?.crisisCenter || 'Crisis Center' },
+const LANG_OPTIONS = [
+  { code: 'om' as const, label: 'Afaan Oromoo', short: 'OM' },
+  { code: 'en' as const, label: 'English', short: 'EN' },
+  { code: 'am' as const, label: 'አማርኛ', short: 'AM' },
 ];
 
 const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
-  const { language, setLanguage, t } = useLanguage();
+  const { language, setLanguage, t, L } = useLanguage();
   const {
     activeTab,
     setActiveTab,
@@ -63,14 +59,11 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     setIsOfflineSimulated,
     offlinePendingCount,
     syncOfflineQueue,
-    cloudSyncStatus,
-    refreshFromCloud,
-    notificationsEnabled,
-    enablePushAlerts,
     openVerifyPortal,
-    openAIAssistant,
   } = useAppState();
+
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [langOpen, setLangOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -79,6 +72,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
   const [browserOnline, setBrowserOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [syncedCount, setSyncedCount] = useState(0);
 
+  const navRef = useRef<HTMLDivElement | null>(null);
   const isOnline = browserOnline && !isOfflineSimulated;
 
   useEffect(() => {
@@ -96,7 +90,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
@@ -111,7 +104,6 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
       e.preventDefault();
       setDeferredPrompt(e);
     };
-
     const handleAppInstalled = () => {
       setIsInstalled(true);
       setDeferredPrompt(null);
@@ -131,16 +123,33 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     };
   }, []);
 
-  const handleToggleOfflineMode = async () => {
-    if (isOfflineSimulated) {
-      setIsOfflineSimulated(false);
-      const count = await syncOfflineQueue();
-      if (count > 0) {
-        setSyncedCount(count);
-        setTimeout(() => setSyncedCount(0), 5000);
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenDropdown(null);
+        setLangOpen(false);
       }
-    } else {
-      setIsOfflineSimulated(true);
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenDropdown(null);
+        setLangOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, []);
+
+  const handleReconnectOffline = async () => {
+    setIsOfflineSimulated(false);
+    const count = await syncOfflineQueue();
+    if (count > 0) {
+      setSyncedCount(count);
+      setTimeout(() => setSyncedCount(0), 5000);
     }
   };
 
@@ -148,9 +157,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     if (deferredPrompt) {
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        setIsInstalled(true);
-      }
+      if (outcome === 'accepted') setIsInstalled(true);
       setDeferredPrompt(null);
     } else {
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
@@ -166,451 +173,587 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
     }
   };
 
+  const navigateTo = (tab: string) => {
+    setActiveTab(tab);
+    setOpenDropdown(null);
+    setLangOpen(false);
+    setMobileOpen(false);
+  };
+
   const effectiveTicker = tickerMessage.trim() || t.ticker?.defaultText || '';
 
-  return (
-    <>
-      {/* Regulation 235 Statutory Ribbon (Green - Gold - Purple) */}
-      <div className="h-1.5 w-full bg-reg235-ribbon sticky top-0 z-50" />
+  const crisisItems: DropdownItem[] = [
+    {
+      key: 'crisis-center',
+      label: t.nav?.crisisCenter || 'Crisis Center',
+      desc: L('Balaa gabaasi & USSD *8181#', 'Report emergencies & *8181# USSD', 'አደጋ ሪፖርት እና *8181#'),
+      icon: AlertTriangle,
+    },
+    {
+      key: 'early-warning',
+      label: t.nav?.earlyWarning || 'Early Warning',
+      desc: L('Akeekkachiisa Kilaastaraa 6', '6-Cluster live alerts & forecast', 'የ6ቱ ክላስተሮች ማንቂያ'),
+      icon: Radio,
+    },
+    {
+      key: 'asset-map',
+      label: t.nav?.assetMap || 'Cluster & GIS Map',
+      desc: L('Mana Kuusaa & kaartaa qabeenyaa', 'Silos, hubs & GIS infrastructure', 'መጋዘኖች እና GIS ካርታ'),
+      icon: MapPin,
+    },
+  ];
 
-      {/* Offline Rural Mode Alert Banner */}
+  const governanceItems: DropdownItem[] = [
+    {
+      key: 'governance',
+      label: t.nav?.governance || '2026 Structure',
+      desc: L('Kilaastaroota 6 & Gaaddisa', '6 Mega-Clusters & Gaaddisa audit', '6 ክላስተሮች እና ጋዲሳ'),
+      icon: Landmark,
+    },
+    {
+      key: 'culture',
+      label: t.nav?.culture || 'Oromo Culture',
+      desc: L('Sirna Gadaa, Bokkuu & Siinqee', 'Gadaa democracy, Bokkuu & Siinqee', 'የገዳ ስርዓት፣ ቦኩ እና ስንቄ'),
+      icon: Sparkles,
+    },
+    {
+      key: 'clearinghouse',
+      label: t.nav?.clearinghouse || 'Law & SitReps',
+      desc: L('Labsii 244/2014 & Dambii 235', 'Proc. 244/2014, Reg. 235 & SitReps', 'አዋጅ 244 እና ደንብ 235'),
+      icon: FileText,
+    },
+  ];
+
+  const communityItems: DropdownItem[] = [
+    {
+      key: 'beneficiaries',
+      label: t.nav?.beneficiaries || 'Beneficiaries',
+      desc: L('Galmee raabsaa fayyadamtootaa', 'Household relief & ledger', 'የተጠቃሚዎች መዝገብ'),
+      icon: Users,
+    },
+    {
+      key: 'volunteer',
+      label: t.nav?.volunteer || 'Volunteers',
+      desc: L('Garee Gaammee & tola ooltummaa', 'Join & log volunteer service', 'የበጎ ፈቃድ አገልግሎት'),
+      icon: HeartHandshake,
+    },
+    {
+      key: 'careers',
+      label: t.nav?.careers || 'Careers',
+      desc: L('Carraa hojii Kilaastarootaa', 'Regional & cluster vacancies', 'ክፍት የስራ ቦታዎች'),
+      icon: Briefcase,
+    },
+    {
+      key: 'verify-qr',
+      label: L('QR Mirkaneessi', 'Verify QR / Receipt', 'QR / ደረሰኝ አረጋግጥ'),
+      desc: L('Nagahee Gumaataa & ticket ilaali', 'Authenticate receipts & tickets', 'ደረሰኝ እና ቲኬት ያረጋግጡ'),
+      icon: QrCode,
+      onSelect: () => {
+        openVerifyPortal('');
+        setOpenDropdown(null);
+        setMobileOpen(false);
+      },
+    },
+  ];
+
+  const isGroupActive = (items: DropdownItem[]) => items.some((i) => i.key === activeTab);
+
+  return (
+    <div ref={navRef} className="sticky top-0 z-40">
+      {/* Subtle Regulation 235 Statutory Accent Strip */}
+      <div className="h-1 w-full bg-reg235-ribbon" />
+
+      {/* Offline Mode Alert (Only when offline or simulated offline) */}
       {!isOnline && (
-        <div className="bg-amber-600 text-white text-xs font-bold py-2 px-4 flex flex-wrap items-center justify-between gap-2 shadow-md z-50">
+        <div className="bg-amber-600 text-white text-xs font-semibold py-1.5 px-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <WifiOff className="w-4 h-4 animate-bounce flex-shrink-0" />
+            <WifiOff className="w-3.5 h-3.5 flex-shrink-0" />
             <span>
-              {language === 'om'
-                ? "Haala Sarara-Albee (IndexedDB Offline Mode) — Gabaasni fi gumaachi Kebele ofumaan kuufamee yeroo intarneetiin deebi'u darba."
-                : language === 'am'
-                ? 'ከመስመር ውጭ (IndexedDB Offline Mode) — በቀበሌ የተመዘገቡ መረጃዎች ኢንተርኔት ሲመጣ በራስ-ሰር ይመሳሰላሉ።'
-                : 'Rural Kebele Offline Mode (IndexedDB) — Incident reports & manifests queued locally for background sync.'}
+              {L(
+                "Haala Sarara-Albee (Offline Mode) — Gabaasni Kebele ofumaan kuufama.",
+                'Offline Mode Active — Reports & manifests are queued locally for sync.',
+                'ከመስመር ውጭ — ሪፖርቶች ኢንተርኔት ሲመጣ በራስ-ሰር ይመሳሰላሉ።'
+              )}
             </span>
           </div>
           <div className="flex items-center gap-2">
             {offlinePendingCount > 0 && (
-              <span className="bg-black/30 px-2.5 py-0.5 rounded-full text-[11px] flex items-center gap-1">
-                <Database className="w-3 h-3" /> {offlinePendingCount} Queued
+              <span className="bg-black/25 px-2 py-0.5 rounded-full text-[11px] flex items-center gap-1">
+                <Database className="w-3 h-3" /> {offlinePendingCount}
               </span>
             )}
             {isOfflineSimulated && (
               <button
-                onClick={handleToggleOfflineMode}
-                className="bg-white text-amber-800 px-2.5 py-0.5 rounded-full text-[11px] font-black hover:bg-amber-100"
+                onClick={handleReconnectOffline}
+                className="bg-white text-amber-800 px-2.5 py-0.5 rounded-full text-[11px] font-bold hover:bg-amber-100"
               >
-                Reconnect & Sync
+                {L('Deebisi & Sync', 'Reconnect', 'አገናኝ')}
               </button>
             )}
           </div>
         </div>
       )}
 
-      {/* Sync Success Alert */}
+      {/* Sync Confirmation */}
       {syncedCount > 0 && (
-        <div className="bg-emerald-600 text-white text-xs font-bold py-1.5 px-4 flex items-center gap-2 shadow-md z-50">
-          <Radio className="w-4 h-4 animate-spin" />
+        <div className="bg-emerald-600 text-white text-xs font-semibold py-1.5 px-4 flex items-center gap-2">
+          <Radio className="w-3.5 h-3.5 animate-spin" />
           <span>
-            {language === 'om'
-              ? `Gabaasni ${syncedCount} IndexedDB irraa milkiin gara giddugala Kilaastaraatti darbeera!`
-              : `Successfully synchronized ${syncedCount} IndexedDB offline Kebele records to Cluster Operations!`}
+            {L(
+              `Gabaasni ${syncedCount} milkiin darbeera.`,
+              `Synchronized ${syncedCount} offline records to Cluster Operations.`,
+              `${syncedCount} መረጃዎች በተሳካ ሁኔታ ተመሳስለዋል።`
+            )}
           </span>
         </div>
       )}
 
-      {/* Emergency Ticker */}
+      {/* Slim Emergency Advisory Bar */}
       {tickerActive && (
-        <div className="bg-gradient-to-r from-red-800 via-gadaa-red to-gadaa-purpleDark text-white py-2 overflow-hidden relative z-40 border-b border-white/10">
-          <div className="flex items-center gap-3 px-4 max-w-screen-2xl mx-auto">
-            <span className="flex-shrink-0 flex items-center gap-2 font-bold text-xs sm:text-sm z-10 pr-2">
-              <AlertTriangle className="w-4 h-4 animate-pulse text-gadaa-gold flex-shrink-0" />
-              <span className="hidden sm:inline whitespace-nowrap">{effectiveTicker.split(':')[0]}:</span>
-              <AudioAlertPlayer compact text={effectiveTicker} lang={language} />
+        <div className="bg-gradient-to-r from-[#88131a] via-[#991b1b] to-[#3b0764] text-white py-1.5 border-b border-white/10">
+          <div className="max-w-screen-2xl mx-auto px-4 flex items-center gap-3">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 flex-shrink-0">
+              <span className="w-2 h-2 rounded-full bg-amber-300 animate-pulse" />
+              <span className="hidden sm:inline">
+                {effectiveTicker.includes(':') ? effectiveTicker.split(':')[0] : L('Akeekkachiisa', 'Advisory', 'ማሳሰቢያ')}
+              </span>
             </span>
-            <div className="overflow-hidden flex-1 min-w-0 relative text-xs sm:text-sm font-medium">
-              <div className="ticker-scroll whitespace-nowrap inline-block animate-[marquee_34s_linear_infinite]">
+            <div className="overflow-hidden flex-1 min-w-0 text-xs text-white/90">
+              <div className="ticker-scroll whitespace-nowrap inline-block animate-[marquee_36s_linear_infinite]">
                 {effectiveTicker.includes(':') ? effectiveTicker.split(':').slice(1).join(':') : effectiveTicker}
                 &nbsp;&nbsp;&nbsp;•&nbsp;&nbsp;&nbsp;
                 {effectiveTicker.includes(':') ? effectiveTicker.split(':').slice(1).join(':') : effectiveTicker}
               </div>
             </div>
             <button
-              onClick={() => setActiveTab('crisis-center')}
-              className="flex-shrink-0 flex items-center gap-1 bg-white text-red-700 px-3 py-1 rounded-full text-xs font-extrabold hover:bg-gadaa-gold hover:text-gadaa-black transition-colors shadow whitespace-nowrap z-10"
+              onClick={() => navigateTo('crisis-center')}
+              className="flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-bold text-white/95 hover:text-amber-300 bg-white/10 hover:bg-white/20 px-2.5 py-0.5 rounded-full transition-colors whitespace-nowrap"
             >
-              {t.ticker?.actionBtn} <ChevronRight className="w-3 h-3" />
+              <span>{t.ticker?.actionBtn || 'Crisis Hub'}</span>
+              <ChevronRight className="w-3 h-3" />
             </button>
           </div>
         </div>
       )}
 
-      {/* Main Navbar */}
+      {/* Single Clean Navigation Bar */}
       <nav
-        className={`sticky top-1.5 z-40 transition-all duration-300 ${
+        className={`transition-all duration-200 border-b ${
           scrolled
-            ? 'bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-xl border-b border-gadaa-purple/20'
-            : 'bg-gradient-to-r from-gadaa-greenDark via-gadaa-green to-gadaa-purpleDark text-white shadow-lg'
+            ? 'bg-white/95 dark:bg-slate-950/95 backdrop-blur-md shadow-md border-slate-200/80 dark:border-slate-800'
+            : 'bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-slate-200/70 dark:border-slate-800/80'
         }`}
       >
-        {/* Top utility bar */}
-        <div
-          className={`border-b ${
-            scrolled ? 'border-gadaa-green/10 dark:border-slate-800' : 'border-white/15'
-          } px-4 py-1.5 hidden lg:block`}
-        >
-          <div className="max-w-screen-2xl mx-auto flex items-center justify-between gap-4 text-xs">
-            <div
-              className={`flex items-center gap-2.5 min-w-0 truncate ${
-                scrolled ? 'text-slate-600 dark:text-slate-400' : 'text-green-100'
-              }`}
-            >
-              <span className="flex items-center gap-1.5 font-semibold whitespace-nowrap">
-                <Shield className="w-3.5 h-3.5 text-gadaa-gold flex-shrink-0" />
-                {t.proclamationBadge}
-              </span>
-              <span className="opacity-50 hidden xl:inline">|</span>
-              <span className="italic font-medium text-gadaa-gold truncate hidden xl:inline">"Uummata irraa, uummataan, uummataaf"</span>
+        <div className="max-w-screen-2xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
+          {/* Brand */}
+          <button
+            onClick={() => navigateTo('home')}
+            className="flex items-center gap-2 sm:gap-2.5 group text-left min-w-0 flex-1 lg:flex-initial lg:flex-shrink-0"
+          >
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-gadaa-gold shadow-sm group-hover:scale-105 transition-transform flex-shrink-0">
+              <img src="/logo.png" alt="Busa Gonofaa Emblem" className="w-full h-full object-cover" />
             </div>
-
-            <div className="flex items-center gap-2.5 flex-shrink-0">
-              {/* Offline Field Mode Toggle */}
-              <button
-                onClick={handleToggleOfflineMode}
-                title="Simulate Rural Kebele Offline IndexedDB Mode"
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
-                  !isOnline
-                    ? 'bg-amber-500 text-white border-amber-400'
-                    : scrolled
-                    ? 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-gadaa-green'
-                    : 'border-white/25 text-white/90 hover:bg-white/10'
-                }`}
-              >
-                {isOnline ? <Wifi className="w-3 h-3 text-emerald-400 flex-shrink-0" /> : <WifiOff className="w-3 h-3 flex-shrink-0" />}
-                <span>{isOnline ? 'Online · PWA' : `Offline (${offlinePendingCount})`}</span>
-              </button>
-
-              {/* Two-Way Cloud Sync Pill */}
-              <button
-                type="button"
-                onClick={() => void refreshFromCloud()}
-                title="Sync latest incidents & Gumaata ledger from Cloud"
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
-                  scrolled
-                    ? 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-gadaa-purple'
-                    : 'border-white/25 text-white/90 hover:bg-white/10'
-                }`}
-              >
-                <RefreshCw className={`w-3 h-3 ${cloudSyncStatus === 'syncing' ? 'animate-spin text-gadaa-gold' : 'text-emerald-400'}`} />
-                <span>{cloudSyncStatus === 'supabase-synced' ? 'Cloud Synced' : 'Local Sync'}</span>
-              </button>
-
-              {/* PWA Push Alerts Toggle */}
-              <button
-                type="button"
-                onClick={() => void enablePushAlerts()}
-                title="Enable Real-Time Critical Hazard Push Notifications"
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
-                  notificationsEnabled
-                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-200'
-                    : scrolled
-                    ? 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-gadaa-gold'
-                    : 'border-white/25 text-white/90 hover:bg-white/10'
-                }`}
-              >
-                {notificationsEnabled ? <BellRing className="w-3 h-3 text-gadaa-gold" /> : <Bell className="w-3 h-3" />}
-                <span>{notificationsEnabled ? 'Alerts ON' : 'Alerts'}</span>
-              </button>
-
-              {/* Public QR & Authenticity Verifier */}
-              <button
-                type="button"
-                onClick={() => openVerifyPortal('')}
-                title="Verify Gumaata Receipt, Ticket, Cargo Token, or Volunteer Certificate"
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
-                  scrolled
-                    ? 'border-gadaa-green/40 text-gadaa-green hover:bg-gadaa-green hover:text-white'
-                    : 'border-white/25 text-white/95 hover:bg-white/15'
-                }`}
-              >
-                <QrCode className="w-3 h-3 text-gadaa-gold" />
-                <span>Verify QR</span>
-              </button>
-
-              {/* Busa Gonofaa Trained AI Guide */}
-              <button
-                type="button"
-                onClick={() => openAIAssistant()}
-                title="Ask Busa AI any question about Busa Gonofaa Oromia"
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all whitespace-nowrap flex-shrink-0 ${
-                  scrolled
-                    ? 'border-gadaa-purple/40 text-gadaa-purple hover:bg-gadaa-purple hover:text-white'
-                    : 'border-purple-300/40 bg-gadaa-purple/40 text-white hover:bg-gadaa-purple'
-                }`}
-              >
-                <Bot className="w-3 h-3 text-gadaa-gold" />
-                <span>Busa AI</span>
-              </button>
-
-              <a
-                href="tel:8181"
-                className={`flex items-center gap-1.5 font-bold whitespace-nowrap flex-shrink-0 ${
-                  scrolled ? 'text-gadaa-red' : 'text-gadaa-gold'
-                } hover:opacity-80 transition-opacity`}
-              >
-                <Phone className="w-3 h-3 animate-pulse flex-shrink-0" />
-                <span>{t.tollFree}</span>
-              </a>
-
-              {/* Language Switcher */}
-              <div className="relative flex-shrink-0">
-                <button
-                  onClick={() => setLangOpen(!langOpen)}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border transition-all whitespace-nowrap ${
-                    scrolled
-                      ? 'border-gadaa-purple/30 text-gadaa-purple dark:text-regPurple-300 hover:bg-gadaa-purple/10'
-                      : 'border-white/30 text-white hover:bg-white/10'
-                  }`}
-                >
-                  <Globe2 className="w-3.5 h-3.5" />
-                  <span className="uppercase font-bold">{language}</span>
-                </button>
-                {langOpen && (
-                  <div className="absolute right-0 top-full mt-1 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden z-50 min-w-[165px]">
-                    {LANG_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.code}
-                        onClick={() => {
-                          setLanguage(opt.code);
-                          setLangOpen(false);
-                        }}
-                        className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm hover:bg-gadaa-purple/10 transition-colors ${
-                          language === opt.code
-                            ? 'bg-gadaa-green/10 text-gadaa-green font-bold'
-                            : 'text-slate-700 dark:text-slate-300'
-                        }`}
-                      >
-                        <span>{opt.flag}</span>
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <button
-                onClick={toggleDarkMode}
-                aria-label="Toggle Dark Mode"
-                className={`p-1.5 rounded-full transition-colors flex-shrink-0 ${
-                  scrolled ? 'text-slate-600 dark:text-slate-300 hover:text-gadaa-green' : 'text-white hover:text-gadaa-gold'
-                }`}
-              >
-                {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              </button>
-
-              {!isInstalled && (
-                <button
-                  onClick={handleInstallClick}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border whitespace-nowrap flex-shrink-0 ${
-                    scrolled
-                      ? 'border-gadaa-gold text-gadaa-goldDark hover:bg-gadaa-gold hover:text-white'
-                      : 'border-gadaa-gold text-gadaa-gold hover:bg-gadaa-gold hover:text-gadaa-black'
-                  }`}
-                  title="Install Offline-First PWA"
-                >
-                  <Download className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span>{language === 'om' ? "App Fe'adhu" : language === 'am' ? 'መተግበሪያ ጫን' : 'Install PWA'}</span>
-                </button>
-              )}
-
-              <button
-                onClick={() => setActiveTab('rbac-admin')}
-                className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold transition-all border whitespace-nowrap flex-shrink-0 ${
-                  scrolled
-                    ? 'border-gadaa-purple bg-gadaa-purple text-white hover:bg-gadaa-purpleDark'
-                    : 'border-white/70 bg-white/15 text-white hover:bg-white hover:text-gadaa-purpleDark'
-                }`}
-              >
-                <Shield className="w-3 h-3 flex-shrink-0" />
-                <span>{currentUser ? 'RBAC Command' : 'Staff Login'}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Main nav row */}
-        <div className="max-w-screen-2xl mx-auto px-4 py-2.5 flex items-center justify-between gap-3">
-          {/* Logo */}
-          <button onClick={() => setActiveTab('home')} className="flex items-center gap-2.5 group text-left flex-shrink-0">
-            <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-gadaa-gold shadow-md group-hover:scale-105 transition-transform flex-shrink-0">
-              <img src="/logo.png" alt="Busa Gonofaa Regulation 235 Emblem" className="w-full h-full object-cover" />
-            </div>
-            <div>
-              <div
-                className={`font-black text-sm xl:text-base leading-tight tracking-tight whitespace-nowrap ${
-                  scrolled ? 'text-gadaa-green dark:text-gadaa-greenLight' : 'text-white'
-                }`}
-              >
+            <div className="min-w-0">
+              <div className="font-black text-[13px] sm:text-base leading-tight tracking-tight text-slate-900 dark:text-white truncate">
                 {t.siteTitle}
               </div>
-              <div
-                className={`text-[10px] xl:text-[11px] leading-tight hidden sm:block whitespace-nowrap ${
-                  scrolled ? 'text-gadaa-purple dark:text-regPurple-300 font-semibold' : 'text-green-100'
-                }`}
-              >
-                Finfinnee HQ · 6 Clusters · Reg. 235
+              <div className="text-[11px] leading-tight text-gadaa-green dark:text-emerald-400 font-semibold hidden sm:block whitespace-nowrap">
+                {L('Finfinnee HQ · Kilaastaroota 6', 'Finfinnee HQ · 6 Clusters', 'ፊንፊኔ ዋና ጽ/ቤት · 6 ክላስተሮች')}
               </div>
             </div>
           </button>
 
-          {/* Desktop Nav Links */}
-          <div className="hidden lg:flex items-center gap-0.5 xl:gap-1 flex-nowrap overflow-x-auto no-scrollbar justify-end">
-            {NAV_ITEMS.map((item) => (
-              <button
-                key={item.key}
-                onClick={() => setActiveTab(item.key)}
-                className={`px-2 xl:px-2.5 py-1.5 rounded-lg text-xs xl:text-[13px] font-semibold transition-all whitespace-nowrap flex-shrink-0 ${
-                  activeTab === item.key
-                    ? scrolled
-                      ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white shadow-md'
-                      : 'bg-white text-gadaa-greenDark font-extrabold shadow-md'
-                    : scrolled
-                    ? 'text-slate-700 dark:text-slate-300 hover:bg-gadaa-purple/10 hover:text-gadaa-purple dark:hover:text-regPurple-300'
-                    : 'text-green-50 hover:bg-white/15 hover:text-white'
-                }`}
-              >
-                {item.label(t)}
-              </button>
-            ))}
-          </div>
-
-          {/* Mobile toggle */}
-          <div className="flex items-center gap-2 lg:hidden">
+          {/* Desktop Primary Navigation (5 focused items) */}
+          <div className="hidden lg:flex items-center gap-1">
+            {/* 1. Home */}
             <button
-              onClick={() => setActiveTab('rbac-admin')}
-              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all border ${
-                activeTab === 'rbac-admin'
-                  ? 'bg-gadaa-purple text-white border-gadaa-purple shadow-sm'
-                  : scrolled
-                  ? 'border-gadaa-green text-gadaa-green hover:bg-gadaa-green/10'
-                  : 'border-white/70 text-white hover:bg-white/10'
+              onClick={() => navigateTo('home')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                activeTab === 'home'
+                  ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
               }`}
-              title={currentUser ? 'Admin Portal' : 'Staff Login'}
             >
-              <Shield className="w-3.5 h-3.5 text-gadaa-gold" />
-              <span>{currentUser ? 'RBAC' : language === 'om' ? 'Seensa' : language === 'am' ? 'መግቢያ' : 'Login'}</span>
+              {t.nav?.home || 'Home'}
             </button>
 
-            {!isInstalled && (
+            {/* 2. Crisis & Map Dropdown */}
+            <div className="relative">
               <button
-                onClick={handleInstallClick}
-                className="flex items-center gap-1 bg-gadaa-gold text-gadaa-black px-2.5 py-1.5 rounded-lg text-xs font-bold shadow"
+                type="button"
+                aria-expanded={openDropdown === 'crisis'}
+                onClick={() => {
+                  setLangOpen(false);
+                  setOpenDropdown((prev) => (prev === 'crisis' ? null : 'crisis'));
+                }}
+                className={`flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                  isGroupActive(crisisItems)
+                    ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                }`}
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>PWA</span>
+                <span>{L('Balaa & Kaartaa', 'Crisis & Map', 'አደጋ እና ካርታ')}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${openDropdown === 'crisis' ? 'rotate-180' : ''}`}
+                />
               </button>
-            )}
+              {openDropdown === 'crisis' && (
+                <div className="absolute left-0 top-full pt-2 w-72 z-50">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-700 p-2 space-y-1">
+                    {crisisItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          onClick={() => navigateTo(item.key)}
+                          className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-colors ${
+                            active
+                              ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <Icon className="w-4 h-4 text-gadaa-green dark:text-emerald-400" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold leading-tight">{item.label}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 3. Gumaata (Direct CTA link) */}
             <button
+              onClick={() => navigateTo('mobilization')}
+              className={`px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                activeTab === 'mobilization'
+                  ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
+                  : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              {L('Gumaata', 'Gumaata', 'ጉማታ')}
+            </button>
+
+            {/* 4. Governance & Culture Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={openDropdown === 'governance'}
+                onClick={() => {
+                  setLangOpen(false);
+                  setOpenDropdown((prev) => (prev === 'governance' ? null : 'governance'));
+                }}
+                className={`flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                  isGroupActive(governanceItems)
+                    ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <span>{L('Caasaa & Aadaa', 'Governance', 'መዋቅርና ባህል')}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${openDropdown === 'governance' ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {openDropdown === 'governance' && (
+                <div className="absolute left-0 top-full pt-2 w-72 z-50">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-700 p-2 space-y-1">
+                    {governanceItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          onClick={() => navigateTo(item.key)}
+                          className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-colors ${
+                            active
+                              ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <Icon className="w-4 h-4 text-gadaa-purple dark:text-purple-400" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold leading-tight">{item.label}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 5. Community & Services Dropdown */}
+            <div className="relative">
+              <button
+                type="button"
+                aria-expanded={openDropdown === 'community'}
+                onClick={() => {
+                  setLangOpen(false);
+                  setOpenDropdown((prev) => (prev === 'community' ? null : 'community'));
+                }}
+                className={`flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                  isGroupActive(communityItems)
+                    ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
+                    : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
+                }`}
+              >
+                <span>{L('Hawaasa & Tajaajila', 'Community', 'ማህበረሰብ')}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform ${openDropdown === 'community' ? 'rotate-180' : ''}`}
+                />
+              </button>
+              {openDropdown === 'community' && (
+                <div className="absolute right-0 top-full pt-2 w-72 z-50">
+                  <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200/80 dark:border-slate-700 p-2 space-y-1">
+                    {communityItems.map((item) => {
+                      const Icon = item.icon;
+                      const active = activeTab === item.key;
+                      return (
+                        <button
+                          key={item.key}
+                          onClick={() => (item.onSelect ? item.onSelect() : navigateTo(item.key))}
+                          className={`w-full flex items-start gap-3 p-2.5 rounded-xl text-left transition-colors ${
+                            active
+                              ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0 mt-0.5">
+                            <Icon className="w-4 h-4 text-gadaa-green dark:text-emerald-400" />
+                          </div>
+                          <div>
+                            <div className="text-sm font-bold leading-tight">{item.label}</div>
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{item.desc}</div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Right Utility Actions (Clean 4 items on Desktop) */}
+          <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
+            <a
+              href="tel:8181"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-50 dark:bg-red-950/50 text-gadaa-red dark:text-red-300 border border-red-200/70 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950 transition-colors"
+              title={t.emergencyHotline}
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>8181</span>
+            </a>
+
+            {/* Language Switcher */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenDropdown(null);
+                  setLangOpen((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                aria-label="Select language"
+              >
+                <Globe2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span className="uppercase">{language}</span>
+              </button>
+              {langOpen && (
+                <div className="absolute right-0 top-full mt-2 bg-white dark:bg-slate-900 rounded-xl shadow-xl border border-slate-200 dark:border-slate-700 overflow-hidden z-50 min-w-[150px] p-1">
+                  {LANG_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.code}
+                      onClick={() => {
+                        setLanguage(opt.code);
+                        setLangOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                        language === opt.code
+                          ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300 font-bold'
+                          : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      <span className="text-[10px] opacity-60">{opt.short}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Dark / Light Mode Toggle */}
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label="Toggle Dark Mode"
+              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            >
+              {darkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            {/* Staff Login / RBAC */}
+            <button
+              type="button"
+              onClick={() => navigateTo('rbac-admin')}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-gadaa-purple text-white hover:bg-gadaa-green dark:hover:bg-gadaa-purpleLight transition-colors shadow-sm"
+            >
+              <Shield className="w-3.5 h-3.5 text-gadaa-gold" />
+              <span>
+                {currentUser
+                  ? L('Hoggansa RBAC', 'RBAC', 'RBAC')
+                  : L('Seensa Hojjetaa', 'Staff Login', 'የሰራተኛ መግቢያ')}
+              </span>
+            </button>
+          </div>
+
+          {/* Mobile Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 lg:hidden flex-shrink-0">
+            <a
+              href="tel:8181"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 dark:bg-red-950/50 text-gadaa-red dark:text-red-300"
+            >
+              <Phone className="w-3.5 h-3.5" />
+              <span>8181</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => navigateTo('rbac-admin')}
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 dark:bg-gadaa-purple text-white"
+            >
+              <Shield className="w-3.5 h-3.5 text-gadaa-gold" />
+              <span>{currentUser ? 'RBAC' : L('Seensa', 'Login', 'መግቢያ')}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className={`p-2 rounded-lg ${scrolled ? 'text-gadaa-green dark:text-white' : 'text-white'}`}
+              aria-label="Toggle Menu"
+              className="p-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Menu */}
+        {/* Mobile Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800 shadow-xl">
-            <div className="flex flex-col p-4 gap-1">
-              <div className="grid grid-cols-3 gap-1 mb-2">
+          <div className="lg:hidden bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shadow-xl max-h-[82vh] overflow-y-auto">
+            <div className="p-4 space-y-4">
+              {/* Language Selector */}
+              <div className="grid grid-cols-3 gap-1.5">
                 {LANG_OPTIONS.map((opt) => (
                   <button
                     key={opt.code}
-                    onClick={() => {
-                      setLanguage(opt.code);
-                    }}
-                    className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold border transition-colors ${
+                    onClick={() => setLanguage(opt.code)}
+                    className={`py-2 px-2 rounded-lg text-xs font-bold border transition-colors ${
                       language === opt.code
-                        ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white border-transparent shadow-sm'
-                        : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50'
+                        ? 'bg-gadaa-green text-white border-gadaa-green'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
                     }`}
                   >
-                    <span>{opt.flag}</span> {opt.label.split(' ')[0]}
+                    {opt.label}
                   </button>
                 ))}
               </div>
 
-              <button
-                onClick={() => {
-                  setActiveTab('rbac-admin');
-                  setMobileOpen(false);
-                }}
-                className={`w-full flex items-center justify-between p-3.5 rounded-xl text-sm font-bold transition-all my-1 ${
-                  activeTab === 'rbac-admin'
-                    ? 'bg-gadaa-purple text-white shadow-md'
-                    : 'bg-gradient-to-r from-gadaa-green/10 to-gadaa-purple/15 text-slate-800 dark:text-white border-2 border-gadaa-purple/40 shadow-sm'
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-gadaa-purple/20 flex items-center justify-center flex-shrink-0">
-                    <Shield className="w-5 h-5 text-gadaa-purple dark:text-regPurple-300" />
-                  </div>
-                  <span className="text-left">
-                    <span className="block font-black text-sm leading-tight">
-                      {currentUser ? '6-Cluster RBAC Command' : 'Staff & Cluster VP Login'}
-                    </span>
-                    <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-                      {currentUser ? `Signed in as ${currentUser.username}` : 'Finfinnee HQ · 6 Clusters · Gaaddisa'}
-                    </span>
-                  </span>
-                </span>
-                <span className="text-xs bg-gadaa-gold text-gadaa-black font-black px-2.5 py-1 rounded-full flex-shrink-0">
-                  {currentUser ? currentUser.role : 'Login →'}
-                </span>
-              </button>
-
-              {NAV_ITEMS.map((item) => (
+              {/* Primary Navigation */}
+              <div className="space-y-1">
                 <button
-                  key={item.key}
-                  onClick={() => {
-                    setActiveTab(item.key);
-                    setMobileOpen(false);
-                  }}
-                  className={`px-4 py-2.5 rounded-lg text-sm font-semibold text-left transition-colors ${
-                    activeTab === item.key
-                      ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold'
-                      : 'text-slate-700 dark:text-slate-300 hover:bg-gadaa-green/10'
+                  onClick={() => navigateTo('home')}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold ${
+                    activeTab === 'home'
+                      ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900'
                   }`}
                 >
-                  {item.label(t)}
+                  {t.nav?.home || 'Home'}
                 </button>
+                <button
+                  onClick={() => navigateTo('mobilization')}
+                  className={`w-full text-left px-3 py-2.5 rounded-xl text-sm font-bold ${
+                    activeTab === 'mobilization'
+                      ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300'
+                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-900'
+                  }`}
+                >
+                  {t.nav?.mobilization || 'Gumaata & Funds'}
+                </button>
+              </div>
+
+              {/* Grouped Links */}
+              {[
+                { title: L('Balaa & Kaartaa', 'Crisis & Map', 'አደጋ እና ካርታ'), items: crisisItems },
+                { title: L('Caasaa & Aadaa', 'Governance & Culture', 'መዋቅርና ባህል'), items: governanceItems },
+                { title: L('Hawaasa & Tajaajila', 'Community & Services', 'ማህበረሰብ'), items: communityItems },
+              ].map((group) => (
+                <div key={group.title} className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                  <div className="px-3 mb-1.5 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
+                    {group.title}
+                  </div>
+                  <div className="space-y-0.5">
+                    {group.items.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <button
+                          key={item.key}
+                          onClick={() => (item.onSelect ? item.onSelect() : navigateTo(item.key))}
+                          className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold text-left ${
+                            activeTab === item.key
+                              ? 'bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300 font-bold'
+                              : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 text-gadaa-green dark:text-emerald-400 flex-shrink-0" />
+                          <span>{item.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               ))}
 
-              <div className="flex items-center justify-between pt-3 mt-2 border-t border-slate-100 dark:border-slate-800">
-                <a href="tel:8181" className="flex items-center gap-2 px-2 py-1 text-gadaa-red font-black text-sm">
-                  <Phone className="w-4 h-4" /> 8181 Toll-Free
-                </a>
+              {/* Bottom Utility Row */}
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    openVerifyPortal('');
-                    setMobileOpen(false);
-                  }}
-                  className="flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-lg bg-gadaa-green/10 text-gadaa-green"
+                  onClick={() => navigateTo('rbac-admin')}
+                  className="w-full inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-900 dark:bg-gadaa-purple text-white shadow-sm"
                 >
-                  <QrCode className="w-3.5 h-3.5" /> Verify QR
+                  <Shield className="w-4 h-4 text-gadaa-gold" />
+                  <span>
+                    {currentUser
+                      ? L('Hoggansa RBAC', 'Staff RBAC Console', 'የሰራተኛ RBAC')
+                      : L('Seensa Hojjetaa', 'Staff Login', 'የሰራተኛ መግቢያ')}
+                  </span>
                 </button>
-                <button
-                  onClick={handleToggleOfflineMode}
-                  className="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
-                >
-                  {isOnline ? 'Simulate Offline' : 'Go Online'}
-                </button>
-                <button
-                  onClick={toggleDarkMode}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  {darkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4 text-slate-400" />}
-                  <span>{darkMode ? 'Light' : 'Dark'}</span>
-                </button>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    onClick={toggleDarkMode}
+                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300"
+                  >
+                    {darkMode ? <Sun className="w-4 h-4 text-amber-500" /> : <Moon className="w-4 h-4" />}
+                    <span>{darkMode ? L('Ifaa', 'Light Mode', 'ብርሃን') : L('Dukkana', 'Dark Mode', 'ጨለማ')}</span>
+                  </button>
+
+                  {!isInstalled && (
+                    <button
+                      onClick={handleInstallClick}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{L("App Fe'adhu", 'Install App', 'መተግበሪያ ጫን')}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -624,40 +767,40 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           onClick={() => setShowIOSModal(false)}
         >
           <div
-            className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl border-2 border-gadaa-purple"
+            className="bg-white dark:bg-slate-800 rounded-2xl p-6 max-w-sm w-full text-center space-y-4 shadow-2xl border border-slate-200 dark:border-slate-700"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="w-16 h-16 bg-gadaa-purple/10 rounded-full flex items-center justify-center mx-auto">
-              <Smartphone className="w-8 h-8 text-gadaa-purple" />
+            <div className="w-14 h-14 bg-gadaa-purple/10 rounded-full flex items-center justify-center mx-auto">
+              <Smartphone className="w-7 h-7 text-gadaa-purple" />
             </div>
             <h3 className="font-black text-lg text-slate-900 dark:text-white">
-              {language === 'om' ? "App Fe'achuuf (iOS Safari)" : 'Install Rural Offline PWA'}
+              {L("App Fe'achuuf (iOS Safari)", 'Install Rural Offline PWA', 'PWA ከመስመር ውጭ ለመጫን')}
             </h3>
             <ol className="text-sm text-slate-600 dark:text-slate-300 text-left space-y-2.5 bg-slate-50 dark:bg-slate-700/50 p-4 rounded-xl">
               <li className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-gadaa-green text-white text-xs font-bold flex items-center justify-center">1</span>
                 <span>
-                  Tap the <strong>Share</strong> button <Share2 className="w-4 h-4 inline" /> in Safari.
+                  {L('Mallattoo Qoodiinsaa (Share)', 'Tap the Share button', 'የማጋሪያ ቁልፍን (Share) ይንኩ')} <Share2 className="w-4 h-4 inline" />
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-gadaa-purple text-white text-xs font-bold flex items-center justify-center">2</span>
                 <span>
-                  Scroll down & tap <strong>"Add to Home Screen"</strong>.
+                  {L('Gadi siqiiti "Add to Home Screen" filadhu.', 'Tap "Add to Home Screen".', '"Add to Home Screen" የሚለውን ይንኩ።')}
                 </span>
               </li>
               <li className="flex items-center gap-2">
                 <span className="w-5 h-5 rounded-full bg-gadaa-green text-white text-xs font-bold flex items-center justify-center">3</span>
                 <span>
-                  Tap <strong>Add</strong> for offline Kebele IndexedDB sync.
+                  {L('Kuusaa offline banuuf "Add" tuqi.', 'Tap Add to save offline.', 'ለማስቀመጥ "Add" ይጫኑ።')}
                 </span>
               </li>
             </ol>
             <button
               onClick={() => setShowIOSModal(false)}
-              className="w-full bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white font-bold py-2.5 rounded-xl text-sm hover:opacity-90 transition-opacity"
+              className="w-full bg-gadaa-green text-white font-bold py-2.5 rounded-xl text-sm hover:opacity-90 transition-opacity"
             >
-              Close
+              {L('Cufi', 'Close', 'ዝጋ')}
             </button>
           </div>
         </div>
@@ -669,7 +812,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           100% { transform: translateX(-50%); }
         }
       `}</style>
-    </>
+    </div>
   );
 };
 

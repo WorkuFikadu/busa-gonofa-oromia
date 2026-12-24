@@ -54,7 +54,7 @@ function extractLookupToken(raw: string): string {
 }
 
 const VerificationPortalModal: React.FC = () => {
-  const { getLocalized } = useLanguage();
+  const { getLocalized, L } = useLanguage();
   const {
     verifyModalOpen,
     verifyInitialCode,
@@ -125,22 +125,42 @@ const VerificationPortalModal: React.FC = () => {
   const sampleBadges: VerificationMatch[] = useMemo(() => {
     const out: VerificationMatch[] = [];
     if (monetaryDonations[0]) {
-      out.push({ kind: 'donation', code: monetaryDonations[0].smsReceiptCode || monetaryDonations[0].id, title: 'Gumaata Receipt' });
+      out.push({
+        kind: 'donation',
+        code: monetaryDonations[0].smsReceiptCode || monetaryDonations[0].id,
+        title: L('Nagahee Gumaataa', 'Gumaata Receipt', 'የጉማታ ደረሰኝ'),
+      });
     }
     if (incidents[0]) {
-      out.push({ kind: 'incident', code: incidents[0].ticketNumber, title: 'Incident Ticket' });
+      out.push({
+        kind: 'incident',
+        code: incidents[0].ticketNumber,
+        title: L('Tiikeettii Balaa', 'Incident Ticket', 'የአደጋ ቲኬት'),
+      });
     }
     if (inKindManifests[0]) {
-      out.push({ kind: 'manifest', code: inKindManifests[0].trackingCode, title: 'Mana Kuusaa Cargo' });
+      out.push({
+        kind: 'manifest',
+        code: inKindManifests[0].trackingCode,
+        title: L('Fe’umsa Mana Kuusaa', 'Mana Kuusaa Cargo', 'የማና ኩሳ ጭነት'),
+      });
     }
     if (volunteers[0]) {
-      out.push({ kind: 'volunteer', code: volunteers[0].certificateCode, title: 'Volunteer Cert' });
+      out.push({
+        kind: 'volunteer',
+        code: volunteers[0].certificateCode,
+        title: L('Waraqaa Tola-Ooltummaa', 'Volunteer Cert', 'የበጎ ፈቃደኛ ሰርተፊኬት'),
+      });
     }
     if (distributions[0]) {
-      out.push({ kind: 'distribution', code: distributions[0].receiptCode, title: 'Kebele Ration' });
+      out.push({
+        kind: 'distribution',
+        code: distributions[0].receiptCode,
+        title: L('Qooda Gargaarsa Gandaa', 'Kebele Ration', 'የቀበሌ እርዳታ ድርሻ'),
+      });
     }
     return out;
-  }, [monetaryDonations, incidents, inKindManifests, volunteers, distributions]);
+  }, [monetaryDonations, incidents, inKindManifests, volunteers, distributions, L]);
 
   const handleQrImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -192,10 +212,18 @@ const VerificationPortalModal: React.FC = () => {
             </div>
             <div>
               <h2 className="font-black text-lg text-slate-900 dark:text-white">
-                Public QR & Authenticity Verification Portal
+                {L(
+                  'Poortaalii Mirkaneessaa QR fi Qulqullinaa',
+                  'Public QR & Authenticity Verification Portal',
+                  'የህዝብ QR እና ትክክለኛነት ማረጋገጫ ፖርታል'
+                )}
               </h2>
               <p className="text-xs text-slate-500">
-                Verify Gumaata Receipts, Mana Kuusaa Cargo Tokens, Incident Tickets, Volunteer Certs & Kebele Rations
+                {L(
+                  'Nagahee Gumaataa, Kaardii Mana Kuusaa, Ticket Balaa, Ragaa Tola-Ooltotaa & Raabsaa Gandaa mirkaneessi',
+                  'Verify Gumaata Receipts, Mana Kuusaa Cargo Tokens, Incident Tickets, Volunteer Certs & Kebele Rations',
+                  'የጉማታ ደረሰኞችን፣ የማና ኩሳ የእቃ ካርዶችን፣ የአደጋ ቲኬቶችን፣ የበጎ ፈቃደኛ ሰርተፊኬቶችን እና የቀበሌ ስርጭትን ያረጋግጡ'
+                )}
               </p>
             </div>
           </div>
@@ -217,12 +245,16 @@ const VerificationPortalModal: React.FC = () => {
                 type="text"
                 value={queryInput}
                 onChange={(e) => setQueryInput(e.target.value)}
-                placeholder="Enter Ticket, SMS Receipt, Cargo Code, Cert ID, or paste QR payload..."
+                placeholder={L(
+                  'Ticket, Nagahee SMS, Koodii Fe’iinsaa, Cert ID ykn QR galchi...',
+                  'Enter Ticket, SMS Receipt, Cargo Code, Cert ID, or paste QR payload...',
+                  'ቲኬት፣ የSMS ደረሰኝ፣ የእቃ ኮድ፣ ሰርተፊኬት ID ወይም QR ያስገቡ...'
+                )}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-mono focus:outline-none focus:border-gadaa-purple"
               />
             </div>
             <label className="cursor-pointer inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-gadaa-purple/10 hover:bg-gadaa-purple hover:text-white text-gadaa-purple dark:text-regPurple-300 text-xs font-bold transition-colors whitespace-nowrap">
-              <Upload className="w-3.5 h-3.5" /> Scan QR Image
+              <Upload className="w-3.5 h-3.5" /> {L('Suuraa QR Dubbisi', 'Scan QR Image', 'QR ምስል አንብብ')}
               <input type="file" accept="image/*" onChange={(e) => void handleQrImageUpload(e)} className="hidden" />
             </label>
           </div>
@@ -235,7 +267,7 @@ const VerificationPortalModal: React.FC = () => {
 
           {/* Quick Test Samples */}
           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-            <span className="text-slate-400 font-bold">Quick verify:</span>
+            <span className="text-slate-400 font-bold">{L('Fakkeenya mirkaneessaa:', 'Quick verify:', 'ፈጣን ማረጋገጫ:')}</span>
             {sampleBadges.map((s) => (
               <button
                 key={s.code}
@@ -253,10 +285,15 @@ const VerificationPortalModal: React.FC = () => {
         {lookupResult && lookupResult.type === 'not_found' && (
           <div className="rounded-2xl border-2 border-red-300 dark:border-red-900 bg-red-50/70 dark:bg-red-950/25 p-5 text-center space-y-2">
             <XCircle className="w-9 h-9 text-red-600 mx-auto" />
-            <div className="font-black text-base text-red-700 dark:text-red-300">Record Not Found</div>
+            <div className="font-black text-base text-red-700 dark:text-red-300">
+              {L('Galmeen Hin Argamne', 'Record Not Found', 'መዝገቡ አልተገኘም')}
+            </div>
             <p className="text-xs text-slate-600 dark:text-slate-300">
-              No matching record found for <code className="font-mono font-bold">{extractLookupToken(queryInput)}</code>.
-              If submitted offline, sync the IndexedDB queue first.
+              {L(
+                `Galmeen koodii "${extractLookupToken(queryInput)}" wajjin wal-simu hin argamne. Yoo sarara-alaa galmaa'e dura sync godhaa.`,
+                `No matching record found for ${extractLookupToken(queryInput)}. If submitted offline, sync the IndexedDB queue first.`,
+                `ለ"${extractLookupToken(queryInput)}" የሚዛመድ መዝገብ አልተገኘም። ከመስመር ውጭ ከተመዘገበ መጀመሪያ sync ያድርጉ።`
+              )}
             </p>
           </div>
         )}
@@ -270,33 +307,41 @@ const VerificationPortalModal: React.FC = () => {
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-gadaa-green font-black text-sm">
                   <Coins className="w-5 h-5" />
-                  <span>Verified Gumaata Monetary Contribution</span>
+                  <span>
+                    {L(
+                      'Gumaacha Maallaqaa Mirkanaa’e',
+                      'Verified Gumaata Monetary Contribution',
+                      'የተረጋገጠ የጉማታ የገንዘብ መዋጮ'
+                    )}
+                  </span>
                 </div>
                 <span className={`text-xs font-bold px-3 py-1 rounded-full ${statusInfo.badgeClass}`}>
-                  {statusInfo.label}
+                  {L(statusInfo.labelOm, statusInfo.label, statusInfo.labelAm)}
                 </span>
               </div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Contributor</span>
+                  <span className="text-slate-400 block">{L('Gumaachaa', 'Contributor', 'ለጋሽ / አዋጪ')}</span>
                   <span className="font-bold text-slate-900 dark:text-white">
-                    {d.isAnonymous ? 'Anonymous Solidarity Donor' : d.donorName}
+                    {d.isAnonymous
+                      ? L('Gumaachaa Tokkummaa Maqaa Dhokfate', 'Anonymous Solidarity Donor', 'ስሙ ያልተገለጸ የአንድነት ለጋሽ')
+                      : d.donorName}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Amount & Rail</span>
+                  <span className="text-slate-400 block">{L('Hanga fi Karaa Kaffaltii', 'Amount & Rail', 'መጠን እና የክፍያ መንገድ')}</span>
                   <span className="font-black text-gadaa-green text-sm">
                     ETB {d.amountETB.toLocaleString()} · {d.paymentGateway.replace('_', ' ')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Cluster & Campaign</span>
+                  <span className="text-slate-400 block">{L('Kilaastara fi Duula', 'Cluster & Campaign', 'ክላስተር እና ዘመቻ')}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-200">
                     {cl.code} · {d.campaignTitle}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Official Account & Hash</span>
+                  <span className="text-slate-400 block">{L('Herrega Idilee fi Haashii', 'Official Account & Hash', 'ይፋዊ ሂሳብ እና ሃሽ')}</span>
                   <span className="font-mono text-slate-700 dark:text-slate-300">
                     {d.targetAccount || '1000309599164'} · {d.transactionHash.slice(0, 14)}
                   </span>
@@ -306,7 +351,7 @@ const VerificationPortalModal: React.FC = () => {
                 <div className="text-xs bg-white/80 dark:bg-slate-800 rounded-xl p-3 border border-emerald-200 dark:border-emerald-900 flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <span>
-                    Verified by <strong>{d.confirmedBy}</strong>
+                    {L('Kan mirkaneesse:', 'Verified by', 'ያረጋገጠው:')} <strong>{d.confirmedBy}</strong>
                     {d.confirmationNote ? ` — ${d.confirmationNote}` : ''}
                   </span>
                 </div>
@@ -323,7 +368,13 @@ const VerificationPortalModal: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-gadaa-purple dark:text-regPurple-300 font-black text-sm">
                   <Package className="w-5 h-5" />
-                  <span>Verified Mana Kuusaa Cargo Manifest</span>
+                  <span>
+                    {L(
+                      'Manifeestii Fe’umsa Mana Kuusaa Mirkanaa’e',
+                      'Verified Mana Kuusaa Cargo Manifest',
+                      'የተረጋገጠ የማና ኩሳ የጭነት መዝገብ'
+                    )}
+                  </span>
                 </div>
                 <span className="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-gadaa-purple text-white">
                   {m.status.replace('_', ' ')}
@@ -331,23 +382,23 @@ const VerificationPortalModal: React.FC = () => {
               </div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Tracking Code</span>
+                  <span className="text-slate-400 block">{L('Koodii Hordoffii', 'Tracking Code', 'የመከታተያ ኮድ')}</span>
                   <span className="font-mono font-bold text-slate-900 dark:text-white">{m.trackingCode}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Commodity & Weight</span>
+                  <span className="text-slate-400 block">{L('Gosa Qabeenyaa fi Ulfaatina', 'Commodity & Weight', 'የንብረት ዓይነት እና ክብደት')}</span>
                   <span className="font-bold text-gadaa-green">
                     {m.quantityUnits} (~{m.estimatedWeightKg.toLocaleString()} kg)
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Origin Hierarchy</span>
+                  <span className="text-slate-400 block">{L('Madda Caasaa', 'Origin Hierarchy', 'መነሻ መዋቅር')}</span>
                   <span className="font-semibold">
                     {cl.code} · {m.originWoreda} ({m.legacy_zone_id})
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Allocated Hub</span>
+                  <span className="text-slate-400 block">{L('Giddugala Ramadame', 'Allocated Hub', 'የተመደበ ማዕከል')}</span>
                   <span className="font-semibold">{m.allocatedWarehouseName}</span>
                 </div>
               </div>
@@ -363,7 +414,13 @@ const VerificationPortalModal: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-black text-sm">
                   <AlertTriangle className="w-5 h-5" />
-                  <span>Verified Emergency Dispatch Ticket</span>
+                  <span>
+                    {L(
+                      'Tiikeettii Bobbaa Balaa Tasaa Mirkanaa’e',
+                      'Verified Emergency Dispatch Ticket',
+                      'የተረጋገጠ የአስቸኳይ ጊዜ ስምሪት ቲኬት'
+                    )}
+                  </span>
                 </div>
                 <span className="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-gadaa-green text-white">
                   {inc.status}
@@ -371,13 +428,13 @@ const VerificationPortalModal: React.FC = () => {
               </div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Ticket & Severity</span>
+                  <span className="text-slate-400 block">{L('Tiikeettii fi Sadarkaa Ciminnaa', 'Ticket & Severity', 'ቲኬት እና የአደጋ ደረጃ')}</span>
                   <span className="font-mono font-bold">
                     {inc.ticketNumber} · {inc.severity.toUpperCase()}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Cluster / Location</span>
+                  <span className="text-slate-400 block">{L('Kilaastara / Iddoo', 'Cluster / Location', 'ክላስተር / ቦታ')}</span>
                   <span className="font-bold">
                     {cl.code} · {inc.woreda} ({inc.kebele})
                   </span>
@@ -395,7 +452,11 @@ const VerificationPortalModal: React.FC = () => {
                 }}
                 className="px-4 py-2 rounded-xl bg-gadaa-green text-white text-xs font-bold"
               >
-                Open Full Timeline in Crisis Center →
+                {L(
+                  'Seenaa Guutuu Giddugala Balaatti Bani →',
+                  'Open Full Timeline in Crisis Center →',
+                  'ሙሉ ታሪኩን በአደጋ ማዕከል ይክፈቱ →'
+                )}
               </button>
             </div>
           );
@@ -409,7 +470,13 @@ const VerificationPortalModal: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-gadaa-green font-black text-sm">
                   <Award className="w-5 h-5" />
-                  <span>Verified Busa Gonofaa Volunteer Certificate</span>
+                  <span>
+                    {L(
+                      'Waraqaa Tola-Ooltummaa Buusaa Gonofaa Mirkanaa’e',
+                      'Verified Busa Gonofaa Volunteer Certificate',
+                      'የተረጋገጠ የቡሳ ጎኖፋ የበጎ ፈቃደኝነት ሰርተፊኬት'
+                    )}
+                  </span>
                 </div>
                 <span className="text-xs font-black uppercase px-2.5 py-1 rounded-full bg-emerald-600 text-white">
                   {v.status}
@@ -417,23 +484,23 @@ const VerificationPortalModal: React.FC = () => {
               </div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Member</span>
+                  <span className="text-slate-400 block">{L('Miseensa', 'Member', 'አባል')}</span>
                   <span className="font-bold text-sm">{v.fullName}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Certificate & Hours</span>
+                  <span className="text-slate-400 block">{L('Waraqaa fi Sa’aatii', 'Certificate & Hours', 'ሰርተፊኬት እና ሰዓታት')}</span>
                   <span className="font-mono font-bold text-gadaa-purple">
-                    {v.certificateCode} · {v.hoursLogged}h verified
+                    {v.certificateCode} · {v.hoursLogged}h {L('mirkanaa’e', 'verified', 'ተረጋግጧል')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Cluster Assignment</span>
+                  <span className="text-slate-400 block">{L('Ramaddii Kilaastaraa', 'Cluster Assignment', 'የክላስተር ምደባ')}</span>
                   <span className="font-semibold">
-                    {cl.code} · {getLocalized(cl.shortName)} ({v.woreda || 'Regional'})
+                    {cl.code} · {getLocalized(cl.shortName)} ({v.woreda || L('Naannoo', 'Regional', 'ክልላዊ')})
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Age-Grade Tier</span>
+                  <span className="text-slate-400 block">{L('Sadarkaa Gadaa', 'Age-Grade Tier', 'የገዳ እርከን')}</span>
                   <span className="capitalize font-semibold">{v.ageGradeTier.replace('_', ' ')}</span>
                 </div>
               </div>
@@ -449,7 +516,13 @@ const VerificationPortalModal: React.FC = () => {
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-gadaa-green font-black text-sm">
                   <HeartHandshake className="w-5 h-5" />
-                  <span>Verified Kebele Household Ration Receipt</span>
+                  <span>
+                    {L(
+                      'Nagahee Qooda Gargaarsa Abbaa Warraa Gandaa Mirkanaa’e',
+                      'Verified Kebele Household Ration Receipt',
+                      'የተረጋገጠ የቀበሌ አባወራ እርዳታ ደረሰኝ'
+                    )}
+                  </span>
                 </div>
                 <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-gadaa-green text-white">
                   {d.receiptCode}
@@ -457,23 +530,23 @@ const VerificationPortalModal: React.FC = () => {
               </div>
               <div className="grid sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-slate-400 block">Household & Head</span>
+                  <span className="text-slate-400 block">{L('Abbaa Warraa fi Koodii', 'Household & Head', 'አባወራ እና መለያ')}</span>
                   <span className="font-bold">
                     {d.headOfHousehold} ({d.householdCode})
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Disbursed Aid</span>
+                  <span className="text-slate-400 block">{L('Gargaarsa Kenname', 'Disbursed Aid', 'የተሰጠ እርዳታ')}</span>
                   <span className="font-black text-gadaa-green">{d.quantityDisplay}</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Location</span>
+                  <span className="text-slate-400 block">{L('Iddoo', 'Location', 'ቦታ')}</span>
                   <span className="font-semibold">
                     {cl.code} · {d.woreda} / {d.kebele}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block">Verified By</span>
+                  <span className="text-slate-400 block">{L('Kan Mirkaneesse', 'Verified By', 'ያረጋገጠው')}</span>
                   <span className="font-semibold">{d.distributedBy}</span>
                 </div>
               </div>
@@ -485,7 +558,13 @@ const VerificationPortalModal: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
             <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold">
               <ShieldCheck className="w-4 h-4" />
-              <span>Regulation No. 235 Cryptographic Registry Match</span>
+              <span>
+                {L(
+                  'Galmee Dambii 235tiin Mirkanaa’eera',
+                  'Regulation No. 235 Cryptographic Registry Match',
+                  'በደንብ ቁጥር 235 መዝገብ የተረጋገጠ'
+                )}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               <RealQRCode
@@ -501,7 +580,7 @@ const VerificationPortalModal: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 font-bold hover:border-gadaa-purple"
               >
                 {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                {copiedLink ? 'Copied URL' : 'Copy Verify URL'}
+                {copiedLink ? L('URL Garagalcheera', 'Copied URL', 'ሊንኩ ተቀድቷል') : L('URL Garagalchi', 'Copy Verify URL', 'የማረጋገጫ URL ቅዳ')}
               </button>
             </div>
           </div>
@@ -510,7 +589,11 @@ const VerificationPortalModal: React.FC = () => {
         {!lookupResult && (
           <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-xs text-slate-500">
             <Clock className="w-7 h-7 mx-auto mb-2 text-gadaa-purple opacity-60" />
-            Enter any Busa Gonofaa ID or click one of the quick-verify samples above to inspect cryptographic & operational status.
+            {L(
+              'Koodii Buusaa Gonofaa kamiyyuu galchi ykn fakkeenyota armaan olii tuquun mirkaneessi.',
+              'Enter any Busa Gonofaa ID or click one of the quick-verify samples above to inspect cryptographic & operational status.',
+              'ማንኛውንም የቡሳ ጎኖፋ መለያ ያስገቡ ወይም ከላይ ያሉትን ፈጣን ምርጫዎች ይጫኑ።'
+            )}
           </div>
         )}
       </div>

@@ -35,15 +35,15 @@ import { captureCurrentGps, compressImageToDataUrl } from '../../utils/mediaAndG
 const generateId = () => Math.random().toString(36).slice(2, 11).toUpperCase();
 const generateTicket = () => `BG-2026-${Math.floor(1000 + Math.random() * 8999)}`;
 
-const CATEGORY_OPTIONS: { value: DisasterCategory; label: string; labelOm: string; icon: React.ElementType }[] = [
-  { value: 'drought', label: 'Drought / Water Shortage', labelOm: 'Hongee / Bishaan Dhabuu', icon: Flame },
-  { value: 'flood', label: 'Flood / Flash Flood', labelOm: 'Lola / Lola Hatattamaa', icon: Droplets },
-  { value: 'landslide', label: 'Landslide', labelOm: 'Sigiga Lafaa', icon: AlertTriangle },
-  { value: 'fire', label: 'Wildfire / Structure Fire', labelOm: 'Ibiddaa', icon: Flame },
-  { value: 'displacement', label: 'Displacement / Conflict', labelOm: "Buqqa'insa / Walitti Bu'insa", icon: Users },
-  { value: 'crop_pest', label: 'Crop Pest / Locust', labelOm: 'Ilbiisota Midhaanii', icon: Bug },
-  { value: 'livestock_disease', label: 'Livestock Disease Outbreak', labelOm: 'Dhukkuba Beeyladaa', icon: AlertTriangle },
-  { value: 'other', label: 'Other Emergency', labelOm: 'Balaa Biroo', icon: AlertTriangle },
+const CATEGORY_OPTIONS: { value: DisasterCategory; label: string; labelOm: string; labelAm: string; icon: React.ElementType }[] = [
+  { value: 'drought', label: 'Drought / Water Shortage', labelOm: 'Hongee / Bishaan Dhabuu', labelAm: 'ድርቅ / የውሃ እጥረት', icon: Flame },
+  { value: 'flood', label: 'Flood / Flash Flood', labelOm: 'Lola / Lola Hatattamaa', labelAm: 'ጎርፍ / ድንገተኛ ጎርፍ', icon: Droplets },
+  { value: 'landslide', label: 'Landslide', labelOm: 'Sigiga Lafaa', labelAm: 'የመሬት መንሸራተት', icon: AlertTriangle },
+  { value: 'fire', label: 'Wildfire / Structure Fire', labelOm: 'Ibiddaa', labelAm: 'የእሳት አደጋ', icon: Flame },
+  { value: 'displacement', label: 'Displacement / Conflict', labelOm: "Buqqa'insa / Walitti Bu'insa", labelAm: 'መፈናቀል / ግጭት', icon: Users },
+  { value: 'crop_pest', label: 'Crop Pest / Locust', labelOm: 'Ilbiisota Midhaanii', labelAm: 'የሰብል ተባይ / አንበጣ', icon: Bug },
+  { value: 'livestock_disease', label: 'Livestock Disease Outbreak', labelOm: 'Dhukkuba Beeyladaa', labelAm: 'የእንስሳት በሽታ ወረርሽኝ', icon: AlertTriangle },
+  { value: 'other', label: 'Other Emergency', labelOm: 'Balaa Biroo', labelAm: 'ሌላ አስቸኳይ አደጋ', icon: AlertTriangle },
 ];
 
 const STATUS_STEPS: IncidentReport['status'][] = ['pending', 'verified', 'dispatched', 'resolved'];
@@ -52,6 +52,7 @@ const STATUS_CONFIG = {
   pending: {
     label: 'Pending Verification',
     labelOm: 'Qorannoo Eegaa',
+    labelAm: 'ማረጋገጫ በመጠባበቅ ላይ',
     color: 'text-amber-600',
     bg: 'bg-amber-100 dark:bg-amber-900/20',
     icon: Clock,
@@ -59,6 +60,7 @@ const STATUS_CONFIG = {
   verified: {
     label: 'Verified by Cluster Desk',
     labelOm: "Mirkanaa'eera",
+    labelAm: 'በክላስተር ዴስክ ተረጋግጧል',
     color: 'text-blue-600',
     bg: 'bg-blue-100 dark:bg-blue-900/20',
     icon: CheckCircle2,
@@ -66,6 +68,7 @@ const STATUS_CONFIG = {
   dispatched: {
     label: 'Cluster Convoy Dispatched',
     labelOm: "Gargaarsi Bobba'eera",
+    labelAm: 'የክላስተር ኮንቮይ ተልኳል',
     color: 'text-gadaa-green',
     bg: 'bg-gadaa-green/10',
     icon: ChevronRight,
@@ -73,6 +76,7 @@ const STATUS_CONFIG = {
   resolved: {
     label: 'Resolved & Stabilized',
     labelOm: 'Xumurame',
+    labelAm: 'ተፈትቷል / ተረጋግቷል',
     color: 'text-emerald-600',
     bg: 'bg-emerald-100 dark:bg-emerald-900/20',
     icon: CheckCircle2,
@@ -80,7 +84,7 @@ const STATUS_CONFIG = {
 };
 
 const CrisisCenterSection: React.FC = () => {
-  const { t, language, getLocalized } = useLanguage();
+  const { t, language, getLocalized, L } = useLanguage();
   const {
     incidents,
     addIncident,
@@ -267,10 +271,10 @@ const CrisisCenterSection: React.FC = () => {
         <div className="flex items-center gap-2">
           <Database className="w-4 h-4 text-gadaa-purple" />
           <span className="font-bold text-slate-700 dark:text-slate-200">
-            Rural Kebele IndexedDB Queue:
+            {L('Kuusaa IndexedDB Gandaa:', 'Rural Kebele IndexedDB Queue:', 'የገጠር ቀበሌ IndexedDB ወረፋ:')}
           </span>
           <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 font-black">
-            {offlinePendingCount} pending
+            {offlinePendingCount} {L('eegaa', 'pending', 'በመጠባበቅ ላይ')}
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -284,7 +288,9 @@ const CrisisCenterSection: React.FC = () => {
             }`}
           >
             <WifiOff className="w-3.5 h-3.5" />
-            {isOfflineSimulated ? 'Offline Mode ON' : 'Test Offline Mode'}
+            {isOfflineSimulated
+              ? L('Sarara-Alaa ON', 'Offline Mode ON', 'ከመስመር ውጭ ON')
+              : L('Sarara-Alaa Yaali', 'Test Offline Mode', 'ከመስመር ውጭ ሞክር')}
           </button>
           {offlinePendingCount > 0 && (
             <button
@@ -292,7 +298,7 @@ const CrisisCenterSection: React.FC = () => {
               onClick={() => void syncOfflineQueue()}
               className="px-3 py-1.5 rounded-lg font-bold bg-gadaa-green text-white flex items-center gap-1"
             >
-              <RefreshCw className="w-3.5 h-3.5" /> Sync Now
+              <RefreshCw className="w-3.5 h-3.5" /> {L('Amma Sync Godhi', 'Sync Now', 'አሁን አመሳስል')}
             </button>
           )}
         </div>
@@ -312,7 +318,7 @@ const CrisisCenterSection: React.FC = () => {
             }`}
           >
             <Send className="w-4 h-4" />
-            {language === 'om' ? 'Gabaasa Haaraa' : 'Submit Report'}
+            {L('Gabaasa Haaraa', 'Submit Report', 'አዲስ ሪፖርት አስገባ')}
           </button>
           <button
             onClick={() => setTab('track')}
@@ -323,7 +329,7 @@ const CrisisCenterSection: React.FC = () => {
             }`}
           >
             <Search className="w-4 h-4" />
-            {language === 'om' ? 'Gabaasa Hordofi' : 'Track Response'}
+            {L('Gabaasa Hordofi', 'Track Response', 'ምላሽን ይከታተሉ')}
           </button>
         </div>
 
@@ -332,7 +338,7 @@ const CrisisCenterSection: React.FC = () => {
           className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow transition-all hover:scale-105 active:scale-95"
         >
           <Smartphone className="w-4 h-4" />
-          <span>{language === 'om' ? 'USSD *8181# (Offline 2G)' : 'USSD *8181# Simulator'}</span>
+          <span>{L('USSD *8181# (Offline 2G)', 'USSD *8181# Simulator', 'USSD *8181# ሲሙሌተር (2G)')}</span>
         </button>
       </div>
 
@@ -366,7 +372,7 @@ const CrisisCenterSection: React.FC = () => {
                       >
                         <Icon className="w-4 h-4 flex-shrink-0" />
                         <span className="text-xs font-semibold leading-tight">
-                          {language === 'om' ? cat.labelOm : cat.label}
+                          {L(cat.labelOm, cat.label, cat.labelAm)}
                         </span>
                       </button>
                     );
@@ -380,24 +386,31 @@ const CrisisCenterSection: React.FC = () => {
                   {t.formSeverity}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  {(['low', 'medium', 'high', 'critical'] as const).map((sev) => (
+                  {(
+                    [
+                      { id: 'low', om: 'Xiqqaa', en: 'Low', am: 'ዝቅተኛ' },
+                      { id: 'medium', om: 'Giddugaleessa', en: 'Medium', am: 'መካከለኛ' },
+                      { id: 'high', om: 'Olaanaa', en: 'High', am: 'ከፍተኛ' },
+                      { id: 'critical', om: 'Hatattamaa', en: 'Critical', am: 'አስቸኳይ' },
+                    ] as const
+                  ).map((sevObj) => (
                     <button
                       type="button"
-                      key={sev}
-                      onClick={() => setForm({ ...form, severity: sev })}
+                      key={sevObj.id}
+                      onClick={() => setForm({ ...form, severity: sevObj.id })}
                       className={`py-2 rounded-xl border-2 text-xs font-bold capitalize transition-all ${
-                        form.severity === sev
-                          ? sev === 'critical'
+                        form.severity === sevObj.id
+                          ? sevObj.id === 'critical'
                             ? 'border-red-600 bg-red-600 text-white'
-                            : sev === 'high'
+                            : sevObj.id === 'high'
                             ? 'border-orange-500 bg-orange-500 text-white'
-                            : sev === 'medium'
+                            : sevObj.id === 'medium'
                             ? 'border-amber-500 bg-amber-500 text-white'
                             : 'border-slate-500 bg-slate-500 text-white'
                           : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-slate-400'
                       }`}
                     >
-                      {sev}
+                      {L(sevObj.om, sevObj.en, sevObj.am)}
                     </button>
                   ))}
                 </div>
@@ -407,7 +420,7 @@ const CrisisCenterSection: React.FC = () => {
               <div className="grid sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    2026 Cluster (Primary Routing)
+                    {L('Kilaastara 2026 (Sarara Muummee)', '2026 Cluster (Primary Routing)', 'የ2026 ክላስተር (ዋና መስመር)')}
                   </label>
                   <select
                     value={form.clusterId}
@@ -423,7 +436,7 @@ const CrisisCenterSection: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-1">
-                    Legacy Zone (<code className="font-mono text-gadaa-purple">legacy_zone_id</code>)
+                    {L('Godina Duraanii', 'Legacy Zone', 'ነባር ዞን')} (<code className="font-mono text-gadaa-purple">legacy_zone_id</code>)
                   </label>
                   <select
                     value={form.zoneId}
@@ -453,7 +466,7 @@ const CrisisCenterSection: React.FC = () => {
                 <input
                   value={form.gare}
                   onChange={(e) => setForm({ ...form, gare: e.target.value })}
-                  placeholder="Gare (Sub-Kebele Cell)"
+                  placeholder={L('Garee (Ganda Keessaa)', 'Gare (Sub-Kebele Cell)', 'ጋሬ (የቀበሌ ንዑስ ክፍል)')}
                   className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                 />
                 <input
@@ -469,7 +482,8 @@ const CrisisCenterSection: React.FC = () => {
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-gadaa-green" /> Field GPS Coordinates
+                      <MapPin className="w-3.5 h-3.5 text-gadaa-green" />{' '}
+                      {L('Teessoo GPS Bakkaa', 'Field GPS Coordinates', 'የቦታው GPS መገኛ')}
                     </span>
                     <button
                       type="button"
@@ -477,7 +491,11 @@ const CrisisCenterSection: React.FC = () => {
                       disabled={gpsStatus.loading}
                       className="px-2.5 py-1 rounded-lg bg-gadaa-green hover:bg-gadaa-greenDark text-white text-[11px] font-bold disabled:opacity-50"
                     >
-                      {gpsStatus.loading ? 'Locating...' : form.coordinates ? 'Refresh GPS' : 'Capture GPS Pin'}
+                      {gpsStatus.loading
+                        ? L('Barbaadaa...', 'Locating...', 'በመፈለግ ላይ...')
+                        : form.coordinates
+                        ? L('GPS Haaromsi', 'Refresh GPS', 'GPS አድስ')
+                        : L('GPS Qabi', 'Capture GPS Pin', 'GPS ያዝ')}
                     </button>
                   </div>
                   {form.coordinates ? (
@@ -495,7 +513,12 @@ const CrisisCenterSection: React.FC = () => {
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      {gpsStatus.error || 'Optional: attach exact lat/lng pin to appear directly on the 6-Cluster GIS Map.'}
+                      {gpsStatus.error ||
+                        L(
+                          'Filannoo: mallattoo GPS qabachuun Kaartaa GIS irratti mul’isi.',
+                          'Optional: attach exact lat/lng pin to appear directly on the 6-Cluster GIS Map.',
+                          'አማራጭ: በ6ቱ ክላስተሮች GIS ካርታ ላይ በቀጥታ እንዲታይ የGPS መገኛ ያያይዙ።'
+                        )}
                     </p>
                   )}
                 </div>
@@ -503,10 +526,11 @@ const CrisisCenterSection: React.FC = () => {
                 <div className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                      <Camera className="w-3.5 h-3.5 text-gadaa-purple" /> Field Photo (2G Compressed)
+                      <Camera className="w-3.5 h-3.5 text-gadaa-purple" />{' '}
+                      {L('Suuraa Ragaa (2G Xiqqaa)', 'Field Photo (2G Compressed)', 'የመስክ ፎቶ (2G የተመጠነ)')}
                     </span>
                     <label className="cursor-pointer px-2.5 py-1 rounded-lg bg-gadaa-purple hover:bg-purple-800 text-white text-[11px] font-bold">
-                      {photoPreview ? 'Replace' : 'Attach Photo'}
+                      {photoPreview ? L('Jijjiiri', 'Replace', 'ቀይር') : L('Suuraa Fe’i', 'Attach Photo', 'ፎቶ አያይዝ')}
                       <input
                         type="file"
                         accept="image/*"
@@ -520,8 +544,12 @@ const CrisisCenterSection: React.FC = () => {
                     <div className="flex items-center gap-2.5 bg-white dark:bg-slate-900 p-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
                       <img src={photoPreview.dataUrl} alt="Field evidence" className="w-10 h-10 object-cover rounded" />
                       <div className="flex-1 text-[11px]">
-                        <div className="font-bold text-emerald-700 dark:text-emerald-300">Compressed ({photoPreview.sizeKb} KB)</div>
-                        <div className="text-slate-400">Offline IndexedDB ready</div>
+                        <div className="font-bold text-emerald-700 dark:text-emerald-300">
+                          {L('Xiqqeeffame', 'Compressed', 'የተመጠነ')} ({photoPreview.sizeKb} KB)
+                        </div>
+                        <div className="text-slate-400">
+                          {L('Kuusaa IndexedDB qophaa’aa', 'Offline IndexedDB ready', 'ከመስመር ውጭ ዝግጁ')}
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -533,7 +561,12 @@ const CrisisCenterSection: React.FC = () => {
                     </div>
                   ) : (
                     <p className="text-[11px] text-slate-500">
-                      {photoError || 'Auto-compressed to ~50 KB WebP/JPEG for rural offline caching.'}
+                      {photoError ||
+                        L(
+                          'Suuraa gara ~50 KBtti xiqqeessuun sarara laafaa (2G) irratti dabarsa.',
+                          'Auto-compressed to ~50 KB WebP/JPEG for rural offline caching.',
+                          'ለገጠር ዝቅተኛ ኔትወርክ በራሱ ወደ ~50 KB ተመጥኖ ይቀመጣል።'
+                        )}
                     </p>
                   )}
                 </div>
@@ -561,7 +594,13 @@ const CrisisCenterSection: React.FC = () => {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-black text-gadaa-purple dark:text-regPurple-300">
                     <Sparkles className="w-4 h-4 text-gadaa-gold" />
-                    <span>AI Hazard Triage & Relief Resource Copilot (OM · AM · EN)</span>
+                    <span>
+                      {L(
+                        'Gargaaraa AI Xiinxala Balaa & Ramaddii Qabeenyaa',
+                        'AI Hazard Triage & Relief Resource Copilot (OM · AM · EN)',
+                        'የAI አደጋ መለያ እና የድጋፍ ግብዓት አማካሪ (OM · AM · EN)'
+                      )}
+                    </span>
                   </div>
                   <button
                     type="button"
@@ -570,7 +609,9 @@ const CrisisCenterSection: React.FC = () => {
                     className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white text-xs font-bold shadow hover:opacity-90 disabled:opacity-50 flex items-center gap-1.5"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
-                    {triageLoading ? 'Analyzing Hazard...' : 'Analyze & Recommend Dispatch'}
+                    {triageLoading
+                      ? L('Xiinxalaa Jira...', 'Analyzing Hazard...', 'በመተንተን ላይ...')
+                      : L('Xiinxali & Gargaarsa Eeri', 'Analyze & Recommend Dispatch', 'ተንትን እና ስምሪት ጠቁም')}
                   </button>
                 </div>
 
@@ -579,7 +620,7 @@ const CrisisCenterSection: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div className="flex items-center gap-2">
                         <span className="px-2 py-0.5 rounded-full bg-gadaa-red/10 text-gadaa-red font-black uppercase">
-                          Risk Score: {triageResult.riskScore}/100 ({triageResult.recommendedSeverity})
+                          {L('Qabxii Balaa:', 'Risk Score:', 'የስጋት ነጥብ:')} {triageResult.riskScore}/100 ({triageResult.recommendedSeverity})
                         </span>
                         <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold">
                           ETA: {triageResult.etaHours}h · {triageResult.assignedHubName}
@@ -590,7 +631,7 @@ const CrisisCenterSection: React.FC = () => {
                         onClick={handleApplyCopilot}
                         className="px-2.5 py-1 rounded-lg bg-gadaa-gold text-gadaa-black text-[11px] font-black hover:bg-amber-400"
                       >
-                        Apply to Form
+                        {L('Gara Gucaatti Galchi', 'Apply to Form', 'ወደ ቅጹ አስገባ')}
                       </button>
                     </div>
                     <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
@@ -602,19 +643,19 @@ const CrisisCenterSection: React.FC = () => {
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                       <div className="bg-white/80 dark:bg-slate-800 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                        <div className="text-slate-400">Grain</div>
+                        <div className="text-slate-400">{L('Midhaan', 'Grain', 'እህል')}</div>
                         <div className="font-black text-gadaa-green">{triageResult.dispatchPlan.grainQuintals} Qtl</div>
                       </div>
                       <div className="bg-white/80 dark:bg-slate-800 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                        <div className="text-slate-400">Water Tankers</div>
-                        <div className="font-black text-blue-600">{triageResult.dispatchPlan.waterTankers} Trucks</div>
+                        <div className="text-slate-400">{L('Boote Bishaanii', 'Water Tankers', 'የውሃ ቦቴ')}</div>
+                        <div className="font-black text-blue-600">{triageResult.dispatchPlan.waterTankers} {L('Konkolaataa', 'Trucks', 'ቦቴዎች')}</div>
                       </div>
                       <div className="bg-white/80 dark:bg-slate-800 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                        <div className="text-slate-400">CMAM / Med</div>
+                        <div className="text-slate-400">{L('Qoricha / CMAM', 'CMAM / Med', 'ህክምና / CMAM')}</div>
                         <div className="font-black text-gadaa-purple">{triageResult.dispatchPlan.medicalKits} Kits</div>
                       </div>
                       <div className="bg-white/80 dark:bg-slate-800 rounded-lg p-2 border border-slate-200 dark:border-slate-700">
-                        <div className="text-slate-400">Shelter / Fodder</div>
+                        <div className="text-slate-400">{L('Dunkaanii / Nyaata Loonii', 'Shelter / Fodder', 'መጠለያ / መኖ')}</div>
                         <div className="font-black text-amber-600">
                           {triageResult.dispatchPlan.shelterKits} / {triageResult.dispatchPlan.fodderBales}
                         </div>
@@ -627,7 +668,7 @@ const CrisisCenterSection: React.FC = () => {
               <input
                 value={form.urgentNeedsInput}
                 onChange={(e) => setForm({ ...form, urgentNeedsInput: e.target.value })}
-                placeholder={`${t.formUrgentNeeds} (comma-separated: Water, Food, Shelter...)`}
+                placeholder={`${t.formUrgentNeeds} (${L('fkn: Bishaan, Nyaata, Dunkaanii...', 'comma-separated: Water, Food, Shelter...', 'ለምሳሌ: ውሃ፣ ምግብ፣ መጠለያ...')})`}
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
               />
 
@@ -651,11 +692,11 @@ const CrisisCenterSection: React.FC = () => {
                   onChange={(e) => setForm({ ...form, reporterRole: e.target.value as IncidentReport['reporterRole'] })}
                   className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                 >
-                  <option value="citizen">{language === 'om' ? 'Lammii' : 'Citizen'}</option>
-                  <option value="local_leader">{language === 'om' ? 'Hoggansa Aanaa' : 'Aanaa / Kebele Leader'}</option>
-                  <option value="gadisa_member">{language === 'om' ? 'Miseensa Gaaddisaa' : 'Gadisa Committee Member'}</option>
-                  <option value="volunteer">{language === 'om' ? 'Tola Ooltaa' : 'Volunteer'}</option>
-                  <option value="ngo_partner">NGO / Partner</option>
+                  <option value="citizen">{L('Lammii', 'Citizen', 'ዜጋ')}</option>
+                  <option value="local_leader">{L('Hoggansa Aanaa / Gandaa', 'Aanaa / Kebele Leader', 'የወረዳ / ቀበሌ አመራር')}</option>
+                  <option value="gadisa_member">{L('Miseensa Gaaddisaa', 'Gadisa Committee Member', 'የጋዲሳ ኮሚቴ አባል')}</option>
+                  <option value="volunteer">{L('Tola Ooltaa', 'Volunteer', 'በጎ ፈቃደኛ')}</option>
+                  <option value="ngo_partner">{L('Dhaabbata Tumsa (NGO)', 'NGO / Partner', 'አጋር ድርጅት (NGO)')}</option>
                 </select>
               </div>
 
@@ -664,7 +705,9 @@ const CrisisCenterSection: React.FC = () => {
                 className="w-full bg-gadaa-red hover:bg-red-700 text-white py-4 rounded-xl font-black text-base transition-all hover:scale-[1.01] active:scale-95 flex items-center justify-center gap-3 shadow-lg shadow-red-900/30"
               >
                 <AlertTriangle className="w-5 h-5" />
-                {isActuallyOffline ? 'Save to Offline IndexedDB Queue' : t.btnSubmitReport}
+                {isActuallyOffline
+                  ? L('Kuusaa IndexedDB Sarara-Alaatti Olkaa’i', 'Save to Offline IndexedDB Queue', 'ከመስመር ውጭ IndexedDB ላይ አስቀምጥ')
+                  : t.btnSubmitReport}
                 <ChevronRight className="w-5 h-5" />
               </button>
             </form>
@@ -678,11 +721,17 @@ const CrisisCenterSection: React.FC = () => {
                 )}
               </div>
               <h3 className="font-black text-xl text-slate-900 dark:text-white mb-2">
-                {queuedNotice ? 'Saved Offline in IndexedDB!' : t.reportSuccessTitle}
+                {queuedNotice
+                  ? L('Kuusaa IndexedDB Sarara-Alaatti Olkaa’ameera!', 'Saved Offline in IndexedDB!', 'ከመስመር ውጭ በIndexedDB ተቀምጧል!')
+                  : t.reportSuccessTitle}
               </h3>
               <p className="text-slate-500 text-sm mb-6">
                 {queuedNotice
-                  ? 'Your rural Kebele assessment is stored locally in IndexedDB and will auto-sync when connectivity returns.'
+                  ? L(
+                      'Gabaasni keessan naannoo IndexedDB keessatti olkaa’ameera; yeroo intarneetiin deebi’u ofiin ergama.',
+                      'Your rural Kebele assessment is stored locally in IndexedDB and will auto-sync when connectivity returns.',
+                      'የቀበሌው መረጃ በIndexedDB ላይ ተቀምጧል፤ ኢንተርኔት ሲመለስ በራሱ ይላካል።'
+                    )
                   : t.reportSuccessMessage}
               </p>
               <div className="bg-gadaa-green/5 dark:bg-gadaa-green/10 border border-gadaa-green/30 rounded-2xl p-5 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -703,7 +752,7 @@ const CrisisCenterSection: React.FC = () => {
                 <RealQRCode
                   value={`BG-TICKET|${submitted.ticketNumber}|${submitted.clusterId}|${submitted.legacy_zone_id}|${submitted.severity}`}
                   size={104}
-                  label="Scan Dispatch QR"
+                  label={L('QR Mirkaneessi', 'Scan Dispatch QR', 'የስምሪት QR ይቃኙ')}
                   darkColor="#08482a"
                 />
               </div>
@@ -717,14 +766,14 @@ const CrisisCenterSection: React.FC = () => {
                   }}
                   className="flex-1 border-2 border-gadaa-green text-gadaa-green py-3 rounded-xl font-bold text-sm hover:bg-gadaa-green/5 transition-colors"
                 >
-                  Track This Report
+                  {L('Gabaasa Kana Hordofi', 'Track This Report', 'ይህንን ሪፖርት ይከታተሉ')}
                 </button>
                 <button
                   type="button"
                   onClick={() => openVerifyPortal(submitted.ticketNumber)}
                   className="flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gadaa-purple text-white font-bold text-sm hover:bg-purple-800 transition-colors"
                 >
-                  <QrCode className="w-4 h-4" /> Verify QR
+                  <QrCode className="w-4 h-4" /> {L('QR Mirkaneessi', 'Verify QR', 'QR አረጋግጥ')}
                 </button>
               </div>
             </div>
@@ -752,7 +801,11 @@ const CrisisCenterSection: React.FC = () => {
               {trackError && (
                 <p className="text-red-500 text-xs mt-2 flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  Ticket not found. Check the code or sync offline IndexedDB queue first.
+                  {L(
+                    'Kaardiin hin argamne. Lakk. sirrii ta’uu mirkaneessi ykn IndexedDB sync godhi.',
+                    'Ticket not found. Check the code or sync offline IndexedDB queue first.',
+                    'ቲኬቱ አልተገኘም። ቁጥሩን ያረጋግጡ ወይም መጀመሪያ ከመስመር ውጭ መረጃን sync ያድርጉ።'
+                  )}
                 </p>
               )}
             </div>
@@ -779,7 +832,7 @@ const CrisisCenterSection: React.FC = () => {
                       </div>
                       <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full ${cfg.bg} ${cfg.color} text-sm font-bold`}>
                         <CfgIcon className="w-4 h-4" />
-                        {language === 'om' ? cfg.labelOm : cfg.label}
+                        {L(cfg.labelOm, cfg.label, cfg.labelAm)}
                       </div>
                     </div>
 
@@ -803,7 +856,13 @@ const CrisisCenterSection: React.FC = () => {
                                   isDone ? 'text-gadaa-green font-semibold' : 'text-slate-400'
                                 }`}
                               >
-                                {s.replace('_', ' ')}
+                                {s === 'pending'
+                                  ? L('Eegaa', 'Pending', 'በመጠባበቅ')
+                                  : s === 'verified'
+                                  ? L('Mirkanaa’e', 'Verified', 'ተረጋግጧል')
+                                  : s === 'dispatched'
+                                  ? L('Bobba’eera', 'Dispatched', 'ተልኳል')
+                                  : L('Xumurame', 'Resolved', 'ተፈትቷል')}
                               </div>
                             </div>
                             {i < STATUS_STEPS.length - 1 && (
@@ -816,10 +875,10 @@ const CrisisCenterSection: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       {[
-                        { label: '2026 Cluster', value: `${cl.code} · ${cl.shortName.en}` },
-                        { label: 'Legacy Zone / Aanaa', value: `${trackedIncident.legacy_zone_id} / ${trackedIncident.woreda}` },
-                        { label: 'Kebele / Gare', value: `${trackedIncident.kebele} / ${trackedIncident.gare || 'Garee 01'}` },
-                        { label: 'Severity', value: trackedIncident.severity },
+                        { label: L('Kilaastara 2026', '2026 Cluster', 'የ2026 ክላስተር'), value: `${cl.code} · ${getLocalized(cl.shortName)}` },
+                        { label: L('Godina / Aanaa', 'Legacy Zone / Aanaa', 'ዞን / ወረዳ'), value: `${trackedIncident.legacy_zone_id} / ${trackedIncident.woreda}` },
+                        { label: L('Ganda / Garee', 'Kebele / Gare', 'ቀበሌ / ጋሬ'), value: `${trackedIncident.kebele} / ${trackedIncident.gare || 'Garee 01'}` },
+                        { label: L('Sadarkaa Balaa', 'Severity', 'የአደጋ ደረጃ'), value: trackedIncident.severity },
                       ].map((r, i) => (
                         <div key={i} className="bg-slate-50 dark:bg-slate-700/50 rounded-xl px-3 py-2">
                           <div className="text-xs text-slate-500">{r.label}</div>
@@ -838,7 +897,7 @@ const CrisisCenterSection: React.FC = () => {
                           className="w-full max-h-56 object-cover"
                         />
                         <div className="px-3 py-1.5 text-[11px] text-slate-500 flex items-center justify-between">
-                          <span>Compressed Field Evidence Photo</span>
+                          <span>{L('Suuraa Ragaa Bakkaa', 'Compressed Field Evidence Photo', 'የመስክ ማስረጃ ፎቶ')}</span>
                           {trackedIncident.coordinates && (
                             <span className="font-mono">
                               GPS: {trackedIncident.coordinates.lat}, {trackedIncident.coordinates.lng}
@@ -850,7 +909,9 @@ const CrisisCenterSection: React.FC = () => {
 
                     {trackedIncident.statusNotes && (
                       <div className="bg-gadaa-green/5 dark:bg-gadaa-green/10 border border-gadaa-green/20 rounded-xl p-3 text-sm text-slate-700 dark:text-slate-300">
-                        <span className="font-semibold text-gadaa-green">Response Notes: </span>
+                        <span className="font-semibold text-gadaa-green">
+                          {L('Yaada Deebii:', 'Response Notes:', 'የምላሽ ማስታወሻ:')}{' '}
+                        </span>
                         {trackedIncident.statusNotes}
                       </div>
                     )}
@@ -858,12 +919,12 @@ const CrisisCenterSection: React.FC = () => {
                     <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-700">
                       <SocialShareBar
                         title={`Busa Gonofaa Dispatch ${trackedIncident.ticketNumber}`}
-                        message={`${trackedIncident.category} (${trackedIncident.status}) in ${trackedIncident.woreda}, ${cl.shortName.en}`}
+                        message={`${trackedIncident.category} (${trackedIncident.status}) in ${trackedIncident.woreda}, ${getLocalized(cl.shortName)}`}
                         compact
                       />
                       <div className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">
                         <ShieldCheck className="w-4 h-4" />
-                        <span>Verified Cluster Ticket</span>
+                        <span>{L('Kaardii Kilaastaraa Mirkanaa’e', 'Verified Cluster Ticket', 'የተረጋገጠ የክላስተር ቲኬት')}</span>
                       </div>
                     </div>
                   </div>
@@ -871,7 +932,9 @@ const CrisisCenterSection: React.FC = () => {
               })()}
 
             <div className="mt-6">
-              <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300 mb-3">Recent Cluster Incident Reports</h4>
+              <h4 className="font-bold text-sm text-slate-700 dark:text-slate-300 mb-3">
+                {L('Gabaasaalee Balaa Kilaastaraa Dhiyoo', 'Recent Cluster Incident Reports', 'የቅርብ ጊዜ የክላስተር አደጋ ሪፖርቶች')}
+              </h4>
               <div className="space-y-2">
                 {incidents.slice(0, 5).map((inc) => {
                   const cfg = STATUS_CONFIG[inc.status];
@@ -893,7 +956,7 @@ const CrisisCenterSection: React.FC = () => {
                           </span>
                           {inc.syncedFromOffline && (
                             <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">
-                              Offline Synced
+                              {L('Sarara-Alaa Darbe', 'Offline Synced', 'ከመስመር ውጭ ተመሳስሏል')}
                             </span>
                           )}
                         </div>
@@ -902,7 +965,7 @@ const CrisisCenterSection: React.FC = () => {
                         </div>
                       </div>
                       <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${cfg.bg} ${cfg.color}`}>
-                        {language === 'om' ? cfg.labelOm : cfg.label}
+                        {L(cfg.labelOm, cfg.label, cfg.labelAm)}
                       </span>
                     </button>
                   );

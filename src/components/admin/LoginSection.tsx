@@ -29,6 +29,8 @@ interface StaffPreset {
   password: string;
   fullName: string;
   title: string;
+  titleOm: string;
+  titleAm: string;
   role: RBACRole;
   clusterId: ClusterId;
   badgeColor: string;
@@ -41,6 +43,8 @@ const STAFF_PRESETS: StaffPreset[] = [
     password: 'admin123',
     fullName: 'Caaltuu Gammachiis',
     title: 'Finfinnee Executive HQ · Regional Super-Admin',
+    titleOm: 'Waajjira Mummicha Finfinnee · Bulchaa Sirnaa Olaanaa',
+    titleAm: 'የፊንፊኔ ዋና መሥሪያ ቤት · የክልል ሲስተም አስተዳዳሪ',
     role: 'super_admin',
     clusterId: 'central_oromia',
     badgeColor: 'bg-red-500/20 text-red-200 border-red-400/40',
@@ -51,6 +55,8 @@ const STAFF_PRESETS: StaffPreset[] = [
     password: 'cluster2026',
     fullName: 'Obbo Boru Guyo',
     title: 'South Oromia Cluster VP · Yabelo & Nageelle',
+    titleOm: 'Itti Aanaa Pireezidaantii Kilaastara Kibbaa · Yaabeelloo & Nageellee',
+    titleAm: 'የደቡብ ኦሮሚያ ክላስተር ም/ፕሬዝዳንት · ያቤሎ እና ነገሌ',
     role: 'cluster_vp',
     clusterId: 'south_oromia',
     badgeColor: 'bg-purple-500/20 text-purple-200 border-purple-400/40',
@@ -61,6 +67,8 @@ const STAFF_PRESETS: StaffPreset[] = [
     password: 'gadisa2026',
     fullName: 'Dr. Jemal Hussein',
     title: 'Gaaddisa Oversight Auditor · Quarterly Compliance',
+    titleOm: 'Odiitara Mana Maree Gaaddisaa · Odiitii Kurmaanaa',
+    titleAm: 'የጋዲሳ ቁጥጥር ኦዲተር · የሩብ ዓመት ተገዢነት ፍተሻ',
     role: 'gadisa_auditor',
     clusterId: 'southeast_oromia',
     badgeColor: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40',
@@ -71,6 +79,8 @@ const STAFF_PRESETS: StaffPreset[] = [
     password: 'zone2026',
     fullName: 'Adama Sub-Center Desk',
     title: 'Legacy Zone & Mana Kuusaa Intake Desk',
+    titleOm: 'Wiirtuu Xiqqaafi Mana Kuusaa Adaamaa',
+    titleAm: 'የቀድሞ ዞን እና የማና ኩሳ መቀበያ ዴስክ (አዳማ)',
     role: 'zonal_manager',
     clusterId: 'central_oromia',
     badgeColor: 'bg-blue-500/20 text-blue-200 border-blue-400/40',
@@ -81,6 +91,8 @@ const STAFF_PRESETS: StaffPreset[] = [
     password: 'field2026',
     fullName: 'Dillo Kebele Field Operator',
     title: 'Aanaa / Kebele Offline IndexedDB Field Node',
+    titleOm: 'Hojjataa Dirree Aanaa / Gandaa Diilloo (Offline)',
+    titleAm: 'የዲሎ ወረዳ / ቀበሌ ከመስመር ውጭ መስክ ኦፕሬተር',
     role: 'woreda_operator',
     clusterId: 'south_oromia',
     badgeColor: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
@@ -89,18 +101,42 @@ const STAFF_PRESETS: StaffPreset[] = [
 
 const ROLE_CLEARANCES: Record<
   RBACRole,
-  { label: string; labelOm: string; labelAm: string; capabilities: string[]; clearanceCode: string }
+  {
+    label: string;
+    labelOm: string;
+    labelAm: string;
+    capabilities: string[];
+    capabilitiesOm: string[];
+    capabilitiesAm: string[];
+    clearanceCode: string;
+    clearanceCodeOm: string;
+    clearanceCodeAm: string;
+  }
 > = {
   super_admin: {
     label: 'System Administrator (Super Admin · Full Control)',
     labelOm: 'Bulchaa Sirnaa Olaanaa (Super Admin)',
     labelAm: 'ሲስተም አስተዳዳሪ (ሙሉ ቁጥጥር)',
     clearanceCode: 'TIER-1 SYSTEM ADMIN',
+    clearanceCodeOm: 'SADARKAA-1 BULCHAA SIRNAA',
+    clearanceCodeAm: 'ደረጃ-1 ሲስተም አስተዳዳሪ',
     capabilities: [
       'Full System Control (All 6 Clusters)',
       'Add, Edit & Remove Staff Users',
       'Payments, Convoys & Hub Rebalance',
       'Global Alerts & Full Ledger Export',
+    ],
+    capabilitiesOm: [
+      'To’annoo Guutuu (Kilaastaroota 6n)',
+      'Hojjettoota Dabaluu, Gulaaluu & Haquu',
+      'Kaffaltii, Konvoyii & Mana Kuusaa',
+      'Akeekkachiisa Idilee & Baasii Galmee',
+    ],
+    capabilitiesAm: [
+      'ሙሉ የሲስተም ቁጥጥር (ሁሉም 6 ክላስተሮች)',
+      'ሰራተኞችን መጨመር፣ ማስተካከልና ማጥፋት',
+      'ክፍያዎች፣ ኮንቮይ እና የመጋዘን ሚዛን',
+      'አጠቃላይ ማንቂያዎች እና ሙሉ መዝገብ ማውጣት',
     ],
   },
   cluster_vp: {
@@ -108,11 +144,25 @@ const ROLE_CLEARANCES: Record<
     labelOm: 'Bulchaa Kilaastaraa (Itti Aanaa Pireezidaantii)',
     labelAm: 'የክላስተር ዋና አስተዳዳሪ (ምክትል ፕሬዝዳንት)',
     clearanceCode: 'TIER-2 CLUSTER EXECUTIVE',
+    clearanceCodeOm: 'SADARKAA-2 HOGGANAA KILAASTARAA',
+    clearanceCodeAm: 'ደረጃ-2 የክላስተር አመራር',
     capabilities: [
       'Cluster Incident Dispatch',
       'Mana Kuusaa Stock Release',
       'Targeted Cluster SMS/USSD',
       'Volunteer Deployment',
+    ],
+    capabilitiesOm: [
+      'Bobbaa Balaa Kilaastaraa',
+      'Baasii Midhaan Mana Kuusaa',
+      'Ergaa SMS/USSD Kilaastaraa',
+      'Bobbaa Tola-Ooltotaa',
+    ],
+    capabilitiesAm: [
+      'የክላስተር አደጋ ስምሪት',
+      'የማና ኩሳ ክምችት መልቀቅ',
+      'የክላስተር SMS/USSD ማስጠንቀቂያ',
+      'የበጎ ፈቃደኞች ስምሪት',
     ],
   },
   gadisa_auditor: {
@@ -120,11 +170,25 @@ const ROLE_CLEARANCES: Record<
     labelOm: 'Odiitara Mana Maree Gaaddisaa',
     labelAm: 'የጋዲሳ ቁጥጥር ምክር ቤት ኦዲተር',
     clearanceCode: 'TIER-2 STATUTORY AUDIT',
+    clearanceCodeOm: 'SADARKAA-2 ODIITII SEERAA',
+    clearanceCodeAm: 'ደረጃ-2 ህጋዊ ኦዲት',
     capabilities: [
       'Quarterly Audit Sign-Off',
       'Gumaata & Silo Verification',
       'Immutable Trail Inspection',
       'Compliance Export',
+    ],
+    capabilitiesOm: [
+      'Mirkaneessa Odiitii Kurmaanaa',
+      'Sakatta’iinsa Gumaataa & Siiloo',
+      'Sakatta’iinsa Galmee Hin Haqamnee',
+      'Baasii Seera-Guutumsaa',
+    ],
+    capabilitiesAm: [
+      'የሩብ ዓመት ኦዲት ማጽደቅ',
+      'የጉማታና ጎተራ ማረጋገጫ',
+      'የማይለወጥ ኦዲት መዝገብ ፍተሻ',
+      'የተገዢነት ሪፖርት ማውጣት',
     ],
   },
   zonal_manager: {
@@ -132,10 +196,22 @@ const ROLE_CLEARANCES: Record<
     labelOm: 'Wiirtuu Xiqqaafi Godina Duraanii',
     labelAm: 'ንዑስ ማዕከል / የዞን ዴስክ',
     clearanceCode: 'TIER-3 SUB-CENTER DESK',
+    clearanceCodeOm: 'SADARKAA-3 WIIRTUU XIQQAA',
+    clearanceCodeAm: 'ደረጃ-3 ንዑስ ማዕከል ዴስክ',
     capabilities: [
       'legacy_zone_id Triage',
       'In-Kind QA Ingestion',
       'Volunteer Hour Verification',
+    ],
+    capabilitiesOm: [
+      'Adda Baasuu legacy_zone_id',
+      'Fudhannaa & QA Qabeenyaa',
+      'Mirkaneessa Sa’aatii Tola-Ooltotaa',
+    ],
+    capabilitiesAm: [
+      'legacy_zone_id ልየታ',
+      'የዓይነት መዋጮ QA መቀበያ',
+      'የበጎ ፈቃደኛ ሰዓት ማረጋገጫ',
     ],
   },
   woreda_operator: {
@@ -143,17 +219,29 @@ const ROLE_CLEARANCES: Record<
     labelOm: 'Hojjataa Aanaa fi Gandaa (Offline)',
     labelAm: 'የወረዳ እና ቀበሌ መስክ ኦፕሬተር',
     clearanceCode: 'TIER-4 FIELD NODE',
+    clearanceCodeOm: 'SADARKAA-4 WIIRTUU DIRREE',
+    clearanceCodeAm: 'ደረጃ-4 የመስክ ኖድ',
     capabilities: [
       'Offline Kebele Sync',
       'Field Hazard Intake',
       'Beneficiary Verification',
+    ],
+    capabilitiesOm: [
+      'Wal-simsiisa Gandaa Sarara-Alaa',
+      'Galmee Balaa Dirree',
+      'Mirkaneessa Fayyadamtootaa',
+    ],
+    capabilitiesAm: [
+      'ከመስመር ውጭ የቀበሌ ማመሳሰል',
+      'የመስክ አደጋ ምዝገባ',
+      'የተጠቃሚዎች ማረጋገጫ',
     ],
   },
 };
 
 const LoginSection: React.FC = () => {
   const { login, setActiveTab, logAction, staffAccounts } = useAppState();
-  const { language, setLanguage, getLocalized } = useLanguage();
+  const { language, setLanguage, getLocalized, L } = useLanguage();
 
   const [username, setUsername] = useState('admin');
   const [password, setPassword] = useState('');
@@ -200,7 +288,13 @@ const LoginSection: React.FC = () => {
 
     if (Date.now() < lockedUntil) {
       const secs = Math.ceil((lockedUntil - Date.now()) / 1000);
-      setErrorMsg(`Too many failed attempts. Please wait ${secs}s before trying again.`);
+      setErrorMsg(
+        L(
+          `Yaaliin dogoggoraa baay’ateera. Maaloo sekondii ${secs} eegaa.`,
+          `Too many failed attempts. Please wait ${secs}s before trying again.`,
+          `በጣም ብዙ የተሳሳቱ ሙከራዎች። እባክዎ ${secs} ሰከንድ ይጠብቁ።`
+        )
+      );
       return;
     }
 
@@ -234,7 +328,13 @@ const LoginSection: React.FC = () => {
     };
 
     if (matchedAccount && !matchedAccount.isActive) {
-      recordFailure('This staff account has been suspended by the System Administrator.');
+      recordFailure(
+        L(
+          'Akkaawuntiin hojjetaa kun Bulchaa Sirnaatiin yeroof uggurameera.',
+          'This staff account has been suspended by the System Administrator.',
+          'ይህ የሰራተኛ መለያ በሲስተም አስተዳዳሪው ታግዷል።'
+        )
+      );
       return;
     }
 
@@ -362,21 +462,27 @@ const LoginSection: React.FC = () => {
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
               <Database className="w-3.5 h-3.5" />
-              {healthInfo.mode === 'supabase' ? 'Cloud Sync Active' : 'IndexedDB Reload-Safe'}
+              {healthInfo.mode === 'supabase'
+                ? L('Wal-simsiisa Duumessaa Si’aawaa', 'Cloud Sync Active', 'የደመና ማመሳሰል ንቁ')
+                : L('IndexedDB Of-Eeggannoo', 'IndexedDB Reload-Safe', 'IndexedDB አስተማማኝ')}
             </span>
             <div className="inline-flex rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-0.5 shadow-sm">
-              {(['om', 'en', 'am'] as const).map((langCode) => (
+              {([
+                { code: 'om', label: 'Afaan Oromoo' },
+                { code: 'en', label: 'English (USA)' },
+                { code: 'am', label: 'አማርኛ' },
+              ] as const).map((item) => (
                 <button
-                  key={langCode}
+                  key={item.code}
                   type="button"
-                  onClick={() => setLanguage(langCode)}
-                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase transition-colors ${
-                    language === langCode
+                  onClick={() => setLanguage(item.code)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                    language === item.code
                       ? 'bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white'
                       : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
                   }`}
                 >
-                  {langCode === 'am' ? 'አማ' : langCode}
+                  {item.label}
                 </button>
               ))}
             </div>
@@ -398,7 +504,7 @@ const LoginSection: React.FC = () => {
                 </div>
                 <div>
                   <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-gadaa-gold bg-gadaa-gold/10 border border-gadaa-gold/30 px-2.5 py-0.5 rounded-full">
-                    <Shield className="w-3 h-3" /> Reg. 235/2015 Command
+                    <Shield className="w-3 h-3" /> {L('Ajaja Dambii 235/2015', 'Reg. 235/2015 Command', 'የደንብ 235/2015 ዕዝ')}
                   </span>
                   <h1 className="text-xl font-black tracking-tight mt-1 leading-snug">
                     {language === 'om'
@@ -422,9 +528,9 @@ const LoginSection: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-2.5">
                   <span className="text-[11px] font-black uppercase tracking-widest text-gadaa-gold flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" /> Quick-Select Staff Profile (Demo)
+                    <Sparkles className="w-3.5 h-3.5" /> {L('Eenyummeessaa Hojjetaa Ariitiin Filadhu (Demo)', 'Quick-Select Staff Profile (Demo)', 'ፈጣን የሰራተኛ መለያ ይምረጡ (ማሳያ)')}
                   </span>
-                  <span className="text-[10px] text-slate-400">1-Click Fill</span>
+                  <span className="text-[10px] text-slate-400">{L('Cuqaasii 1n Guuti', '1-Click Fill', 'በ1 ጠቅታ ይሙሉ')}</span>
                 </div>
                 <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
                   {staffAccounts
@@ -441,6 +547,10 @@ const LoginSection: React.FC = () => {
                         zonal_manager: 'bg-blue-500/20 text-blue-200 border-blue-400/40',
                         woreda_operator: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
                       };
+                      const roleBadgeLabel =
+                        acc.role === 'super_admin'
+                          ? L('BULCHAA SIRNAA', 'SYSTEM ADMIN', 'ሲስተም አስተዳዳሪ')
+                          : acc.role.replace('_', ' ').toUpperCase();
                       return (
                         <button
                           key={acc.id}
@@ -474,11 +584,13 @@ const LoginSection: React.FC = () => {
                             <div className="flex items-center gap-2">
                               <span className="text-xs font-bold text-white truncate">{acc.fullName}</span>
                               <span className={`text-[9px] font-black px-1.5 py-0.5 rounded border ${roleColors[acc.role]}`}>
-                                {acc.role === 'super_admin' ? 'SYSTEM ADMIN' : acc.role.replace('_', ' ').toUpperCase()}
+                                {roleBadgeLabel}
                               </span>
                             </div>
                             <div className="text-[11px] text-slate-300/80 truncate mt-0.5">
-                              {presetMatch?.title || `${getClusterById(acc.assignedClusterId).code} · Managed by System Admin`}
+                              {presetMatch
+                                ? L(presetMatch.titleOm, presetMatch.title, presetMatch.titleAm)
+                                : `${getClusterById(acc.assignedClusterId).code} · ${L('Bulchaa Sirnaatiin kan bulfamu', 'Managed by System Admin', 'በሲስተም አስተዳዳሪ የሚተዳደር')}`}
                             </div>
                           </div>
                           <code className="text-[10px] font-mono bg-black/30 text-emerald-300 px-2 py-0.5 rounded flex-shrink-0">
@@ -495,11 +607,15 @@ const LoginSection: React.FC = () => {
             <div className="relative mt-6 pt-4 border-t border-white/10 grid grid-cols-2 gap-3 text-[11px] text-slate-300">
               <div className="flex items-center gap-2">
                 <Fingerprint className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Immutable Audit Trail Active</span>
+                <span>{L('Galmee Odiitii Hin Haqamne Si’aawaa', 'Immutable Audit Trail Active', 'የማይለወጥ ኦዲት መዝገብ ንቁ')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-gadaa-gold flex-shrink-0" />
-                <span>{healthInfo.serverReachable ? 'Vercel API Connected' : 'Local Edge Persistence'}</span>
+                <span>
+                  {healthInfo.serverReachable
+                    ? L('API Vercel Walitti Hidhame', 'Vercel API Connected', 'Vercel API ተገናኝቷል')
+                    : L('Kuusaa Edge Sarara-Alaa', 'Local Edge Persistence', 'የአካባቢ Edge ማከማቻ')}
+                </span>
               </div>
             </div>
           </div>
@@ -518,11 +634,15 @@ const LoginSection: React.FC = () => {
                     : 'Staff & Administrator Sign In'}
                 </h2>
                 <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full bg-gadaa-purple/10 text-gadaa-purple dark:text-regPurple-300 border border-gadaa-purple/25">
-                  {selectedRoleInfo.clearanceCode}
+                  {L(selectedRoleInfo.clearanceCodeOm, selectedRoleInfo.clearanceCode, selectedRoleInfo.clearanceCodeAm)}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Finfinnee Executive Office · 6 Regional Clusters · Gaaddisa Oversight · 21 Legacy Zones
+                {L(
+                  'Waajjira Mummicha Finfinnee · Kilaastaroota Naannoo 6 · To’annoo Gaaddisaa · Godinaalee 21',
+                  'Finfinnee Executive Office · 6 Regional Clusters · Gaaddisa Oversight · 21 Legacy Zones',
+                  'የፊንፊኔ ዋና ቢሮ · 6 ክልላዊ ክላስተሮች · የጋዲሳ ቁጥጥር · 21 ዞኖች'
+                )}
               </p>
             </div>
 
@@ -533,7 +653,11 @@ const LoginSection: React.FC = () => {
                   <div>{errorMsg}</div>
                   {failedAttempts > 1 && (
                     <div className="text-[11px] opacity-80 mt-0.5">
-                      Failed attempts: {failedAttempts}. Tip: Click any staff profile card on the left to auto-fill valid credentials.
+                      {L(
+                        `Yaaliiwwan dogoggoraa: ${failedAttempts}. Gorsa: Kaardii hojjetaa bitaa jiru cuqaasaa.`,
+                        `Failed attempts: ${failedAttempts}. Tip: Click any staff profile card on the left to auto-fill valid credentials.`,
+                        `የተሳሳቱ ሙከራዎች: ${failedAttempts}። ምክር: በግራ ያለውን የሰራተኛ መለያ ካርድ ይጫኑ።`
+                      )}
                     </div>
                   )}
                 </div>
@@ -544,7 +668,7 @@ const LoginSection: React.FC = () => {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Staff Username / Badge ID
+                    {L('Maqaa Hojjetaa / Koodii Baajii', 'Staff Username / Badge ID', 'የሰራተኛ መለያ ስም / ባጅ ቁጥር')}
                   </label>
                   <div className="relative">
                     <UserCheck className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -555,7 +679,7 @@ const LoginSection: React.FC = () => {
                         setUsername(e.target.value);
                         setErrorMsg(null);
                       }}
-                      placeholder="e.g. admin or vp.south"
+                      placeholder={L('fkn admin ykn vp.south', 'e.g. admin or vp.south', 'ለምሳሌ admin ወይም vp.south')}
                       autoComplete="username"
                       className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-gadaa-purple/50 focus:border-gadaa-purple transition-all"
                       required
@@ -565,7 +689,7 @@ const LoginSection: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Access Passphrase
+                    {L('Jecha Iccitii Seensaa', 'Access Passphrase', 'የመግቢያ ይለፍ ቃል')}
                   </label>
                   <div className="relative">
                     <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -585,7 +709,7 @@ const LoginSection: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPassword((s) => !s)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      aria-label={showPassword ? L('Dhoksi', 'Hide password', 'ደብቅ') : L('Agarsiisi', 'Show password', 'አሳይ')}
                       className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -593,7 +717,7 @@ const LoginSection: React.FC = () => {
                   </div>
                   {capsLockOn && (
                     <p className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-1">
-                      Caps Lock is enabled
+                      {L('Qubee Gurguddaa (Caps Lock) banameera', 'Caps Lock is enabled', 'Caps Lock በርቷል')}
                     </p>
                   )}
                 </div>
@@ -602,7 +726,7 @@ const LoginSection: React.FC = () => {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    2026 Governance Role Level
+                    {L('Sadarkaa Gahee Bulchiinsaa 2026', '2026 Governance Role Level', 'የ2026 የአስተዳደር ሚና ደረጃ')}
                   </label>
                   <select
                     value={role}
@@ -623,7 +747,7 @@ const LoginSection: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Assigned Cluster Scope
+                    {L('Daangaa Kilaastaraa Ramadame', 'Assigned Cluster Scope', 'የተመደበ የክላስተር ወሰን')}
                   </label>
                   <select
                     value={clusterId}
@@ -647,12 +771,17 @@ const LoginSection: React.FC = () => {
                     {selectedCluster.code} · {getLocalized(selectedCluster.name)}
                   </span>
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                    VP: {selectedCluster.chiefAdministrator.split(' (')[0]}
+                    {L('Itti Aanaa Pir.:', 'VP:', 'ም/ፕሬዝዳንት:')} {selectedCluster.chiefAdministrator.split(' (')[0]}
                   </span>
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {selectedRoleInfo.capabilities.map((cap) => (
+                  {(language === 'om'
+                    ? selectedRoleInfo.capabilitiesOm
+                    : language === 'am'
+                    ? selectedRoleInfo.capabilitiesAm
+                    : selectedRoleInfo.capabilities
+                  ).map((cap) => (
                     <span
                       key={cap}
                       className="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
@@ -673,12 +802,19 @@ const LoginSection: React.FC = () => {
                     onChange={(e) => setTrustedDevice(e.target.checked)}
                     className="rounded border-slate-300 text-gadaa-green focus:ring-gadaa-green"
                   />
-                  <span>Persist session locally for offline Kebele reload safety</span>
+                  <span>
+                    {L(
+                      'Seensa kana of-eeggannoo sarara-alaa Aanaa/Gandaaf kuusi',
+                      'Persist session locally for offline Kebele reload safety',
+                      'ከመስመር ውጭ ለወረዳ/ቀበሌ አጠቃቀም መግቢያውን አስቀምጥ'
+                    )}
+                  </span>
                 </label>
 
                 <span className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1">
                   <Globe2 className="w-3.5 h-3.5 text-gadaa-purple" />
-                  Default Super-Admin: <code className="font-mono font-bold text-slate-700 dark:text-slate-200">admin / admin123</code>
+                  {L('Bulchaa Olaanaa Idilee:', 'Default Super-Admin:', 'ነባሪ ሲስተም አስተዳዳሪ:')}{' '}
+                  <code className="font-mono font-bold text-slate-700 dark:text-slate-200">admin / admin123</code>
                 </span>
               </div>
 
@@ -690,12 +826,12 @@ const LoginSection: React.FC = () => {
                 {isAuthenticating ? (
                   <>
                     <div className="w-4 h-4 rounded-full border-2 border-white border-t-transparent animate-spin" />
-                    <span>Verifying RBAC Clearance...</span>
+                    <span>{L('Heeyyama RBAC Mirkaneessaa Jira...', 'Verifying RBAC Clearance...', 'የRBAC ፈቃድ በማረጋገጥ ላይ...')}</span>
                   </>
                 ) : (
                   <>
                     <Lock className="w-4 h-4" />
-                    <span>Authenticate & Enter Command Center</span>
+                    <span>{L('Mirkaneessii Giddugala Ajajaatti Seeni', 'Authenticate & Enter Command Center', 'አረጋግጥ እና ወደ ዕዝ ማዕከል ግባ')}</span>
                   </>
                 )}
               </button>

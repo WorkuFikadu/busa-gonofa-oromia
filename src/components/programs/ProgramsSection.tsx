@@ -97,7 +97,7 @@ const PROGRAMS = [
 ];
 
 const ProgramsSection: React.FC = () => {
-  const { language } = useLanguage();
+  const { language, L } = useLanguage();
   const { setActiveTab } = useAppState();
 
   return (
@@ -105,7 +105,7 @@ const ProgramsSection: React.FC = () => {
       <div className="text-center mb-10">
         <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gadaa-green/10 text-gadaa-green dark:text-emerald-300 border border-gadaa-green/20 text-xs font-extrabold uppercase tracking-wider mb-3">
           <BarChart2 className="w-3.5 h-3.5" />
-          {language === 'om' ? 'Sagantaalee Buusaa Gonofaa' : 'Mandate & Operational Programs'}
+          {L('Sagantaalee Buusaa Gonofaa', 'Mandate & Operational Programs', 'የቡሳ ጎኖፋ ተልዕኮ እና የስራ ፕሮግራሞች')}
         </span>
         <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-3">
           {language === 'om'
@@ -149,31 +149,16 @@ const ProgramsSection: React.FC = () => {
                 <h3 className="font-black text-slate-900 dark:text-white text-lg leading-tight">{title}</h3>
                 <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed flex-1">{desc}</p>
 
-                <div className="grid grid-cols-2 gap-2 text-center">
-                  <div className="bg-white/80 dark:bg-white/10 rounded-xl py-2 border border-slate-100 dark:border-slate-700">
-                    <div className="font-black text-gadaa-green dark:text-emerald-400">{prog.beneficiaries}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">Beneficiaries</div>
+                <div className="pt-3 mt-auto border-t border-slate-200/70 dark:border-slate-700/70 flex items-center justify-between text-xs">
+                  <div>
+                    <span className="font-black text-gadaa-green dark:text-emerald-400 text-sm">
+                      {prog.beneficiaries}
+                    </span>{' '}
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {L('Fayyadamtoota', 'Beneficiaries', 'ተጠቃሚዎች')}
+                    </span>
                   </div>
-                  <div className="bg-white/80 dark:bg-white/10 rounded-xl py-2 border border-slate-100 dark:border-slate-700">
-                    <div className="font-black text-gadaa-purple dark:text-regPurple-300 text-xs sm:text-sm">
-                      {prog.zones}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">2026 Scope</div>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-[11px] font-bold text-slate-500 mb-2 uppercase tracking-wide">Core Pillars</div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {prog.pillarsEn.map((p, j) => (
-                      <span
-                        key={j}
-                        className="text-xs bg-white/80 dark:bg-white/10 text-slate-700 dark:text-slate-300 px-2.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-600 font-medium"
-                      >
-                        {p}
-                      </span>
-                    ))}
-                  </div>
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">{prog.zones}</span>
                 </div>
               </div>
             </div>
@@ -181,35 +166,38 @@ const ProgramsSection: React.FC = () => {
         })}
       </div>
 
-      {/* Regulation 235 Decorated Callout Banner */}
-      <div className="mt-12 relative overflow-hidden bg-gradient-to-r from-gadaa-greenDark via-gadaa-green to-gadaa-purpleDark rounded-3xl p-8 sm:p-10 text-center shadow-2xl border border-white/15">
-        <div className="absolute inset-0 bg-oromo-weave opacity-50 pointer-events-none" />
+      {/* Regulation 235 Clean Callout Banner */}
+      <div className="mt-12 relative overflow-hidden bg-gradient-to-r from-gadaa-greenDark via-gadaa-green to-gadaa-purpleDark rounded-3xl p-8 sm:p-10 text-center shadow-xl border border-white/15">
         <div className="relative">
-          <div className="inline-flex items-center gap-2 bg-white/15 text-gadaa-gold px-4 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider mb-3">
+          <div className="text-gadaa-gold text-xs font-extrabold uppercase tracking-wider mb-2">
             Uummata irraa · Uummataan · Uummataaf
           </div>
           <h3 className="font-black text-white text-2xl md:text-3xl mb-3">
-            {language === 'om'
-              ? '"Gargaaramtummaa irraa gara Oomishtummaatti — Buusaa Gonofaan Of-Danda\'aa!"'
-              : '"Rooted in Gadaa. Structured in 6 Clusters. Zero Aid Dependency."'}
+            {L(
+              '"Gargaaramtummaa irraa gara Oomishtummaatti — Buusaa Gonofaan Of-Danda\'aa!"',
+              '"Rooted in Gadaa. Structured in 6 Clusters. Zero Aid Dependency."',
+              '"በገዳ ስርዓት የተገነባ፣ በ6 ክላስተሮች የተዋቀረ፣ ከተረጂነት የተላቀቀ!"'
+            )}
           </h3>
-          <p className="text-green-100 max-w-2xl mx-auto text-sm mb-6">
-            {language === 'om'
-              ? 'Gaammee irraa kaasee dhaabbilee fi diyaaspooraan Gumaata maallaqaa, midhaanii fi tajaajilaa gumaachuun birmannaa of-danda\'aa utubaa jiru.'
-              : 'Citizens from the Gaammee age-grade upward, institutions, and diaspora communities contribute in cash, grain, livestock, or technical service under regional audit transparency.'}
+          <p className="text-green-100/90 max-w-2xl mx-auto text-sm mb-6">
+            {L(
+              'Gaammee irraa kaasee dhaabbilee fi diyaaspooraan Gumaata maallaqaa, midhaanii fi tajaajilaa gumaachuun birmannaa of-danda\'aa utubaa jiru.',
+              'Citizens from the Gaammee age-grade upward, institutions, and diaspora communities contribute in cash, grain, livestock, or technical service under regional audit transparency.',
+              'ከጋሜ ዕድሜ እርከን ጀምሮ ዜጎች፣ ተቋማት እና ዳያስፖራ በገንዘብ፣ በእህል፣ በእንስሳት እና በሙያ አገልግሎት ራስን በራስ የመቻል ስርዓትን ይደግፋሉ።'
+            )}
           </p>
-          <div className="flex flex-wrap justify-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <button
               onClick={() => setActiveTab('mobilization')}
-              className="bg-gadaa-gold hover:bg-amber-400 text-gadaa-black px-8 py-3.5 rounded-xl font-black text-sm transition-all hover:scale-105 active:scale-95 shadow-xl"
+              className="bg-gadaa-gold hover:bg-amber-400 text-gadaa-black px-7 py-3 rounded-xl font-black text-sm transition-all hover:-translate-y-0.5 shadow-lg"
             >
-              {language === 'om' ? 'Gumaata Godhi (Cash / Mana Kuusaa)' : 'Contribute via Gumaata Engine'}
+              {L('Gumaata Godhi', 'Contribute via Gumaata', 'በጉማታ ድጋፍ ያድርጉ')}
             </button>
             <button
               onClick={() => setActiveTab('governance')}
-              className="bg-white/15 hover:bg-white/25 text-white border border-white/30 px-6 py-3.5 rounded-xl font-bold text-sm transition-all"
+              className="text-white/90 hover:text-gadaa-gold font-semibold text-sm underline underline-offset-4 decoration-white/30 transition-colors"
             >
-              {language === 'om' ? 'Caasaa Kilaastaraa 6 Ilaali' : 'Inspect 2026 Governance'}
+              {L('Caasaa Kilaastaraa 6 Ilaali →', 'Inspect 2026 Governance →', 'የ2026 አስተዳደር መዋቅር →')}
             </button>
           </div>
         </div>

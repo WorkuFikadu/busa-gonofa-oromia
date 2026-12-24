@@ -10,7 +10,7 @@ interface SitRepProps {
 }
 
 const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
-  const { language, getLocalized } = useLanguage();
+  const { getLocalized, L } = useLanguage();
   const { incidents, monetaryDonations, warehouseHubs, distributions, beneficiaries } = useAppState();
   const currentDate = new Date().toLocaleDateString('en-US', {
     year: 'numeric',
@@ -51,10 +51,18 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
                   BUUSAA GONOFAA OROMIYAA · ቡሳ ጎኖፋ ኦሮሚያ
                 </h2>
                 <h3 className="text-xs text-gadaa-purple font-bold uppercase">
-                  Finfinnee Executive Office · 6 Administrative Clusters (Sept 2026 Reform)
+                  {L(
+                    'Waajjira Muummee Finfinnee · Kilaastaroota Bulchiinsaa 6 (Reform 2026)',
+                    'Finfinnee Executive Office · 6 Administrative Clusters (Sept 2026 Reform)',
+                    'ፊንፊኔ ዋና ጽ/ቤት · 6 የአስተዳደር ክላስተሮች (የ2026 ማሻሻያ)'
+                  )}
                 </h3>
                 <div className="text-[11px] text-slate-500">
-                  Proclamation No. 244/2014 · Regulation No. 235/2015 · "Uummata irraa, uummataan, uummataaf"
+                  {L(
+                    'Labsii 244/2014 · Dambii 235/2015 · "Uummata irraa, uummataan, uummataaf"',
+                    'Proclamation No. 244/2014 · Regulation No. 235/2015 · "Uummata irraa, uummataan, uummataaf"',
+                    'አዋጅ 244/2014 · ደንብ 235/2015 · "ኡመታ ኢራ፣ ኡመታን፣ ኡመታፍ"'
+                  )}
                 </div>
               </div>
             </div>
@@ -62,8 +70,12 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
               <div className="inline-block bg-gradient-to-r from-gadaa-red to-gadaa-purple text-white text-xs font-black px-2.5 py-1 rounded">
                 SITREP #2026-48
               </div>
-              <div className="text-xs font-bold text-slate-700 mt-1">DATE: {currentDate}</div>
-              <div className="text-[10px] text-slate-500">6-CLUSTER WEEKLY DIGEST</div>
+              <div className="text-xs font-bold text-slate-700 mt-1">
+                {L('GUYYAA:', 'DATE:', 'ቀን:')} {currentDate}
+              </div>
+              <div className="text-[10px] text-slate-500">
+                {L('GABAASA TORBANII KILAASTAROOTA 6', '6-CLUSTER WEEKLY DIGEST', 'የ6ቱ ክላስተሮች ሳምንታዊ ሪፖርት')}
+              </div>
             </div>
           </div>
 
@@ -73,26 +85,32 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
               <Users className="w-5 h-5 mx-auto text-blue-600 mb-1" />
               <div className="text-xl font-black text-slate-900">{(totalAtRisk / 1000000).toFixed(2)}M</div>
               <div className="text-[11px] text-slate-500 font-medium">
-                At Risk · {beneficiaries.length} HH Verified
+                {L(`Balaaf Saaxilamaa · Maatii ${beneficiaries.length}`, `At Risk · ${beneficiaries.length} HH Verified`, `ተጋላጭ · ${beneficiaries.length} ቤተሰቦች`)}
               </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <AlertTriangle className="w-5 h-5 mx-auto text-red-600 mb-1" />
-              <div className="text-xl font-black text-red-600">{activeFieldIncidents} Live Tickets</div>
-              <div className="text-[11px] text-slate-500 font-medium">{criticalZones.length} Critical/Severe Zones</div>
+              <div className="text-xl font-black text-red-600">
+                {activeFieldIncidents} {L('Iyyannoo Live', 'Live Tickets', 'ቀጥታ ቲኬቶች')}
+              </div>
+              <div className="text-[11px] text-slate-500 font-medium">
+                {criticalZones.length} {L('Godinaalee Balaa Olaanaa', 'Critical/Severe Zones', 'አስቸኳይ/ከፍተኛ ዞኖች')}
+              </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <Truck className="w-5 h-5 mx-auto text-gadaa-green mb-1" />
-              <div className="text-xl font-black text-slate-900">{totalConvoys} Convoys</div>
+              <div className="text-xl font-black text-slate-900">
+                {totalConvoys} {L('Konvooyii', 'Convoys', 'ኮንቮዮች')}
+              </div>
               <div className="text-[11px] text-slate-500 font-medium">
-                {distributions.length} Last-Mile Receipts
+                {distributions.length} {L('Nagahee Raabsaa', 'Last-Mile Receipts', 'የስርጭት ደረሰኞች')}
               </div>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3">
               <Package className="w-5 h-5 mx-auto text-gadaa-purple mb-1" />
               <div className="text-xl font-black text-slate-900">{(totalLiveGrainQtl / 1000000).toFixed(2)}M Qtl</div>
               <div className="text-[11px] text-slate-500 font-medium">
-                ETB {(livePaidETB / 1000000).toFixed(2)}M Confirmed
+                ETB {(livePaidETB / 1000000).toFixed(2)}M {L('Mirkanaa’e', 'Confirmed', 'የተረጋገጠ')}
               </div>
             </div>
           </div>
@@ -100,7 +118,12 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
           {/* 6-Cluster Summary */}
           <div className="space-y-2">
             <h4 className="font-bold text-xs uppercase tracking-wider text-gadaa-purple flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-gadaa-green" /> 1. 6-Cluster Executive Situation & Live Reserves
+              <FileText className="w-4 h-4 text-gadaa-green" />{' '}
+              {L(
+                '1. Haala Kilaastaroota 6 & Kuusaa Midhaanii Live',
+                '1. 6-Cluster Executive Situation & Live Reserves',
+                '1. የ6ቱ ክላስተሮች ወቅታዊ ሁኔታ እና የቀጥታ ክምችት'
+              )}
             </h4>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
               {clustersData.map((c) => {
@@ -112,9 +135,9 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
                     <div className="font-black text-gadaa-green">
                       {c.code} · {getLocalized(c.shortName)}
                     </div>
-                    <div className="text-slate-600">Hubs: {c.primaryHubs.join(' & ')}</div>
+                    <div className="text-slate-600">{L('Wiirtuu:', 'Hubs:', 'ማዕከላት:')} {c.primaryHubs.join(' & ')}</div>
                     <div className="text-gadaa-purple font-bold">
-                      {(liveQtl / 1000).toFixed(0)}K Qtl · {liveInc} open tickets · {c.activeDispatches} convoys
+                      {(liveQtl / 1000).toFixed(0)}K Qtl · {liveInc} {L('banaa', 'open', 'ክፍት')} · {c.activeDispatches} {L('konvooyii', 'convoys', 'ኮንቮይ')}
                     </div>
                   </div>
                 );
@@ -125,17 +148,22 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
           {/* Critical Legacy Zones Matrix (Dual-Tagged) */}
           <div className="space-y-2">
             <h4 className="font-bold text-xs uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Shield className="w-4 h-4 text-red-600" /> 2. High-Priority Hotspots (Dual-Tagged Cluster + legacy_zone_id)
+              <Shield className="w-4 h-4 text-red-600" />{' '}
+              {L(
+                '2. Godinoota Balaa Olaanaa (Kilaastara + legacy_zone_id)',
+                '2. High-Priority Hotspots (Dual-Tagged Cluster + legacy_zone_id)',
+                '2. ከፍተኛ ትኩረት የሚሹ አካባቢዎች (ክላስተር + legacy_zone_id)'
+              )}
             </h4>
             <div className="border border-slate-200 rounded-xl overflow-hidden">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                   <tr>
-                    <th className="p-2">Cluster</th>
-                    <th className="p-2">Legacy Zone (<code className="font-mono text-gadaa-purple">legacy_zone_id</code>)</th>
-                    <th className="p-2">Hazard</th>
-                    <th className="p-2">Severity</th>
-                    <th className="p-2">At Risk</th>
+                    <th className="p-2">{L('Kilaastara', 'Cluster', 'ክላስተር')}</th>
+                    <th className="p-2">{L('Godina Duraanii', 'Legacy Zone', 'ነባር ዞን')} (<code className="font-mono text-gadaa-purple">legacy_zone_id</code>)</th>
+                    <th className="p-2">{L('Gosa Balaa', 'Hazard', 'አደጋ')}</th>
+                    <th className="p-2">{L('Sadarkaa', 'Severity', 'ደረጃ')}</th>
+                    <th className="p-2">{L('Balaaf Saaxilamaa', 'At Risk', 'ተጋላጭ')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -145,7 +173,7 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
                       <tr key={z.id} className="hover:bg-slate-50">
                         <td className="p-2 font-bold text-gadaa-purple">{cl.code}</td>
                         <td className="p-2 font-bold text-slate-800">
-                          {z.name.en} <code className="text-[10px] text-slate-400">({z.legacy_zone_id})</code>
+                          {getLocalized(z.name)} <code className="text-[10px] text-slate-400">({z.legacy_zone_id})</code>
                         </td>
                         <td className="p-2 capitalize">{z.primaryRisk.replace('_', ' ')}</td>
                         <td className="p-2">
@@ -168,12 +196,12 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
 
           <div className="border-t border-slate-200 pt-4 flex items-center justify-between text-xs text-slate-500">
             <div>
-              <div>Official Document of Busa Gonofaa Oromia</div>
-              <div className="text-[10px]">Toll-Free *8181# · Finfinnee Executive Office</div>
+              <div>{L('Sanada Ofisiyalaa Buusaa Gonofaa Oromiyaa', 'Official Document of Busa Gonofaa Oromia', 'የቡሳ ጎኖፋ ኦሮሚያ ኦፊሴላዊ ሰነድ')}</div>
+              <div className="text-[10px]">{L('Bilbila Bilisaa *8181# · Waajjira Finfinnee', 'Toll-Free *8181# · Finfinnee Executive Office', 'ነጻ መስመር *8181# · ፊንፊኔ ዋና ጽ/ቤት')}</div>
             </div>
             <div className="text-right">
-              <div className="font-bold text-slate-800">Gaaddisa Council Verified</div>
-              <div className="text-[10px]">Proclamation 244/2014 & Reg. 235/2015</div>
+              <div className="font-bold text-slate-800">{L('Mana Maree Gaaddisaa Mirkanaa’e', 'Gaaddisa Council Verified', 'በጋዲሳ ምክር ቤት የተረጋገጠ')}</div>
+              <div className="text-[10px]">{L('Labsii 244/2014 & Dambii 235/2015', 'Proclamation 244/2014 & Reg. 235/2015', 'አዋጅ 244/2014 እና ደንብ 235/2015')}</div>
             </div>
           </div>
         </div>
@@ -183,14 +211,14 @@ const SitRepModal: React.FC<SitRepProps> = ({ onClose }) => {
             onClick={onClose}
             className="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50"
           >
-            Close
+            {L('Cufi', 'Close', 'ዝጋ')}
           </button>
           <button
             onClick={() => window.print()}
             className="flex items-center gap-2 bg-gradient-to-r from-gadaa-green to-gadaa-purple text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md"
           >
             <Printer className="w-4 h-4" />
-            {language === 'om' ? 'Gabaasa SitRep Maxxansi (PDF)' : 'Print / Save SitRep PDF'}
+            {L('Gabaasa SitRep Maxxansi (PDF)', 'Print / Save SitRep PDF', 'SitRep ሪፖርት አትም / አስቀምጥ (PDF)')}
           </button>
         </div>
       </div>

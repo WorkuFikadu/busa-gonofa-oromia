@@ -15,6 +15,7 @@ interface LanguageContextType {
   setLanguage: (lang: Language) => void;
   t: typeof omLocale;
   getLocalized: (obj: { om: string; en: string; am: string } | undefined) => string;
+  L: (om: string, en: string, am: string) => string;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
@@ -40,6 +41,12 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return obj[language] || obj['om'] || obj['en'] || '';
   };
 
+  const L = (om: string, en: string, am: string): string => {
+    if (language === 'om') return om;
+    if (language === 'am') return am;
+    return en;
+  };
+
   return (
     <LanguageContext.Provider
       value={{
@@ -47,6 +54,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setLanguage,
         t: locales[language] || omLocale,
         getLocalized,
+        L,
       }}
     >
       {children}
