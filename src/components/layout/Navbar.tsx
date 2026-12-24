@@ -348,7 +348,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           {/* Brand */}
           <button
             onClick={() => navigateTo('home')}
-            className="flex items-center gap-2 sm:gap-2.5 group text-left min-w-0 flex-1 lg:flex-initial lg:flex-shrink-0"
+            className="flex items-center gap-2 sm:gap-2.5 group text-left min-w-0 flex-1 xl:flex-initial xl:flex-shrink-0"
           >
             <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white flex items-center justify-center overflow-hidden border-2 border-gadaa-gold shadow-sm group-hover:scale-105 transition-transform flex-shrink-0">
               <img src="/logo.png" alt="Busa Gonofaa Emblem" className="w-full h-full object-cover" />
@@ -364,11 +364,11 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           </button>
 
           {/* Desktop Primary Navigation (5 focused items) */}
-          <div className="hidden lg:flex items-center gap-1">
+          <div className="hidden xl:flex items-center gap-0.5 2xl:gap-1">
             {/* 1. Home */}
             <button
               onClick={() => navigateTo('home')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+              className={`px-2.5 2xl:px-3.5 py-2 rounded-lg text-[13px] 2xl:text-sm font-semibold whitespace-nowrap ${
                 activeTab === 'home'
                   ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
@@ -386,7 +386,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                   setLangOpen(false);
                   setOpenDropdown((prev) => (prev === 'crisis' ? null : 'crisis'));
                 }}
-                className={`flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                className={`flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 rounded-lg text-[13px] 2xl:text-sm font-semibold whitespace-nowrap ${
                   isGroupActive(crisisItems)
                     ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
@@ -431,7 +431,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
             {/* 3. Gumaata (Direct CTA link) */}
             <button
               onClick={() => navigateTo('mobilization')}
-              className={`px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+              className={`px-2.5 2xl:px-3.5 py-2 rounded-lg text-[13px] 2xl:text-sm font-semibold whitespace-nowrap ${
                 activeTab === 'mobilization'
                   ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
                   : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
@@ -449,7 +449,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                   setLangOpen(false);
                   setOpenDropdown((prev) => (prev === 'governance' ? null : 'governance'));
                 }}
-                className={`flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                className={`flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 rounded-lg text-[13px] 2xl:text-sm font-semibold whitespace-nowrap ${
                   isGroupActive(governanceItems)
                     ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
@@ -500,7 +500,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                   setLangOpen(false);
                   setOpenDropdown((prev) => (prev === 'community' ? null : 'community'));
                 }}
-                className={`flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold whitespace-nowrap ${
+                className={`flex items-center gap-1 px-2.5 2xl:px-3.5 py-2 rounded-lg text-[13px] 2xl:text-sm font-semibold whitespace-nowrap ${
                   isGroupActive(communityItems)
                     ? 'bg-gadaa-green/10 text-gadaa-green dark:bg-emerald-500/15 dark:text-emerald-300 font-bold'
                     : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
@@ -544,10 +544,10 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           </div>
 
           {/* Right Utility Actions (Clean 4 items on Desktop) */}
-          <div className="hidden lg:flex items-center gap-2 flex-shrink-0">
+          <div className="hidden xl:flex items-center gap-1.5 2xl:gap-2 flex-shrink-0">
             <a
               href="tel:8181"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-red-50 dark:bg-red-950/50 text-gadaa-red dark:text-red-300 border border-red-200/70 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 2xl:px-3 py-1.5 rounded-full text-xs font-bold bg-red-50 dark:bg-red-950/50 text-gadaa-red dark:text-red-300 border border-red-200/70 dark:border-red-900/50 hover:bg-red-100 dark:hover:bg-red-950 transition-colors"
               title={t.emergencyHotline}
             >
               <Phone className="w-3.5 h-3.5" />
@@ -562,7 +562,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
                   setOpenDropdown(null);
                   setLangOpen((prev) => !prev);
                 }}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                className="inline-flex items-center gap-1 px-2 2xl:px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                 aria-label="Select language"
               >
                 <Globe2 className="w-4 h-4 text-slate-500 dark:text-slate-400" />
@@ -605,7 +605,7 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
             <button
               type="button"
               onClick={() => navigateTo('rbac-admin')}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-gadaa-purple text-white hover:bg-gadaa-green dark:hover:bg-gadaa-purpleLight transition-colors shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 2xl:px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 dark:bg-gadaa-purple text-white hover:bg-gadaa-green dark:hover:bg-gadaa-purpleLight transition-colors shadow-sm whitespace-nowrap"
             >
               <Shield className="w-3.5 h-3.5 text-gadaa-gold" />
               <span>
@@ -616,8 +616,8 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
             </button>
           </div>
 
-          {/* Mobile Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2 lg:hidden flex-shrink-0">
+          {/* Mobile & Compact Laptop Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 xl:hidden flex-shrink-0">
             <a
               href="tel:8181"
               className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-red-50 dark:bg-red-950/50 text-gadaa-red dark:text-red-300"
@@ -644,9 +644,9 @@ const Navbar: React.FC<NavbarProps> = ({ darkMode, toggleDarkMode }) => {
           </div>
         </div>
 
-        {/* Mobile Drawer */}
+        {/* Mobile & Compact Drawer */}
         {mobileOpen && (
-          <div className="lg:hidden bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shadow-xl max-h-[82vh] overflow-y-auto">
+          <div className="xl:hidden bg-white dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 shadow-xl max-h-[82vh] overflow-y-auto">
             <div className="p-4 space-y-4">
               {/* Language Selector */}
               <div className="grid grid-cols-3 gap-1.5">

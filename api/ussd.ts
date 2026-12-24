@@ -1,5 +1,5 @@
 // Ethio Telecom / Africa's Talking USSD *8181# Webhook Handler (6-Cluster Oromia 2026)
-import { checkRateLimit, rateLimitResponse, sanitizeText, verifySecretHeader } from './_security';
+import { checkRateLimit, rateLimitResponse, sanitizeText, verifySecretHeader } from './_security.js';
 
 export async function POST(request: Request): Promise<Response> {
   const rl = checkRateLimit(request, 120, 60_000);

@@ -5,7 +5,7 @@ import {
   rateLimitResponse,
   safeErrorResponse,
   sanitizeText,
-} from '../_security';
+} from '../_security.js';
 
 const OFFICIAL_ACCOUNTS = {
   cbeAccount: '1000309599164',

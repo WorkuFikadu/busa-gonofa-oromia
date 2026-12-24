@@ -7,7 +7,7 @@ import {
   rateLimitResponse,
   safeErrorResponse,
   sanitizeText,
-} from '../_security';
+} from '../_security.js';
 
 type RBACRole = 'super_admin' | 'cluster_vp' | 'gadisa_auditor' | 'zonal_manager' | 'woreda_operator';
 

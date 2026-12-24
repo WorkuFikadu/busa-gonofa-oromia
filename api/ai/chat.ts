@@ -4,7 +4,7 @@ import {
   rateLimitResponse,
   safeErrorResponse,
   sanitizeText,
-} from '../_security';
+} from '../_security.js';
 
 const BUSA_GONOFA_SYSTEM_PROMPT = `
 You are "Busa AI", the official multilingual AI Guide and Institutional Expert for **Busa Gonofaa Oromia (Buusaa Gonofaa Oromiyaa)**.

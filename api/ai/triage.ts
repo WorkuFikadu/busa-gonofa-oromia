@@ -5,7 +5,7 @@ import {
   rateLimitResponse,
   safeErrorResponse,
   sanitizeText,
-} from '../_security';
+} from '../_security.js';
 
 export async function POST(request: Request): Promise<Response> {
   const rl = checkRateLimit(request, 30, 60_000);

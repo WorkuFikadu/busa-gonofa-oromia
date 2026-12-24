@@ -5,7 +5,7 @@ import {
   safeErrorResponse,
   sanitizeText,
   verifySessionToken,
-} from '../_security';
+} from '../_security.js';
 
 const AUTHORIZED_ROLES = new Set(['super_admin', 'gadisa_auditor', 'cluster_vp', 'zonal_manager']);
 const VALID_STATUSES = new Set(['confirmed_paid', 'not_paid', 'pending_confirmation']);
