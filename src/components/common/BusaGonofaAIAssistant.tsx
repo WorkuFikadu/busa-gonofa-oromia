@@ -61,29 +61,57 @@ const STARTER_PROMPTS: Record<Language, { label: string; prompt: string }[]> = {
   ],
 };
 
-function renderFormattedLine(line: string, keyPrefix: string): React.ReactNode {
-  // Split inline **bold** and `code` segments safely without dangerouslySetInnerHTML
-  const tokens = line.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
-  return tokens.map((tok, i) => {
-    if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
-      return (
-        <strong key={`${keyPrefix}-b-${i}`} className="font-extrabold text-slate-900 dark:text-white">
-          {tok.slice(2, -2)}
-        </strong>
+export function renderFormattedLine(line: string, keyPrefix: string, depth: number = 0): React.ReactNode {
+  // Parse `code`, **bold** (including nested code/italics), and *italic* without dangerouslySetInnerHTML
+  if (depth > 3 || !line) return line;
+  const inlineRe =
+    /(`[^`]+`|(?<!\*)\*\*(?!\*)(?:`[^`\n]+`|[^*\n]|\*(?!\*))*?(?<!\*)\*\*(?!\*)|(?<!\*)\*(?!\*)[^\s*\d](?:`[^`\n]+`|\*\*[^*\n]+?\*\*|[^*\n])*?(?<!\*)\*(?!\*))/g;
+  const parts: React.ReactNode[] = [];
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = inlineRe.exec(line)) !== null) {
+    if (match.index > lastIdx) {
+      parts.push(
+        <React.Fragment key={`${keyPrefix}-t-${idx++}`}>
+          {line.slice(lastIdx, match.index)}
+        </React.Fragment>
       );
     }
+    const tok = match[0];
     if (tok.startsWith('`') && tok.endsWith('`') && tok.length > 2) {
-      return (
+      parts.push(
         <code
-          key={`${keyPrefix}-c-${i}`}
+          key={`${keyPrefix}-c-${idx++}`}
           className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-700/80 font-mono text-[11px] font-bold text-gadaa-purple dark:text-amber-300"
         >
           {tok.slice(1, -1)}
         </code>
       );
+    } else if (tok.startsWith('**') && tok.endsWith('**') && tok.length > 4) {
+      parts.push(
+        <strong key={`${keyPrefix}-b-${idx++}`} className="font-extrabold text-slate-900 dark:text-white">
+          {renderFormattedLine(tok.slice(2, -2), `${keyPrefix}-b-${idx}`, depth + 1)}
+        </strong>
+      );
+    } else if (tok.startsWith('*') && tok.endsWith('*') && tok.length > 2) {
+      parts.push(
+        <em key={`${keyPrefix}-i-${idx++}`} className="italic text-slate-800 dark:text-slate-100">
+          {renderFormattedLine(tok.slice(1, -1), `${keyPrefix}-i-${idx}`, depth + 1)}
+        </em>
+      );
+    } else {
+      parts.push(<React.Fragment key={`${keyPrefix}-raw-${idx++}`}>{tok}</React.Fragment>);
     }
-    return <React.Fragment key={`${keyPrefix}-t-${i}`}>{tok}</React.Fragment>;
-  });
+    lastIdx = match.index + tok.length;
+  }
+
+  if (lastIdx === 0) return line;
+  if (lastIdx < line.length) {
+    parts.push(<React.Fragment key={`${keyPrefix}-tail`}>{line.slice(lastIdx)}</React.Fragment>);
+  }
+  return parts;
 }
 
 function renderMessageContent(content: string): React.ReactNode {
@@ -292,7 +320,7 @@ const BusaGonofaAIAssistant: React.FC = () => {
           className={`fixed bottom-4 right-4 z-50 flex flex-col bg-white dark:bg-slate-900 rounded-3xl border border-gadaa-purple/30 dark:border-slate-700 shadow-2xl overflow-hidden transition-all duration-200 ${
             expanded
               ? 'w-[calc(100vw-2rem)] sm:w-[680px] h-[min(86vh,720px)]'
-              : 'w-[calc(100vw-2rem)] sm:w-[430px] h-[min(80vh,620px)]'
+              : 'w-[calc(100vw-2rem)] sm:w-[450px] h-[min(80vh,620px)]'
           }`}
         >
           {/* Header */}
@@ -310,7 +338,7 @@ const BusaGonofaAIAssistant: React.FC = () => {
                       ? 'ቡሳ AI · የኦሮሚያ አማካሪ'
                       : 'Busa AI · Oromia Advisor'}
                   </h3>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gadaa-gold/20 text-gadaa-gold border border-gadaa-gold/40">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-gadaa-gold/20 text-gadaa-gold border border-gadaa-gold/40 whitespace-nowrap shrink-0">
                     OM · EN · AM
                   </span>
                 </div>
