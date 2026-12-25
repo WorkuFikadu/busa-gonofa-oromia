@@ -93,10 +93,22 @@ function renderMessageContent(content: string): React.ReactNode {
       {lines.map((line, idx) => {
         const trimmed = line.trim();
         if (!trimmed) return <div key={`sp-${idx}`} className="h-1" />;
+        if (trimmed === '---' || trimmed === '***') {
+          return <hr key={`hr-${idx}`} className="my-2 border-slate-200 dark:border-slate-700" />;
+        }
+        const headingMatch = trimmed.match(/^#{2,3}\s+(.+)$/);
+        if (headingMatch) {
+          return (
+            <div key={`hd-${idx}`} className="font-extrabold text-[12px] text-gadaa-green dark:text-emerald-300 pt-1">
+              {renderFormattedLine(headingMatch[1], `hd-${idx}`)}
+            </div>
+          );
+        }
+        const isSubBullet = /^\s{2,}(?:•|-|\d+\.)\s/.test(line);
         const isBullet = trimmed.startsWith('• ') || trimmed.startsWith('- ') || /^\d+\.\s/.test(trimmed);
         return (
-          <p key={`ln-${idx}`} className={isBullet ? 'pl-2' : ''}>
-            {renderFormattedLine(line, `ln-${idx}`)}
+          <p key={`ln-${idx}`} className={isSubBullet ? 'pl-5' : isBullet ? 'pl-2' : ''}>
+            {renderFormattedLine(trimmed, `ln-${idx}`)}
           </p>
         );
       })}
@@ -127,6 +139,10 @@ const BusaGonofaAIAssistant: React.FC = () => {
     auditLog,
     tickerActive,
     tickerMessage,
+    inKindManifests,
+    distributions,
+    earlyWarningAlerts,
+    rebalanceTransfers,
   } = useAppState();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -149,6 +165,10 @@ const BusaGonofaAIAssistant: React.FC = () => {
     auditLog,
     tickerActive,
     tickerMessage,
+    inKindManifests,
+    distributions,
+    earlyWarningAlerts,
+    rebalanceTransfers,
   };
 
   useEffect(() => {
