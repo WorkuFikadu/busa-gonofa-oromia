@@ -65,7 +65,7 @@ export function renderFormattedLine(line: string, keyPrefix: string, depth: numb
   // Parse `code`, **bold** (including nested code/italics), and *italic* without dangerouslySetInnerHTML
   if (depth > 3 || !line) return line;
   const inlineRe =
-    /(`[^`]+`|(?<!\*)\*\*(?!\*)(?:`[^`\n]+`|[^*\n]|\*(?!\*))*?(?<!\*)\*\*(?!\*)|(?<!\*)\*(?!\*)[^\s*\d](?:`[^`\n]+`|\*\*[^*\n]+?\*\*|[^*\n])*?(?<!\*)\*(?!\*))/g;
+    /(`[^`]+`|(?<!\*)\*\*(?!\*)(?:`[^`\n]+`|[^*\n]|\*(?!\*))*?(?<!\*)\*\*(?!\*)|(?<!\*)\*(?!\*|\d+#)[^\s*](?:`[^`\n]+`|\*\*[^*\n]+?\*\*|[^*\n])*?(?<!\*)\*(?!\*))/g;
   const parts: React.ReactNode[] = [];
   let lastIdx = 0;
   let match: RegExpExecArray | null;
